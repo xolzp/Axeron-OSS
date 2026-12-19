@@ -1,4 +1,5 @@
 import {ask} from "./prompt";
+import {SiteWindows} from "./popups";
 import {latest,releases,UpdateInfo} from "./updates";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
 import {battery,saving} from "./power";
@@ -134,6 +135,7 @@ app.on("second-instance",()=>{
 });
 app.on("activate",foreground);
 const profiles=new Profiles();
+const siteWindows=new SiteWindows();
 const config=options(),downloads=new Downloads();
 let power=battery();
 const eco=()=>saving(config,power);
@@ -361,6 +363,7 @@ function update(message = "", focus = false) {
   if(visits)historySent=library.version;
   win.webContents.send("update", {
     fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,
+    popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
     expanded,hovering,config,total:active.private?privateBlocked:total,incognito:!!active.private,
@@ -418,10 +421,7 @@ function openDock(site:string){
     view.setBorderRadius(14);
     attachSite(win,view);
     const w=view.webContents;
-    w.setWindowOpenHandler(({url})=>{
-      if(dock?.view===view&&online(url))add(url,false,incognito);
-      return {action:"deny"};
-    });
+    siteWindows.attach(w,incognito,()=>eligible(w),()=>update(),url=>add(url,false,incognito),smoke);
     w.on("will-navigate",(e,url)=>{if(!online(url))e.preventDefault()});
     w.on("will-redirect",(e,url)=>{if(!online(url))e.preventDefault()});
     function sync(){
@@ -587,10 +587,7 @@ function visit(t: Tab, url: string) {
     w.setAudioMuted(!!t.muted);
     keys(w);
     contextFor(w,v);
-    w.setWindowOpenHandler(({ url }) => {
-      if (online(url) && active === t) add(url,false,!!t.private);
-      return { action: "deny" };
-    });
+    siteWindows.attach(w,!!t.private,()=>eligible(w),()=>update(),url=>add(url,false,!!t.private),smoke);
     w.on("will-navigate", (e, url) => {
       if (!online(url)) e.preventDefault();
     });
@@ -773,6 +770,7 @@ function closeTab(t: Tab,batch=false) {
   if(t.private&&!tabs.some(a=>a.private)){
     const retired=session.fromPartition(privatePartition);
     privateExceptions.clear();
+    siteWindows.clearPrivate();
     privatePartition="";privateBlocked=0;
     downloads.forgetPrivate();
     void retired.clearStorageData().catch(()=>{});
@@ -786,7 +784,7 @@ let phase = 0,
 function gameTarget(){return prefs.enabled?Math.min(1024,prefs.limit):1024}
 function idle(t:Tab){
   const w=t.view?.webContents;
-  return t!==active&&!!w&&!w.isDestroyed()&&!mediaUsers.has(w)&&!w.isCurrentlyAudible()&&!w.isLoading()&&!w.isDevToolsOpened()&&!downloads.busy(w.id);
+  return t!==active&&!!w&&!w.isDestroyed()&&!siteWindows.busy(w)&&!mediaUsers.has(w)&&!w.isCurrentlyAudible()&&!w.isLoading()&&!w.isDevToolsOpened()&&!downloads.busy(w.id);
 }
 function shouldFreeze(t:Tab,now=Date.now()){
   const delay=config.game?10000:eco()?60000:config.minutes*60000;
@@ -828,10 +826,11 @@ function tick() {
   reconcileFreeze();
   for(const t of tabs){
     if(!config.freeze)break;
-    if(!idle(t)||t.changing)continue;
+    if(t.changing||t===active||!t.view)continue;
     const age=now-t.last;
-    if(age>(config.game?120000:eco()?900000:Math.max(900000,(config.minutes+10)*60000)))discard(t);
-    else if(!t.frozen&&shouldFreeze(t,now))void lifecycle(t,true);
+    if(age>(config.game?120000:eco()?900000:Math.max(900000,(config.minutes+10)*60000))){
+      if(idle(t))discard(t);
+    }else if(!t.frozen&&shouldFreeze(t,now))void lifecycle(t,true);
   }
   const target=config.game?gameTarget():prefs.limit;
   let notice = "";
@@ -861,13 +860,16 @@ function tick() {
         ? tr("Досягнуто ліміт ОЗП — оптимізовано пам’ять")
         : tr("Наближення до ліміту ОЗП");
     } else {
-      const weight = (t: Tab) =>
-        metrics
-          .filter((m) => m.pid === t.view?.webContents.getOSProcessId())
-          .reduce((n, m) => n + size(m), 0);
-      const victim = tabs
-        .filter((t) => idle(t)&&!t.changing)
-        .sort((a, b) => weight(b) - weight(a) || a.last - b.last)[0];
+      const memory=new Map<number,number>();
+      for(const m of metrics)memory.set(m.pid,(memory.get(m.pid)||0)+size(m));
+      let victim:Tab|undefined,largest=-1;
+      for(const t of tabs){
+        if(t.changing||!t.view||!idle(t))continue;
+        const mb=memory.get(t.view.webContents.getOSProcessId())||0;
+        if(!victim||mb>largest||mb===largest&&t.last<victim.last){
+          victim=t;largest=mb;
+        }
+      }
       if (victim) {
         discard(victim);
           next = now + 1000;
@@ -1015,6 +1017,11 @@ app.whenReady().then(async () => {
         break;
       case "downloads":case "stats":internal(a);return;
       case "hover":hovering=!!x;layout();break;
+      case "popupRule":
+        if(x?.incognito!==!!active.private)return;
+        try{siteWindows.set(x.origin,x.mode,!!active.private,active.view?.webContents,dock?.view.webContents)}
+        catch{update(tr("Не вдалося зберегти"));return}
+        update();return;
       case "checkRelease":void checkRelease();return;
       case "contact":
         if(x==="releases")add(releases,false,!!active.private);
@@ -1324,6 +1331,7 @@ app.whenReady().then(async () => {
       }
       const wallpaper=()=>win.webContents.executeJavaScript("document.querySelector('#home').classList.contains('photo')");
       if(process.argv.includes("--bx-alt")){
+        if(siteWindows.info(false).rules.length)throw Error("Popup profile isolation");
         if(!await profiles.verify(profiles.state.current,"testNew8"))throw Error("Changed password not persisted");
         if(await wallpaper())throw Error("Wallpaper leaked to another profile");
         if(profiles.state.current==="default"||library.visits.length||library.addons.length||
@@ -1334,6 +1342,7 @@ app.whenReady().then(async () => {
         win.close();return
       }
       if(process.argv.includes("--bx-recheck")){
+        if(!siteWindows.info(false).rules.some(([key,value])=>key==="https://example.org"&&value==="allow"))throw Error("Popup rule not restored");
         if(read("vault-delay",{until:0}).until<=Date.now())throw Error("Missing vault delay after restart");
         if(!exceptions.has("127.0.0.1"))throw Error("Site exception not restored");
         if(process.argv.includes("--bx-filter-test")&&!filterState.checked)throw Error("Filter cache not restored");
@@ -1549,6 +1558,57 @@ app.whenReady().then(async () => {
       };
       visit(active, target);
       await loaded(active);
+      const loginTest=async(w:WebContents,incognito:boolean)=>{
+        const origin=new URL(target).origin;
+        const wait=async(fn:()=>boolean,label:string)=>{
+          for(let n=0;n<100;n++){if(fn())return;await new Promise(r=>setTimeout(r,50))}
+          throw Error("Popup timeout: "+label);
+        };
+        const open="Boolean(window.open('about:blank','_blank','popup,width=480,height=500'))";
+        if(await w.executeJavaScript(open))throw Error("Unsolicited popup");
+        await wait(()=>siteWindows.info(incognito,w).denied===origin,"blocked badge");
+        await w.executeJavaScript(`(()=>{
+          const b=document.createElement('button');
+          b.id='popupTest';b.style='position:fixed;top:0;left:0;width:90px;height:60px;z-index:2147483647';
+          b.onclick=()=>{
+            const child=window.open("about:blank","_blank","popup,width=490,height=500");
+            window.popupResult=child?"opened":"blocked";
+            if(child)child.location="/login-callback";
+          };
+          window.onmessage=e=>{if(e.origin===location.origin&&e.data==="signed-in")window.popupResult="done"};
+          document.body.append(b);
+        })()`);
+        async function clickLogin(){
+          w.focus();
+          await w.executeJavaScript("window.popupResult=null");
+          for(const type of ["mouseMove","mouseDown","mouseUp"] as const)w.sendInputEvent({type,x:25,y:25,button:"left",clickCount:1});
+          // A hidden WebContentsView can receive native input without a DOM hit test.
+          await w.executeJavaScript("if(!window.popupResult)document.querySelector('#popupTest').click();true",true);
+        }
+        const created=once(w,"did-create-window");
+        await clickLogin();
+        await wait(()=>siteWindows.busy(w),"clicked login "+incognito);
+        const [child]=await created as [BrowserWindow,...unknown[]];
+        const c=child.webContents;
+        await wait(()=>c.getURL().endsWith("/login-callback")&&!c.isLoading(),"redirect");
+        if(c.session!==w.session||!await c.executeJavaScript("!!window.opener && typeof require==='undefined'"))throw Error("Popup opener or session");
+        await c.executeJavaScript("window.opener.postMessage('signed-in',location.origin);setTimeout(()=>window.close(),20);true");
+        await wait(()=>!siteWindows.busy(w),"close");
+        if(await w.executeJavaScript("window.popupResult")!=="done")throw Error("Missing popup result");
+        siteWindows.set(origin,"block",incognito,w);
+        await clickLogin();
+        await wait(()=>siteWindows.info(incognito,w).denied===origin,"explicit block");
+        if(siteWindows.busy(w))throw Error("Blocked popup opened");
+        siteWindows.set(origin,"allow",incognito,w);
+        const auto=once(w,"did-create-window");
+        if(!await w.executeJavaScript(open))throw Error("Allowed popup failed");
+        (await auto)[0].destroy();
+        await w.executeJavaScript("document.querySelector('#popupTest').remove();window.onmessage=null;true");
+      };
+      await loginTest(active.view!.webContents,false);
+      siteWindows.set(new URL(target).origin,"auto",false);
+      await clickUI("document.querySelector('#popupURL').value='https://example.org/path';document.querySelector('#popupForm').requestSubmit()",4);
+      if(!siteWindows.info(false).rules.some(([origin])=>origin==="https://example.org"))throw Error("Popup settings form");
       if(resolveLanguage("uk-UA")!=="uk"||resolveLanguage("ru-RU")!=="ru"||resolveLanguage("es-MX")!=="es"||resolveLanguage("zh-CN")!=="en")throw Error("Locale resolution");
       const originalView=active.view;
       if(cleanLink("https://example.org/a?utm_campaign=bx&v=a%20b&fbclid=x#part")!=="https://example.org/a?v=a%20b#part")throw Error("Clean URL");
@@ -1707,6 +1767,8 @@ app.whenReady().then(async () => {
       if(!config.game||active!==old||settings)throw Error("Site switch");
       if(!dock||dock.view.webContents.getTitle()!=="BX local"||tabs.length!==beforeDock||
         old.view!.getBounds().x!==dock.view.getBounds().width+219)throw Error("Dock layout");
+      await loginTest(dock.view.webContents,false);
+      siteWindows.set(new URL(target).origin,"auto",false);
       for(const delta of [60,-60]){
         const start=dock.view.getBounds().width;
         const owner=win.webContents;
@@ -1795,9 +1857,12 @@ app.whenReady().then(async () => {
       const before=library.visits.length;
       add(new URL("/secret-page",target).href,false,true);
       await loaded(active);
+      if(siteWindows.info(true).rules.length)throw Error("Inherited private permissions");
+      await loginTest(active.view!.webContents,true);
       flush();
       if(active.view!.webContents.session.isPersistent()||library.visits.length!==before||JSON.stringify(snapshot()).includes("secret-page")||(await active.view!.webContents.session.cookies.get({name:"bx-test-cookie"})).length)throw Error("Incognito leak");
       closeTab(active);
+      if(siteWindows.info(true).rules.length)throw Error("Private popup rules retained");
       const checks=["doubleclick.net","hotjar.com","mixpanel.com","telemetry.example.org"];
       for(const level of [1,2,3,4]){
         const result=checks.map(host=>blockedBy("https://"+host+"/test","image",target,level,deny));

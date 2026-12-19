@@ -32,6 +32,7 @@
       <button id="gameBadge" hidden title="Ігровий режим"></button><small id="ram"></small>
       <button id="ecoBadge" hidden title="Енергозбереження"></button>
       <button id="siteShield" hidden title="Захист"></button>
+      <button id="popupBlocked" hidden title="Спливаюче вікно заблоковано" aria-label="Спливаюче вікно заблоковано"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 5H4v15h15v-8M13 3h8v8M21 3 10 14M4 3l16 18"/></svg></button>
       <button id="star" data-a="star" title="Додати закладку (Ctrl+D)">☆</button>
       <button id="getExtension" hidden>Встановити</button>
       <div id="pins"></div>
@@ -131,6 +132,17 @@
     </article>
     </div>
     <div data-page="privacy" hidden>
+    <article id="popupSettings">
+      <h2>Спливаючі вікна</h2>
+      <p>За замовчуванням вікна відкриваються після натискання. Якщо вхід заблоковано, дозвольте вікна для цього сайту й повторіть вхід.</p>
+      <small id="popupPrivate" hidden>Приватні дозволи діють до закриття останньої приватної вкладки.</small>
+      <div id="popupSites"></div>
+      <form id="popupForm">
+        <input id="popupURL" required maxlength="2048" autocomplete="off" placeholder="https://example.com" aria-label="Адреса сайту">
+        <select id="popupChoice" aria-label="Спливаючі вікна"></select>
+        <button>Зберегти</button>
+      </form>
+    </article>
     <article>
       <h2>Захист</h2>
       <label>Browser X Shield <input id="shield" type="checkbox"></label>

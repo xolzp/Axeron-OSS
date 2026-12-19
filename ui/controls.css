@@ -31,6 +31,13 @@ select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--teal,
 #sleepControls label,.support{justify-content:space-between}
 #minutes{width:86px;text-align:center}
 #minutes:disabled{opacity:.45}
+#popupBlocked,#popupSites small{color:#e08b35}
+#popupSites label,#popupForm{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid var(--rule)}
+#popupSites span,#popupForm input{flex:1 1 160px;overflow-wrap:anywhere}
+#popupSites small{display:block;margin-top:4px}
+#popupSettings select{width:auto;max-width:100%;padding:10px 13px}
+#popupForm button{background:var(--fg);color:var(--bg);padding:10px 15px;border-radius:12px}
+#popupSettings p{line-height:1.55;color:var(--muted)}
 #strip{padding-right:max(138px,calc(100vw - env(titlebar-area-width,100vw)))}
 @media(max-width:700px){
   #ram{display:none}

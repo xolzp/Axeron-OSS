@@ -40,6 +40,12 @@ Browser X checks this repository’s latest stable release on GitHub shortly aft
 
 Idle tabs freeze after five minutes by default. Change the timer or turn it off in **Settings → Performance**. The separate memory limiter may still unload tabs under pressure. Save unfinished work before using a low limit.
 
+### Sign-in windows and site permissions
+
+Browser X opens sign-in windows with a connection to the original tab or sidebar page so a provider can send its result back. If a site reports that a pop-up was blocked, click the blocked-window icon beside the address bar or go to **Settings → Privacy → Pop-ups**. Choose **Allow** for the site you started from, return to the page and retry sign-in.
+
+**After a click** is the default. **Block** denies new windows from the site. Rules apply to the exact protocol, host and port. Private rules are separate and expire when the last private tab closes. A provider may still restrict sign-in based on its own browser policy.
+
 ### Profiles and the local vault
 
 To change a profile password, open **Settings → Profiles → Change password** next to that account. Enter the current password for the selected profile, then enter and confirm the new one. The minimum length is eight characters.

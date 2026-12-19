@@ -83,6 +83,8 @@ export class Profiles{
     if(existsSync(dir)){
       if(lstatSync(dir).isSymbolicLink())throw Error("Invalid profile path");
       if(id==="default"){
+        const popupRules=join(dir,"popup-sites.json");
+        if(existsSync(popupRules))await shell.trashItem(popupRules);
         // The legacy profile shares its root with the registry and other profiles.
         for(const name of ["Partitions","WebStore","local-vault.json","bookmarks.json","history.json","settings.json","language.json","extensions.json","pinned.json","engines.json","shield.json","session.json","privacy.json","stats.json","downloads.json","Network","Local Storage","Session Storage","IndexedDB","Cache","Service Worker"]){
           const file=join(dir,name);

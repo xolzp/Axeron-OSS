@@ -118,6 +118,48 @@ $("#side-addSite").onclick=()=>{
   category("sidebar");focusSite=true;send("addSite");
 };
 const shieldButton=$("#siteShield");
+const popupModes=[["allow","Дозволити"],["block","Блокувати"],["auto","Після натискання"]];
+function popupSelect(input,value){
+  for(const [id,name] of popupModes)input.add(new Option(tr(name),id));
+  input.value=value;
+}
+let popupState="",privateMode=false;
+popupSelect($("#popupChoice"),"allow");
+$("#popupBlocked").onclick=()=>{category("privacy");send("openSettings")};
+$("#popupForm").onsubmit=e=>{
+  e.preventDefault();
+  const field=$("#popupURL"),raw=field.value.trim();
+  try{
+    const u=new URL(raw.includes("://")?raw:"https://"+raw);
+    if(!/^https?:$/.test(u.protocol)||u.username||u.password)throw Error();
+    send("popupRule",{origin:u.origin,mode:$("#popupChoice").value,incognito:privateMode});
+    field.value="";
+  }catch{field.setCustomValidity(tr("Введіть адресу HTTP або HTTPS без логіна та пароля"));field.reportValidity()}
+};
+$("#popupURL").oninput=e=>e.target.setCustomValidity("");
+function popupUI(d){
+  const {denied,sites,rules}=d.popups;
+  $("#popupBlocked").hidden=!denied||d.settings;
+  const key=JSON.stringify([d.incognito,denied,sites,rules]);
+  if(key===popupState)return;
+  popupState=key;
+  if(privateMode!==d.incognito)$("#popupForm").reset();
+  privateMode=d.incognito;$("#popupPrivate").hidden=!privateMode;
+  const list=$("#popupSites"),policies=new Map(rules);
+  list.replaceChildren();
+  for(const origin of new Set([denied,...sites,...policies.keys()])){
+    if(!origin)continue;
+    const row=document.createElement("label"),name=document.createElement("span"),choice=document.createElement("select");
+    name.textContent=origin;
+    if(denied===origin){
+      const warning=document.createElement("small");
+      warning.textContent=tr("Спливаюче вікно заблоковано");name.append(warning)
+    }
+    popupSelect(choice,policies.get(origin)||"auto");
+    choice.onchange=()=>send("popupRule",{origin,mode:choice.value,incognito:privateMode});
+    row.append(name,choice);list.append(row)
+  }
+}
 shieldButton.innerHTML=vector("shield");
 $("#side-shield").onclick=()=>shieldButton.hidden?send("shield"):shieldButton.click();
 function shieldUI(d){
@@ -220,6 +262,7 @@ function settingsUI(d){
     $("#dockBack").disabled=!d.dock.back;
   }
   shieldUI(d);
+  popupUI(d);
   if(focusSite&&d.settings){focusSite=false;$("#sideURL").focus()}
   const cfg=d.config;
   const state=d.release.status;
