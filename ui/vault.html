@@ -1,0 +1,39 @@
+<!doctype html><html lang="uk"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Browser X • Локальне сховище</title><link rel="stylesheet" href="vault.css">
+<body>
+<header>Browser X <span> / Локальне сховище</span><button id="lock">Закрити</button></header>
+<h1 id="heading"></h1>
+<form id="unlock" hidden autocomplete="off">
+<p id="hint"></p>
+<label><span id="masterLabel">Майстер-пароль</span><input id="master" type="password" autocomplete="new-password" required maxlength="512"></label>
+<label id="newField" hidden>Новий пароль<input id="newMaster" type="password" autocomplete="new-password" maxlength="512"></label>
+<label id="repeat">Повторіть пароль<input id="again" type="password" autocomplete="new-password"></label>
+<button class="primary" id="enter">Відкрити</button>
+<button type="button" id="change" hidden>Змінити пароль</button>
+</form>
+<div id="inside" hidden>
+<p id="success" role="status" hidden>Пароль змінено</p>
+<div class="row"><input type="search" id="find" placeholder="Знайти запис"><button id="add" class="primary">＋ Додати</button></div>
+<div id="list"></div>
+<button id="rotate">Змінити майстер-пароль</button>
+<form id="entry" hidden autocomplete="off">
+<label><span id="caption"></span><input id="label" maxlength="120" required></label>
+<label><span id="login"></span><input id="user" maxlength="200" required></label>
+<label><span id="secret"></span><input id="value" required type="password" maxlength="4096" autocomplete="new-password"></label>
+<div id="expiration" hidden>
+<div class="details">
+<label>Діє до (ММ/РР)<input id="expiry" inputmode="numeric" maxlength="5" placeholder="08/29"></label>
+<label>CVV / CVC<input type="password" id="cvv" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{3,4}" disabled placeholder="•••"></label>
+</div>
+<label class="remember"><input type="checkbox" id="rememberCode">Зберегти CVV у сховищі</label>
+<p id="codeWarning" hidden>Кожен, хто розблокує сховище, зможе побачити номер картки й код.</p>
+</div>
+<button type="button" id="show">Показати</button>
+<button type="button" id="cancel">Скасувати</button>
+<button class="primary">Зберегти</button>
+</form>
+</div>
+<p id="error" role="alert"></p><footer>Лише на цьому пристрої. Вікно закриється через 3 хв без введення з клавіатури або при блокуванні Windows.</footer>
+<dialog id="removeDialog"><p>Видалити запис?</p><button id="no">Скасувати</button> <button class="primary" id="yes">Видалити</button></dialog>
+<script src="language.js"></script><script src="vault.js"></script></body></html>

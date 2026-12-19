@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' https: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Browser X</title
+  ><link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="design.css" />
+  <link rel="stylesheet" href="titlebar.css" />
+  <link rel="stylesheet" href="controls.css" />
+  <header>
+    <div class="row" id="strip">
+      <div id="tabs"></div>
+      <button data-a="new" title="Нова вкладка (Ctrl+T)"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button>
+      <div class="dragSpace"></div>
+      <button data-a="tabList" title="Усі вкладки"><svg width="16" height="16" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+    </div>
+    <div class="row">
+      <button data-a="back" title="Назад">←</button
+      ><button data-a="forward" title="Вперед">→</button
+      ><button data-a="reload" title="Оновити">↻</button>
+      <form>
+        <input
+          id="url"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Пошук або адреса сайту"
+        />
+      </form>
+      <button id="gameBadge" hidden title="Ігровий режим"></button><small id="ram"></small>
+      <button id="ecoBadge" hidden title="Енергозбереження"></button>
+      <button id="siteShield" hidden title="Захист"></button>
+      <button id="star" data-a="star" title="Додати закладку (Ctrl+D)">☆</button>
+      <button id="getExtension" hidden>Встановити</button>
+      <div id="pins"></div>
+      <button data-a="extensions" title="Розширення та Chrome Web Store"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 4h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v5h-5a3 3 0 1 0-6 0H4v-5a3 3 0 1 1 0-6z"/></svg></button>
+      <button data-a="history" title="Історія (Ctrl+H)">◷</button>
+      <button data-a="incognito" title="Інкогніто" id="privateBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12h20M6 12l2-8 4 1 4-1 2 8M10 17h4"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg></button>
+      <button data-a="settings" title="Налаштування">⚙</button>
+    </div>
+  </header>
+  <div id="mediaAsk" hidden role="alertdialog" aria-labelledby="mediaWho" aria-describedby="mediaWhat">
+    <div><strong id="mediaWho" dir="ltr"></strong><span id="mediaWhat"></span></div>
+    <button id="noMedia">Відхилити</button><button id="allowMedia">Дозволити</button>
+  </div>
+  <aside aria-label="Бічне меню" id="side"></aside>
+  <div id="dock" hidden>
+    <div id="dockGrip" role="separator" aria-orientation="vertical" aria-label="Ширина панелі" tabindex="0"></div>
+    <button id="dockBack" data-a="dockBack" title="Назад">←</button>
+    <button data-a="dockReload" title="Оновити">↻</button>
+    <strong id="dockName"></strong>
+    <button data-a="dockTab" title="Відкрити у вкладці">↗</button>
+    <button data-a="dockClose" title="Закрити панель">×</button>
+  </div>
+  <main id="home">
+    <img id="wall" alt="" hidden>
+    <button id="customize" title="Фон нової вкладки" aria-label="Фон нової вкладки"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><circle cx="8" cy="9" r="1.6"/><path d="m3 17 5-4 3 2 5-6 6 7"/></svg></button>
+    <div id="shortcuts">
+    <div class="brand"><img src="mark.png" alt="" />Browser <b>X</b></div>
+    <div id="privateInfo" hidden><strong>Інкогніто</strong><p>Історія не зберігається. Закладки й завантажені файли залишаються. Сайти та провайдер можуть бачити вашу активність.</p></div>
+    <form>
+      <input
+        autocomplete="off"
+        placeholder="Шукати в Google або ввести URL"
+      /><button title="Перейти">→</button>
+    </form>
+    <div id="links"></div>
+    <p id="stats"></p>
+    </div>
+    <div id="summaryDock"><button id="summary" data-a="stats"></button>
+      <button title="Сховати статистику" id="hideSummary">×</button></div>
+  </main>
+  <dialog id="wallDialog" aria-labelledby="wallTitle">
+    <div class="line"><h2 id="wallTitle">Фон нової вкладки</h2><button id="wallClose" title="Закрити">×</button></div>
+    <div id="preview"><img id="wallSample" alt="" hidden></div>
+    <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden>
+    <button id="browse">Вибрати з комп’ютера</button>
+    <p>JPEG · PNG · WebP · ≤ 25 MB</p>
+    <label for="shade">Затемнення</label>
+    <input type="range" id="shade" min="0" max="80" step="5" value="20">
+    <p id="wallError" role="alert"></p>
+    <div class="line"><button id="removeWall">Без зображення</button><button id="saveWall">Зберегти</button></div>
+  </dialog>
+  <section id="metrics" hidden><h1>Статистика</h1><div id="totals"></div>
+    <p>Оцінка на одне блокування — 30 КБ і 50 мс. Реальні значення залежать від сайту.</p>
+    <article><h2>Рівень захисту</h2><select id="metricLevel"></select><p id="ruleNote"></p><button data-a="settings">Налаштування</button></article>
+  </section>
+  <section id="transfers" hidden>
+    <div class="line"><h1>Завантаження</h1><button id="clearTransfers">Очистити список</button></div>
+    <p>Очищення списку не видаляє файли з диска.</p><div id="files"></div>
+  </section>
+  <section id="history" hidden>
+    <div class="line"><h1>Історія</h1><button id="clear">Очистити історію</button></div>
+    <input id="filter" type="search" placeholder="Пошук в історії" />
+    <div id="visits"></div>
+  </section>
+  <section id="settings" hidden>
+    <div class="settingsTop"><h1>Налаштування</h1><button data-a="settings">Готово</button></div>
+    <div class="settingsLayout">
+    <nav id="categories" aria-label="Налаштування"></nav>
+    <div id="pages">
+    <div data-page="general">
+    <article><h2><label for="language">Мова інтерфейсу</label></h2>
+      <select id="language"></select>
+    </article>
+    <article><h2>Запуск браузера</h2>
+      <p><label>Відновлювати вкладки після перезапуску<input id="restore" type="checkbox"></label></p>
+    </article>
+    <article><h2>Інструменти</h2><div class="line"><button data-a="downloads">Завантаження</button><button data-a="stats">Статистика</button><button data-a="devtools">DevTools для сайту · F12</button></div></article>
+    </div>
+    <div data-page="sidebar" hidden>
+    <article><h2>Бічне меню</h2>
+      <select id="rail"><option value="on">Увімкнено</option><option value="off">Вимкнено</option><option value="auto">Показувати при наведенні</option></select>
+    </article>
+    <article><h2>Мої сайти</h2>
+      <form id="addSite"><input id="sideURL" aria-label="Адреса сайту" placeholder="example.com" required maxlength="4096" autocomplete="off"><button>Додати</button></form>
+      <button id="pinCurrent">Закріпити поточну вкладку</button>
+      <div id="siteList"></div>
+    </article>
+    <article><div class="line"><h2>Кнопки панелі</h2><button id="restoreSide">Показати всі</button></div><div id="featureList"></div></article>
+    </div>
+    <div data-page="profiles" hidden>
+    <article id="profiles">
+      <h2>Профілі</h2>
+      <div id="users"></div>
+      <small>Для видалення активного профілю спочатку перейдіть в інший.</small>
+      <form id="createProfile"><input placeholder="Назва нового профілю" required maxlength="40"><button>Створити</button></form>
+      <small>Кожен профіль має власні сайти, закладки, історію та сховище. Перемикання перезапускає браузер.</small>
+    </article>
+    </div>
+    <div data-page="privacy" hidden>
+    <article>
+      <h2>Захист</h2>
+      <label>Browser X Shield <input id="shield" type="checkbox"></label>
+      <label for="level">Рівень захисту</label><select id="level"></select>
+      <p>Browser X Shield · EasyList + EasyPrivacy (2–4)</p>
+      <small>Агресивний режим може порушити роботу сайтів.</small>
+      <p id="shieldStatus"></p>
+      <div class="line"><button id="updateRules" data-a="refreshFilters">Оновити фільтри</button><small id="filterTime"></small></div>
+      <h3>Винятки для сайтів</h3>
+      <div id="exceptions"></div>
+    </article>
+    <article>
+      <h2>Локальне сховище</h2>
+      <div class="line"><button id="passwords">Паролі</button><button id="cards">Банківські картки</button></div>
+      <p>Ручне додавання. Сховище зашифроване майстер-паролем. Не зберігайте PIN чи CVV.</p>
+    </article>
+    </div>
+    <div data-page="look" hidden>
+    <article><h2><label for="scale">Масштаб інтерфейсу</label></h2>
+      <select id="scale"></select>
+      <p>Розмір сторінок сайтів не змінюється.</p>
+    </article>
+    <article>
+      <h2>Оформлення</h2>
+      <div id="themes"></div>
+      <label id="custom"
+        >Акцентний колір <input type="color" id="accent"
+      /></label>
+    </article>
+    <article><h2>Нова вкладка</h2>
+      <label>Показувати панель статистики<input id="showSummary" type="checkbox"></label>
+      <button id="changeWall">Фон нової вкладки</button>
+    </article></div>
+    <div data-page="search" hidden>
+    <article>
+      <h2>Пошукова система</h2>
+      <select id="engine" aria-label="Пошукова система"></select>
+      <details><summary>Додати власний пошуковик</summary>
+        <form id="engineForm">
+          <input id="engineName" required maxlength="50" placeholder="Назва" />
+          <input id="engineURL" required type="url" placeholder="https://example.com/search?q=%s" />
+          <small>Вставте %s замість пошукового запиту.</small>
+          <button>Додати й вибрати</button>
+        </form>
+      </details>
+    </article>
+    </div>
+    <div data-page="extensions" hidden>
+    <article id="extensions">
+      <div class="line"><h2>Розширення Chrome</h2><button data-a="store">Chrome Web Store ↗</button><button data-a="install">＋ З папки</button></div>
+      <p>На сторінці розширення натисніть «Встановити» біля адресного рядка. Electron підтримує частину API Chrome. Оновлення вручну.</p>
+      <div id="addons"></div>
+    </article>
+    </div>
+    <div data-page="about" hidden>
+      <article class="aboutCard">
+        <div class="identity"><img src="mark.png" alt="" width="54" height="54">
+          <div><h2>Browser X</h2><small id="versions"></small></div>
+        </div>
+        <p>Browser X працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.</p>
+        <div class="support"><strong>Підтримка</strong><a href="mailto:BrowserX.help@gmail.com" data-contact="mail">BrowserX.help@gmail.com</a></div>
+        <div class="support"><strong>Відкритий код</strong><a href="https://github.com/xolzp/BrowserX_OSS" data-contact="github">GitHub · BrowserX_OSS ↗</a></div>
+      </article>
+      <article><h2>Ми в соціальних мережах</h2>
+        <div class="socials">
+          <a data-contact="tg" href="https://t.me/BrowserX_TG"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ed9"/><path fill="white" d="M5 11.5 18 6.4q1-.4.8.9l-2.1 10.1q-.2 1-1.3.4l-4.2-3.1q-.6-.5.1-1.1l4.6-4.3q.4-.5-.3-.1l-6.3 4.1q-.6.4-1.3.2L5 12.4q-1.1-.4 0-.9"/></svg>Telegram</a>
+          <a data-contact="x" href="https://x.com/BrowserX_Twitt"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 3h6.5l5.2 7 6-7h2.2l-7.2 8.4L22 21h-6.5l-5.6-7.5L3.5 21H1.3l7.6-8.9zM5.2 4.6 16.4 19.4h2.4L7.6 4.6z"/></svg>X (Twitter)</a>
+        </div>
+      </article>
+    </div>
+    <div data-page="performance" hidden>
+      <article id="sleepControls">
+        <h2><label>Заморожувати неактивні вкладки<input id="freeze" type="checkbox"></label></h2>
+        <label>Через скільки хвилин<input id="minutes" type="number" min="1" max="180" step="1" value="5"></label>
+        <p>Ігровий режим скорочує час до 10 секунд, енергоощадний до 1 хвилини. Якщо вимкнути таймер, вкладки може вивантажувати лише обмежувач пам’яті.</p>
+      </article>
+      <article id="energy">
+        <h2>Енергозбереження</h2>
+        <label>Увімкнути вручну <input id="eco" type="checkbox"></label>
+        <label>Автоматично від батареї <input id="autoEco" type="checkbox"></label>
+        <label>Поріг заряду (%) <input id="threshold" type="number" min="1" max="100" step="1" value="25"></label>
+        <p>Призупиняє тихі фонові вкладки через хвилину та вимикає підготовку нових вкладок.</p>
+        <small id="batteryStatus"></small>
+      </article>
+    <article id="gaming">
+      <div class="gameTop"><div id="controller"></div><h2><label for="gamingMode">Ігровий режим</label></h2><input id="gamingMode" type="checkbox"></div>
+      <p>Через 10 секунд тихі фонові вкладки заморожуються, через 2 хвилини можуть вивантажитися. За нестачі пам’яті це відбувається раніше. Незбережені дані можуть зникнути.</p>
+      <div class="gameNumbers"><div><small>Ціль ОЗП</small><strong id="target"></strong></div><div><small>Заморожено</small><strong id="frozen"></strong></div><div><small>Вивантажено</small><strong id="discarded"></strong></div></div>
+    </article>
+    <article>
+      <h2>Продуктивність</h2>
+      <label>Увімкнути ліміт ОЗП <input type="checkbox" id="enabled" /></label>
+      <p id="usage"></p>
+      <meter id="ramMeter" min="0" max="2048" value="0"></meter>
+      <input type="range" min="512" max="8192" step="256" id="limit" />
+      <label>512 МБ <span>8192 МБ</span></label>
+      <p id="status"></p>
+      <small
+        >Ліміт Windows охоплює всі процеси. Показник Electron приблизний. Низька
+        межа може спричинити збій. Після вивантаження сторінки незбережені дані
+        можуть зникнути.</small
+      >
+    </article>
+    </div></div></div>
+  </section>
+  <dialog id="editor" aria-labelledby="heading">
+    <form id="editForm">
+      <h2 id="heading">Нова закладка</h2>
+      <label for="site">Адреса сайту</label>
+      <input id="site" placeholder="example.com" required autocomplete="off" maxlength="8192" />
+      <div class="actions">
+        <button id="delete" type="button">Видалити</button>
+        <button id="cancel" type="button">Скасувати</button>
+        <button id="saveMark">Зберегти</button>
+      </div>
+    </form>
+  </dialog>
+  <output hidden></output>
+  <script src="language.js"></script>
+  <script src="ui.js"></script>
+  <script src="settings.js"></script>
+  <script src="wall.js"></script>
+</html>

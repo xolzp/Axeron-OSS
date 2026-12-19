@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;user-select:none;overflow:hidden}
+body{--bg:#18181c;--text:#f5f5f6;--dim:#adb0b9;--rule:#ffffff1a;--hover:#ffffff12;--accent:#78e6cd;color:var(--text);font:13px "Segoe UI Variable Text","Segoe UI",sans-serif}
+body.light{--bg:#fff;--text:#1d2025;--dim:#656973;--rule:#16171a1a;--hover:#1217290d;--accent:#097961}
+body.slate{--bg:#202c3d;--hover:#ffffff14}
+#menu{
+ position:fixed;width:max-content;min-width:260px;max-width:min(390px,calc(100vw - 16px));max-height:calc(100vh - 16px);
+ padding:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;
+ border:1px solid var(--rule);border-radius:16px;background:var(--bg);box-shadow:0 10px 32px #0003,0 2px 6px #0002;
+ transform-origin:top left;animation:pop .14s ease-out;
+}
+@keyframes pop{from{opacity:0;transform:translateY(-3px) scale(.98)}}
+button{color:inherit;background:none;border:0;font:inherit;display:flex;align-items:center;gap:11px;
+ width:100%;height:33px;padding:0 11px;text-align:left;border-radius:9px;transition:background-color .1s}
+button:enabled{cursor:pointer}
+button:disabled{opacity:.42}
+button:enabled:hover,button:focus-visible{background:var(--hover);outline:none}
+svg{color:var(--dim);flex:none}
+button:enabled:hover svg,button:focus-visible svg,[aria-checked=true] kbd{color:var(--accent)}
+span,small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+span{flex-shrink:0;max-width:calc(100% - 50px)}
+small{font-size:12px;color:var(--dim);max-width:135px}
+kbd{font:12px "Segoe UI",sans-serif;margin-left:auto;color:var(--dim);padding-left:16px;white-space:nowrap}
+hr{margin:5px 7px;border:0;border-top:1px solid var(--rule)}
+.faces{display:grid;grid-template-columns:repeat(6,1fr);padding:4px}
+.faces button{padding:0;justify-content:center;font-size:19px}
+button[data-action=closeTab]:hover,button[data-action=others]:enabled:hover {color:#fa7777;background:#eb505014}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

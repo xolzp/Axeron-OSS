@@ -1,0 +1,7 @@
+{
+ "manifest_version":3,
+ "name":"Browser X Shield",
+ "version":"1.0.0",
+ "description":"Приховує рекламні блоки на сайтах у Browser X.",
+ "content_scripts":[{"matches":["https://*/*","http://*/*"],"css":["filter.css"],"run_at":"document_start","all_frames":true}]
+}

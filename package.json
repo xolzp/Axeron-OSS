@@ -1,0 +1,56 @@
+{
+  "name": "browser-x",
+  "version": "1.0.0",
+  "description": "Browser X for Windows",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc && node compile-filters.cjs",
+    "runtime": "node node_modules/electron/install.js",
+    "dev": "npm run runtime && npm run build && electron .",
+    "test": "npm run runtime && npm run build && electron . --bx-test",
+    "dist": "npm run runtime && npm run build && electron-builder --win portable --x64"
+  },
+  "keywords": [],
+  "author": "Browser X",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/yauzl": "^3.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@ghostery/adblocker": "^2.20.3",
+    "koffi": "^3.5.1",
+    "yauzl": "^3.4.0"
+  },
+  "productName": "Browser X",
+  "build": {
+    "appId": "ua.browserx.desktop",
+    "compression": "store",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "portable"
+    },
+    "files": [
+      "dist/**",
+      "filters/**",
+      "ui/**",
+      "shield/manifest.json",
+      "shield/filter.css",
+      "icon.ico"
+    ],
+    "asarUnpack": [
+      "shield/manifest.json",
+      "shield/filter.css",
+      "node_modules/**/koffi*/**/*"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "icon": "icon.ico",
+      "artifactName": "Browser-X.exe"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+select,select::picker(select){appearance:base-select}
+select:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font:inherit;cursor:pointer;color:var(--fg,#17191f);border-radius:12px;
+  transition:background-color .16s,border-color .16s,box-shadow .16s;
+}
+select::picker-icon{
+  content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;
+  margin:0 6px 4px 0;transform:rotate(45deg);transition:transform .17s;
+}
+select:open::picker-icon{transform:translateY(4px) rotate(225deg)}
+select:focus-visible,select:open{outline:2px solid var(--teal,#087866);outline-offset:2px}
+select::picker(select){
+  min-inline-size:anchor-size(width);max-height:min(54vh,330px);overflow:auto;
+  margin-block:7px;padding:5px;scrollbar-width:thin;
+  color:var(--fg,#18191b);background:var(--panel,#fff);font:inherit;
+  border:1px solid var(--rule,#0002);border-radius:15px;box-shadow:0 10px 32px #0003;
+  opacity:0;transform:translateY(-4px);
+  transition:opacity .15s,transform .15s,display .15s allow-discrete,overlay .15s allow-discrete;
+}
+select:open::picker(select){opacity:1;transform:none}
+@starting-style{select:open::picker(select){opacity:0;transform:translateY(-4px)}}
+select option{
+  display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:10px;
+  cursor:pointer;transition:background-color .13s;color:inherit;
+}
+select option:checked{background:var(--wash,#00000009);font-weight:600}
+select option::checkmark{order:1;margin-left:auto;color:var(--teal,#087866)}
+select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--teal,#087866) 15%,transparent);outline:none}
+#sleepControls label,.identity,.support,.socials,.socials a{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#sleepControls label,.support{justify-content:space-between}
+#minutes{width:86px;text-align:center}
+#minutes:disabled{opacity:.45}
+#strip{padding-right:max(138px,calc(100vw - env(titlebar-area-width,100vw)))}
+@media(max-width:700px){
+  #ram{display:none}
+  #strip+.row{gap:1px}
+  #strip+.row>button{padding-inline:3px}
+}
+.identity img{width:54px;height:54px;flex:0 0 54px;object-fit:contain;border-radius:15px}
+#users .entry{flex-wrap:wrap}
+#settings .identity h2{font-size:23px;margin:0 0 4px;letter-spacing:-.6px}
+.aboutCard p,#sleepControls p{line-height:1.65;color:var(--muted)}
+.support{border-top:1px solid var(--rule);padding-top:18px;margin-top:20px}
+.support a{color:var(--teal);overflow-wrap:anywhere;text-underline-offset:4px}
+.socials a{padding:12px 18px;background:var(--field);border-radius:14px;color:inherit;text-decoration:none;font-weight:600;transition:transform .18s,background-color .18s}
+.socials svg{width:23px;height:23px}
+.socials a:hover{background:var(--wash);transform:translateY(-2px)}
+.socials a:active{transform:scale(.97)}
+@keyframes revealX{from{opacity:0;transform:translateY(5px)}}
+#pages>div:not([hidden])>article,.socials a,#dock:not([hidden]),#railSites button,dialog[open]{animation:revealX .19s ease-out}
+#pages>div>article:nth-child(2){animation-delay:35ms;animation-fill-mode:backwards}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after,select::picker(select),select::picker-icon{animation:none!important;transition:none!important}
+}
