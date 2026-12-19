@@ -1,5 +1,5 @@
 import {createHash,verify,randomUUID} from "node:crypto";
-import {mkdir,rename,unlink,stat} from "node:fs/promises";
+import {mkdir,rename,unlink,stat,readFile,writeFile} from "node:fs/promises";
 import {createReadStream,createWriteStream} from "node:fs";
 import {join} from "node:path";
 import {pipeline} from "node:stream/promises";
@@ -71,62 +71,24 @@ export async function stage(version:string,dir:string,portable:string|undefined,
   return {path,portable,size:asset.size,sha256:asset.sha256}
 }
 
-// Keep paths out of the script. The portable launcher waits for Electron to exit.
-export const applyScript=String.raw`
-$ErrorActionPreference='Stop'
-$source=$env:BX_SOURCE
-$target=$env:BX_TARGET
-$old=$env:BX_OLD
-$hash=$env:BX_HASH
-$parentId=[int]$env:BX_PID
-$env:PORTABLE_EXECUTABLE_FILE=$null
-$env:PORTABLE_EXECUTABLE_DIR=$null
-$env:PORTABLE_EXECUTABLE_APP_FILENAME=$null
-$process=Get-Process -Id $parentId -ErrorAction SilentlyContinue
-if($process -and !$process.WaitForExit(60000)){exit 1}
-function Assert-Package($path){
-  $sha=[Security.Cryptography.SHA256]::Create()
-  $stream=[IO.File]::OpenRead($path)
-  try {
-    $actual=[BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','')
-    if($actual -ne $hash){throw 'Invalid update'}
-  }finally{$stream.Dispose();$sha.Dispose()}
-}
-try {
-  Assert-Package $source
-  if(!$target){
-    $setup=Start-Process -FilePath $source -ArgumentList '/S','--updated','--force-run' -PassThru -WindowStyle Hidden
-    $setup.WaitForExit()
-    if($setup.ExitCode -ne 0){throw 'Setup failed'}
-  }else{
-    $temp=$target+'.'+[guid]::NewGuid().ToString('N')
-    $backup=$temp+'.bak'
-    try {
-      [IO.File]::Copy($source,$temp)
-      Assert-Package $temp
-      for($i=0;$i -lt 120;$i++){
-        try{[IO.File]::Replace($temp,$target,$backup);break}
-        catch{if($i -eq 119){throw};Start-Sleep -Milliseconds 250}
-      }
-      try{Assert-Package $target;Start-Process -FilePath $target}
-      catch{[IO.File]::Replace($backup,$target,$null);throw}
-      try{[IO.File]::Delete($backup)}catch{}
-    }finally{if([IO.File]::Exists($temp)){[IO.File]::Delete($temp)}}
-  }
-}catch{
-  if($target){$old=$target}
-  Start-Process -FilePath $old -ArgumentList '--bx-update-failed'
-  exit 1
-}`;
-
 export async function install(pkg:Package){
   if(!await valid(pkg.path,pkg))throw Error("Package changed");
-  const exe=join(process.env.SystemRoot!,"System32/WindowsPowerShell/v1.0/powershell.exe");
-  const child=spawn(exe,["-NoProfile","-NonInteractive","-Command",applyScript],{
-    detached:true,windowsHide:true,stdio:"ignore",cwd:join(pkg.path,".."),
+  const exe=pkg.path+".updater.exe";
+  await writeFile(exe,await readFile(join(__dirname,"BrowserX-Updater.exe")));
+  const child=spawn(exe,[],{
+    detached:true,
+    windowsHide:true,stdio:["ignore","pipe","ignore"],cwd:join(pkg.path,".."),
     env:{...process.env,BX_SOURCE:pkg.path,BX_HASH:pkg.sha256,BX_TARGET:pkg.portable||"",
       BX_OLD:process.execPath,BX_PID:String(process.pid)}
   });
-  await once(child,"spawn");
+  const signal=AbortSignal.timeout(15000);
+  try{
+    const result=await Promise.race([
+      once(child.stdout,"data",{signal}).then(([line])=>String(line).trim()),
+      once(child,"exit",{signal}).then(()=>"")
+    ]);
+    if(result!=="ready")throw Error("Updater unavailable")
+  }catch(e){child.kill();throw e}
+  child.stdout.destroy();
   child.unref()
 }

@@ -1,7 +1,7 @@
 const {latest}=require("../dist/updates.js");
 const assert=require("node:assert/strict");
 const test=require("node:test");
-const {stage,applyScript}=require("../dist/installer.js");
+const {stage}=require("../dist/installer.js");
 const {sign,generateKeyPairSync,createHash}=require("node:crypto");
 const fs=require("node:fs");
 const {join}=require("node:path");
@@ -44,22 +44,25 @@ test("signed updates, edition selection, cache and integrity",async t=>{
   assets["update.json"]="{}";
   await assert.rejects(run(undefined),/signature/)
 });
-test("Windows updater replaces portable file and selects silent setup",{skip:process.platform!=="win32"},t=>{
-  const dir=fixture(t),src=join(dir,"sample"),target=join(dir,"portable & test.exe");
-  fs.writeFileSync(src,"new");fs.writeFileSync(target,"old");
-  // Capture launch requests without running an installer or a browser.
-  const mock=`function Start-Process($FilePath,$ArgumentList,[switch]$PassThru,$WindowStyle){
-    [Console]::WriteLine($FilePath+' '+($ArgumentList -join ' '))
-    if($PassThru){$p=[pscustomobject]@{ExitCode=0};$p|Add-Member ScriptMethod WaitForExit {};return $p}
-  }\n`;
-  function run(dest){
-    return execFileSync("powershell.exe",["-NoProfile","-NonInteractive","-Command",mock+applyScript.replace("if($target){$old","[Console]::WriteLine($_.Exception.Message);if($target){$old")],{
-      windowsHide:true,encoding:"utf8",env:{...process.env,BX_PID:"2147483647",BX_SOURCE:src,BX_TARGET:dest,BX_HASH:hash("new")}
-    })
+test("Windows helper waits for exit, replaces portable file and starts silent setup",{skip:process.platform!=="win32"},async t=>{
+  const dir=fixture(t),compiler=join(process.env.SystemRoot,"Microsoft.NET/Framework64/v4.0.30319/csc.exe");
+  execFileSync(compiler,["/nologo","/target:winexe","/out:fixture.exe",join(__dirname,"UpdateFixture.cs")],{cwd:dir,windowsHide:true});
+  for(const portable of [false,true]){
+    const path=join(dir,portable?"package.exe":"fixture.exe"),target=join(dir,"portable & test.exe");
+    if(portable){
+      fs.copyFileSync(join(dir,"fixture.exe"),path);
+      fs.writeFileSync(target,"old fixture")
+    }
+    const file=fs.readFileSync(path);
+    const pkg={path,size:file.length,sha256:hash(file),portable:portable?target:undefined};
+    const script='require(process.argv[1]).install(JSON.parse(process.argv[2]))';
+    execFileSync(process.execPath,["-e",script,require.resolve("../dist/installer.js"),JSON.stringify(pkg)],{windowsHide:true,timeout:25000});
+    const log=(portable?target:path)+".log";
+    for(let i=0;i<100&&!fs.existsSync(log);i++)await new Promise(r=>setTimeout(r,100));
+    await new Promise(r=>setTimeout(r,200));
+    assert.equal(fs.readFileSync(log,"utf8").trim(),portable?"portable & test.exe":"fixture.exe /S --updated --force-run");
+    if(portable)assert.equal(hash(fs.readFileSync(target)),pkg.sha256)
   }
-  assert.match(run(target),/portable & test.exe/);
-  assert.equal(fs.readFileSync(target,"utf8"),"new");
-  assert.match(run(""),/sample \/S --updated --force-run/)
 });
 const mock=(tag_name,opts={})=>async()=>Response.json({tag_name,prerelease:false,draft:false,...opts});
 test("stable semantic version ordering",async()=>{
