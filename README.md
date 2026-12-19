@@ -24,7 +24,11 @@ These Windows builds are unsigned. Download them from this repository’s [Relea
 
 ### Updates
 
-Browser X checks this repository’s latest stable release on GitHub shortly after startup and every 24 hours while running. A dot on the Settings icon indicates a newer version. Open **Settings → About Browser X** to check manually or view the release. Download the edition you use, close the browser, then run the installer or replace your portable EXE. Checking for updates does not automatically install software.
+**Upgrading from 1.1.1 or earlier?** Download your edition manually once. Starting with 1.2.0, Windows builds check GitHub after startup and every 24 hours. Browser X downloads the matching installer or portable package in the background. Check progress in **Settings → About Browser X**. Save your work and click **Restart and update** when ready. Active downloads must finish first. The portable edition needs write access to its folder.
+
+The updater verifies an Ed25519 signature on the release manifest and checks the package size and SHA-256 digest. Failed verification prevents automatic installation. The Windows executables still lack Authenticode signatures.
+
+For maintainers, run `node scripts/sign.cjs release-120b` with the actual build directory after building both executables. Publish `update.json` and `update.sig` alongside them under the matching stable version tag. Keep the DPAPI-protected signing key in `%LOCALAPPDATA%\BrowserX-Release` private and preserve access to its Windows account. Losing the key requires a manual upgrade to trust a replacement. Forks should change the repository URLs and generate their own key pair with `node scripts/sign.cjs init` in a fresh environment without an existing src/update-key.ts.
 
 ## Features
 
@@ -47,6 +51,8 @@ Browser X opens sign-in windows with a connection to the original tab or sidebar
 **After a click** is the default. **Block** denies new windows from the site. Rules apply to the exact protocol, host and port. Private rules are separate and expire when the last private tab closes. A provider may still restrict sign-in based on its own browser policy.
 
 ### Profiles and the local vault
+
+Under **Bank cards → + Crypto wallet**, you can store a name, network, public address and 12 or 24 recovery words. The encrypted record stays in the local profile vault. Browser X checks the word count only. It cannot recover funds or verify the phrase. Anyone with access to the unlocked vault can reveal the phrase. Keep a separate offline backup and never share the words with support or websites.
 
 To change a profile password, open **Settings → Profiles → Change password** next to that account. Enter the current password for the selected profile, then enter and confirm the new one. The minimum length is eight characters.
 

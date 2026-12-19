@@ -25,7 +25,8 @@ for(const [key,title,icon] of categories){
   b.dataset.key=key;b.insertAdjacentHTML("afterbegin",vector(icon))
 }
 category(sessionStorage.getItem("category"));
-$("#checkRelease").onclick=()=>send("checkRelease");
+$("#checkRelease").onclick=()=>send($("#restartUpdate").hidden?"checkRelease":"restartUpdate");
+$("#restartUpdate").onclick=()=>send("restartUpdate");
 for(const b of document.querySelectorAll("[data-wallet]")){
   b.onclick=async()=>{
     try{
@@ -266,11 +267,14 @@ function settingsUI(d){
   if(focusSite&&d.settings){focusSite=false;$("#sideURL").focus()}
   const cfg=d.config;
   const state=d.release.status;
-  const label=tr({idle:"Оновлення через GitHub",checking:"Перевіряємо оновлення…",current:"Встановлено останню версію",available:"Доступне оновлення",error:"Не вдалося перевірити оновлення"}[state]);
+  const label=tr({idle:"Оновлення через GitHub",checking:"Перевіряємо оновлення…",current:"Встановлено останню версію",available:"Доступне оновлення",error:"Не вдалося перевірити оновлення",downloading:"Завантаження",ready:"Оновлення готове",installing:"Перезапуск…",failed:"Не вдалося застосувати оновлення"}[state])+(state==="downloading"?" "+d.release.percent+"%":"");
   const status=d.release.version?label+" · v"+d.release.version:label;
   if($("#releaseStatus").textContent!==status)$("#releaseStatus").textContent=status;
-  $("#checkRelease").disabled=state==="checking";
-  document.body.classList.toggle("hasRelease",state==="available");
+  $("#restartUpdate").hidden=state!=="ready";
+  $("#checkRelease").disabled=["checking","downloading","installing"].includes(state);
+  const caption=tr(state==="ready"?"Перезапустити та оновити":"Перевірити оновлення");
+  if($("#checkRelease").textContent!==caption)$("#checkRelease").textContent=caption;
+  document.body.classList.toggle("hasRelease",["available","ready","failed"].includes(state));
   if($("#versions").textContent==="")$("#versions").textContent="v"+d.version+" · Chromium "+d.chromium;
   $("#scale").value=String(cfg.scale);
   $("#freeze").checked=cfg.freeze;

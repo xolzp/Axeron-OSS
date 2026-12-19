@@ -1,6 +1,6 @@
 const api="https://api.github.com/repos/xolzp/BrowserX_OSS/releases/latest";
 export const releases="https://github.com/xolzp/BrowserX_OSS/releases/latest";
-export type UpdateInfo={status:"idle"|"checking"|"current"|"available"|"error",version?:string};
+export type UpdateInfo={status:"idle"|"checking"|"current"|"available"|"error"|"downloading"|"ready"|"installing"|"failed",version?:string,percent?:number};
 
 function parse(tag:string){
   if(typeof tag!=="string"||!/^v?\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(tag))throw Error("Invalid version");

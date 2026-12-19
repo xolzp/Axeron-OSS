@@ -1,6 +1,7 @@
 import {ask} from "./prompt";
 import {SiteWindows} from "./popups";
 import {latest,releases,UpdateInfo} from "./updates";
+import {install,stage,Package} from "./installer";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
 import {battery,saving} from "./power";
 import {options,save,read,Downloads,blockedBy} from "./features";
@@ -348,13 +349,35 @@ function contextFor(w:WebContents,view?:WebContentsView){
     });
   });
 }
-let release:UpdateInfo={status:"idle"};
+let release:UpdateInfo={status:process.argv.includes("--bx-update-failed")?"failed":"idle"};
+let pendingPackage:Package|undefined;
 async function checkRelease(){
-  if(release.status==="checking"||closing)return;
+  if(["checking","downloading","installing","ready"].includes(release.status)||closing)return;
   release={status:"checking"};
   update();
   release=await latest(app.getVersion());
+  if(release.status==="available"&&release.version&&app.isPackaged&&process.platform==="win32"&&!smoke&&!stress&&!closing){
+    const version=release.version;
+    release={status:"downloading",version,percent:0};update();
+    try{
+      pendingPackage=await stage(version,join(profiles.root,"Updates"),process.env.PORTABLE_EXECUTABLE_FILE,
+        percent=>{release.percent=percent;update()});
+      release={status:"ready",version};
+    }catch{release={status:"failed",version}}
+  }
   update(release.status==="available"?tr("Доступне оновлення")+" · "+release.version:"");
+}
+async function restartUpdate(){
+  if(closing||release.status!=="ready"||!pendingPackage)return;
+  if(downloads.jobs.size){update(tr("Дочекайтеся завершення завантажень"));return}
+  release.status="installing";update();
+  try{
+    try{applyLimit?.(0)}catch{}
+    await install(pendingPackage);
+    win.close();
+    for(const other of BrowserWindow.getAllWindows())other.destroy();
+    app.quit()
+  }catch{configure();release.status="failed";update()}
 }
 function update(message = "", focus = false) {
   if (closing||!active || win.isDestroyed()) return;
@@ -1023,6 +1046,7 @@ app.whenReady().then(async () => {
         catch{update(tr("Не вдалося зберегти"));return}
         update();return;
       case "checkRelease":void checkRelease();return;
+      case "restartUpdate":void restartUpdate();return;
       case "contact":
         if(x==="releases")add(releases,false,!!active.private);
         if(x==="mono")add("https://send.monobank.ua/jar/ABHBPZzEXz",false,!!active.private);
@@ -1362,6 +1386,10 @@ app.whenReady().then(async () => {
         win.close();return;
       }
       if (!applyLimit) throw Error(status);
+      release={status:"ready",version:"99.0.0"};update();
+      await new Promise(r=>setTimeout(r,250));
+      if(!await win.webContents.executeJavaScript(`document.querySelector("#restartUpdate").getBoundingClientRect().width>0&&document.querySelector("#checkRelease").textContent===document.querySelector("#restartUpdate").textContent`))throw Error("Restart button");
+      release={status:"idle"};update();
       const appearance=await win.webContents.executeJavaScript(`(async()=>{
         const get=id=>document.getElementById(id);
         const canvas=document.createElement("canvas");
@@ -1492,13 +1520,33 @@ app.whenReady().then(async () => {
             get("entry").requestSubmit();
             await waitFor(()=>!!document.querySelector(".record"));
           }
-          document.querySelector(".record button").click();
+          if(step===1||step===3){
+            for(const n of [12,24]){
+              const phrase=Array.from({length:n},(_,i)=>"fakeWalletTest"+i).join(" ");
+              if(step===1){
+                get("addWallet").click();get("walletName").value="test"+n;
+                get("phrase").value="invalid";get("wallet").requestSubmit();
+                await waitFor(()=>!!get("error").textContent);
+                get("phrase").value=phrase;get("wallet").requestSubmit();
+                await waitFor(()=>get("wallet").hidden);
+              }
+              if(get("list").textContent.includes("fakeWalletTest"))throw Error("Wallet list leak");
+              const row=[...document.querySelectorAll(".record")].find(x=>x.textContent.startsWith("test"+n));
+              row.querySelector("button").click();
+              if(get("phrase").type!=="password"||get("phrase").value!==phrase)throw Error("Wallet restore");
+              get("reveal").click();window.dispatchEvent(new Event("blur"));
+              if(get("phrase").type!=="password")throw Error("Wallet masking");
+              get("cancelWallet").click();
+              if(get("phrase").value)throw Error("Wallet residual input");
+            }
+          }
+          document.querySelector(".record:not([data-kind=wallet]) button").click();
           if(location.hash==="#cards"&&(get("expiry").value!=="12/35"||get("cvv").value!=="012"||get("cvv").type!=="password"))throw Error("Card fields");
           if(get("value").value!==(location.hash==="#cards"?"4242424242424242":"fake-secret-marker"))throw Error("Incorrect decrypted data");
           return document.querySelectorAll(".record").length
         })()`);
         secure.destroy();
-        if(count!==1||/local-test-record|fake-secret-marker|4242424242424242/.test(readFileSync(join(app.getPath("userData"),"local-vault.json"),"utf8")))throw Error("Vault persistence failed");
+        if(count!==(kind==="cards"?3:1)||/fakeWalletTest|local-test-record|fake-secret-marker|4242424242424242/.test(readFileSync(join(app.getPath("userData"),"local-vault.json"),"utf8")))throw Error("Vault persistence failed");
       }
       if([0,1,2,3,4,5,6,7].map(retryMinutes).join()!=="5,10,20,40,80,160,180,180")throw Error("Retry schedule");
       const denied=await openVault(win,"cards",true);

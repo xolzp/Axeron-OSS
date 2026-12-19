@@ -8,7 +8,12 @@ h1{font-size:26px;letter-spacing:-.8px;margin:26px 0 18px}form{border:1px solid 
 .record{border-bottom:1px solid #e3e5e9;padding:12px 0}.record div{flex:1;overflow-wrap:anywhere}.record small{display:block;margin-top:3px}
 #error{color:#b21b28}footer{font-size:12px;line-height:1.6}#list{margin-top:15px}
 #rotate{margin-top:20px}
-#inside:has(#entry:not([hidden])) #rotate{display:none}
+#inside:has(form:not([hidden])) :is(#rotate,#addWallet){display:none}
+#addWallet{margin-top:12px;width:100%;color:#065b50;background:#def7f1;font-weight:600}
+#addWallet:hover{background:#c6efe7}
+#risk{background:#fff2da;color:#693e09;padding:12px;border-radius:12px;line-height:1.45}
+#wordCount{display:block;margin:-10px 0 15px}
+#phrase[type=text]{font-family:monospace}
 #success{color:#087866}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
 [hidden]{display:none!important}

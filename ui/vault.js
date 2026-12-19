@@ -99,12 +99,13 @@ el("unlock").onsubmit=guard(async()=>{
 function render(){
   const list=el("list");list.replaceChildren();
   const q=el("find").value.toLowerCase();
-  for(const r of records.filter(r=>r.kind===kind&&(r.label+" "+r.user).toLowerCase().includes(q))){
+  for(const r of records.filter(r=>(r.kind===kind||cards&&r.kind==="wallet")&&(r.label+" "+r.user).toLowerCase().includes(q))){
     const line=document.createElement("div"),name=document.createElement("div"),info=document.createElement("small");
-    line.className="record";name.textContent=r.label;info.textContent=cards?"•••• "+r.value.slice(-4)+" · "+r.expiry:r.user;
+    line.className="record";line.dataset.kind=r.kind;name.textContent=r.label;
+    info.textContent=r.kind==="wallet"?[tr("Криптогаманець"),r.user].filter(Boolean).join(" · "):cards?"•••• "+r.value.slice(-4)+" · "+r.expiry:r.user;
     name.append(info);line.append(name);
     const open=document.createElement("button"),remove=document.createElement("button");
-    open.textContent=tr("Відкрити");open.onclick=()=>edit(r);
+    open.textContent=tr("Відкрити");open.onclick=()=>r.kind==="wallet"?wallet(r):edit(r);
     remove.textContent=tr("Видалити");remove.onclick=guard(async()=>{
       const dialog=el("removeDialog");
       const answer=await new Promise(done=>{
@@ -152,11 +153,45 @@ function edit(r){
   el("label").focus()
 }
 function cancel(){
+  mask();el("wallet").reset();el("wallet").hidden=true;
   el("entry").reset();visible(false);el("entry").hidden=true;el("list").hidden=false;
   document.querySelector(".row").hidden=false;el("error").textContent="";render()
 }
 el("show").onclick=()=>visible(el("value").type==="password");
-el("cancel").onclick=cancel;
+el("cancel").onclick=()=>{if(!busy)cancel()};
+el("addWallet").hidden=!cards;
+el("addWallet").onclick=()=>wallet();
+let hideTimer;
+function mask(){
+  clearTimeout(hideTimer);el("phrase").type="password";el("reveal").textContent=tr("Показати")
+}
+window.addEventListener("blur",mask);
+el("reveal").onclick=()=>{
+  if(el("phrase").type==="text")return mask();
+  el("phrase").type="text";el("reveal").textContent=tr("Сховати");
+  hideTimer=setTimeout(mask,15000)
+};
+function words(){return el("phrase").value.match(/\S+/gu)||[]}
+el("phrase").oninput=()=>{el("wordCount").textContent=words().length+" / 12 · 24"};
+function wallet(r){
+  if(!cards||busy)return;
+  editing=r?.id;mask();el("wallet").reset();
+  el("walletName").value=r?.label||"";el("network").value=r?.user||"";
+  el("address").value=r?.address||"";el("phrase").value=r?.phrase||"";
+  el("phrase").oninput();el("list").hidden=document.querySelector(".row").hidden=true;
+  el("wallet").hidden=false;el("walletName").focus()
+}
+el("cancelWallet").onclick=el("cancel").onclick;
+el("wallet").onsubmit=guard(async()=>{
+  const parts=words(),label=el("walletName").value.trim();
+  if(!cards||!label||![12,24].includes(parts.length)){
+    el("error").textContent=tr("Вкажіть назву й 12 або 24 слова через пробіл.");return
+  }
+  mask();
+  const r={id:editing||crypto.randomUUID(),kind:"wallet",label,user:el("network").value.trim(),
+    address:el("address").value.trim(),phrase:parts.join(" ")};
+  await persist([r,...records.filter(x=>x.id!==editing)]);cancel()
+});
 el("add").onclick=()=>edit();
 el("entry").onsubmit=guard(async()=>{
   const r={id:editing||crypto.randomUUID(),kind,label:el("label").value.trim(),user:el("user").value.trim(),value:el("value").value,expiry:cards?el("expiry").value:""};
