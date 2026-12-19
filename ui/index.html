@@ -185,12 +185,32 @@
       <div id="addons"></div>
     </article>
     </div>
+    <div data-page="support" hidden>
+      <article class="fund">
+        <h2>Підтримати розробку</h2>
+        <p>Дякуємо за підтримку Browser X!</p>
+        <a data-contact="mono" href="https://send.monobank.ua/jar/ABHBPZzEXz">monobank ↗</a>
+      </article>
+      <article class="wallets">
+        <div><strong>Bridged USDT</strong><button data-wallet="usdt">Копіювати адресу</button></div>
+        <code id="usdt">0xf375524BF4529d70Bf01fCc944b763c367530910</code>
+        <small>Перед переказом USDT уточніть мережу в розробника.</small>
+        <div><strong>ETH</strong><button data-wallet="eth">Копіювати адресу</button></div>
+        <code id="eth">0xf375524BF4529d70Bf01fCc944b763c367530910</code>
+        <a href="mailto:BrowserX.help@gmail.com" data-contact="mail">BrowserX.help@gmail.com</a>
+      </article>
+    </div>
     <div data-page="about" hidden>
       <article class="aboutCard">
         <div class="identity"><img src="mark.png" alt="" width="54" height="54">
           <div><h2>Browser X</h2><small id="versions"></small></div>
         </div>
         <p>Browser X працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.</p>
+        <div class="support releaseRow">
+          <span id="releaseStatus" role="status"></span>
+          <button id="checkRelease">Перевірити оновлення</button>
+          <a data-contact="releases" href="https://github.com/xolzp/BrowserX_OSS/releases/latest">GitHub Releases ↗</a>
+        </div>
         <div class="support"><strong>Підтримка</strong><a href="mailto:BrowserX.help@gmail.com" data-contact="mail">BrowserX.help@gmail.com</a></div>
         <div class="support"><strong>Відкритий код</strong><a href="https://github.com/xolzp/BrowserX_OSS" data-contact="github">GitHub · BrowserX_OSS ↗</a></div>
       </article>

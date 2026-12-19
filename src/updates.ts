@@ -1,0 +1,23 @@
+const api="https://api.github.com/repos/xolzp/BrowserX_OSS/releases/latest";
+export const releases="https://github.com/xolzp/BrowserX_OSS/releases/latest";
+export type UpdateInfo={status:"idle"|"checking"|"current"|"available"|"error",version?:string};
+
+function parse(tag:string){
+  if(typeof tag!=="string"||!/^v?\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(tag))throw Error("Invalid version");
+  return tag.replace(/^v/,"").split(".").map(Number);
+}
+export async function latest(current:string,request:typeof fetch=fetch):Promise<UpdateInfo>{
+  try{
+    const response=await request(api,{
+      headers:{Accept:"application/vnd.github+json","User-Agent":"Browser-X-Update-Check"},
+      redirect:"error",credentials:"omit",signal:AbortSignal.timeout(12000)
+    });
+    if(!response.ok)throw Error("Release unavailable");
+    const data=await response.json() as {tag_name:string,draft:boolean,prerelease:boolean};
+    if(data.draft!==false||data.prerelease!==false)throw Error("Not a stable release");
+    const local=parse(current),remote=parse(data.tag_name);
+    const index=local.findIndex((n,i)=>n!==remote[i]);
+    if(index!==-1&&remote[index]>local[index])return {status:"available",version:remote.join(".")};
+    return {status:"current"};
+  }catch{return {status:"error"}}
+}

@@ -1,4 +1,5 @@
 import {ask} from "./prompt";
+import {latest,releases,UpdateInfo} from "./updates";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
 import {battery,saving} from "./power";
 import {options,save,read,Downloads,blockedBy} from "./features";
@@ -345,13 +346,21 @@ function contextFor(w:WebContents,view?:WebContentsView){
     });
   });
 }
+let release:UpdateInfo={status:"idle"};
+async function checkRelease(){
+  if(release.status==="checking"||closing)return;
+  release={status:"checking"};
+  update();
+  release=await latest(app.getVersion());
+  update(release.status==="available"?tr("Доступне оновлення")+" · "+release.version:"");
+}
 function update(message = "", focus = false) {
   if (closing||!active || win.isDestroyed()) return;
   const h = active.view?.webContents.navigationHistory;
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
-    fullURL,version:app.getVersion(),chromium:process.versions.chrome,
+    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
     expanded,hovering,config,total:active.private?privateBlocked:total,incognito:!!active.private,
@@ -1006,7 +1015,10 @@ app.whenReady().then(async () => {
         break;
       case "downloads":case "stats":internal(a);return;
       case "hover":hovering=!!x;layout();break;
+      case "checkRelease":void checkRelease();return;
       case "contact":
+        if(x==="releases")add(releases,false,!!active.private);
+        if(x==="mono")add("https://send.monobank.ua/jar/ABHBPZzEXz",false,!!active.private);
         if(x==="github")add("https://github.com/xolzp/BrowserX_OSS",false,!!active.private);
         if(x==="mail")void shell.openExternal("mailto:BrowserX.help@gmail.com").catch(()=>update("BrowserX.help@gmail.com"));
         if(x==="tg"||x==="x")add(x==="tg"?"https://t.me/BrowserX_TG":"https://x.com/BrowserX_Twitt",false,!!active.private);
@@ -1198,6 +1210,9 @@ app.whenReady().then(async () => {
   if(!smoke){win.show();win.focus()}
   restoreTabs();
   if(!smoke&&!stress){
+    const startup=setTimeout(()=>void checkRelease(),8000);
+    const daily=setInterval(()=>void checkRelease(),86400000);
+    win.once("closed",()=>{clearTimeout(startup);clearInterval(daily)});
     const check=()=>{
       if(shield&&!filterState.busy&&Date.now()-filterState.checked>=86400000)void refreshFilters();
     };
@@ -1655,7 +1670,9 @@ app.whenReady().then(async () => {
       await clickUI("document.querySelector('#side-addSite').click()",4);
       if(!settings||!await win.webContents.executeJavaScript("document.querySelector('#sideURL').offsetWidth>0"))throw Error("Add site shortcut");
       await clickUI("document.querySelector('#pinCurrent').click();document.querySelector('#featureList input[value=history]').click()",4);
-      if(!await win.webContents.executeJavaScript("!!document.querySelector('#railSites button')&&document.querySelector('#side-history').hidden&&document.querySelectorAll('#categories button').length===9"))throw Error("Sidebar controls");
+      if(!await win.webContents.executeJavaScript("!!document.querySelector('#railSites button')&&document.querySelector('#side-history').hidden&&document.querySelectorAll('#categories button').length===10"))throw Error("Sidebar controls");
+      await clickUI("document.querySelector('[data-key=support]').click()",4);
+      if(!await win.webContents.executeJavaScript(`document.querySelector('[data-contact=mono]').offsetWidth>0&&document.querySelectorAll('[data-wallet]').length===2&&[...document.querySelectorAll('[data-wallet]')].every(b=>document.getElementById(b.dataset.wallet).textContent==="0xf375524BF4529d70Bf01fCc944b763c367530910")`))throw Error("Support section");
       await clickUI("document.querySelector('[data-key=about]').click()",4);
       if(!await win.webContents.executeJavaScript("document.querySelector('#versions').offsetWidth>0&&document.querySelector('[data-contact=github]').href==='https://github.com/xolzp/BrowserX_OSS'&&document.querySelector('.identity img').offsetWidth===54&&document.querySelector('.identity img').offsetHeight===54&&[...document.querySelectorAll('select')].every(el=>getComputedStyle(el).appearance==='base-select')"))throw Error("About and pickers");
       await clickUI("document.querySelector('[data-key=search]').click()",4);

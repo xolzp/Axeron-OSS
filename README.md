@@ -1,30 +1,54 @@
 <div align="center">
   <img src="ui/mark.png" width="88" height="88" alt="Browser X">
   <h1>Browser X</h1>
-  <p><strong>Настільний браузер для Windows із бічною вебпанеллю та керуванням пам’яттю</strong></p>
+  <p><strong>A Windows browser with a side-by-side web panel, built-in ad blocking and memory controls.</strong></p>
+  <p>
+    <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
+    <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X.exe"><img alt="Download portable EXE" src="https://img.shields.io/badge/Portable_EXE-24272e?style=for-the-badge"></a>
+  </p>
   <p>Windows x64 · Electron · Chromium · TypeScript</p>
-  <p><a href="#build">Збірка</a> &nbsp;·&nbsp; <a href="#tests">Тестування</a> &nbsp;·&nbsp; <a href="BUGS.md">Звіт про помилки</a> &nbsp;·&nbsp; <a href="https://github.com/xolzp/BrowserX_OSS/issues">Повідомити про проблему</a></p>
+  <p><a href="#installation">Installation</a> · <a href="#build-from-source">Build from source</a> · <a href="#testing">Testing</a> · <a href="#support-development">Support development</a> · <a href="https://github.com/xolzp/BrowserX_OSS/releases">All releases</a></p>
 </div>
 
-Відкрийте відео в основній вкладці, а чат у бічній панелі. Перетягніть межу панелі, щоб змінити ширину. Browser X запам’ятає її для вашого профілю. Якщо фонових вкладок стане забагато, браузер може призупинити їх за таймером або вивантажити за браку пам’яті.
+Keep a chat open alongside a video, pin a reference page next to your work, or put idle tabs to sleep before starting a game. Browser X remembers the width of your web panel, your shortcuts and your preferences for each profile.
 
-## Можливості
+## Installation
 
-| Розділ | Що можна зробити |
+| Download | How to use it |
 | --- | --- |
-| Вкладки | Закріпити, дублювати, перетягнути, вимкнути звук, відновити закриту вкладку або попередню сесію |
-| Робочий простір | Додати сайти в бічну панель, змінити фон і порядок закладок, вибрати тему й масштаб інтерфейсу від 85% до 125% |
-| Продуктивність | Переглянути використання ОЗП усіма процесами, налаштувати ліміт, ігровий режим та енергозбереження |
-| Приватність | Створити окремі профілі, відкрити приватну вкладку, вибрати рівень фільтрації або додати виняток для сайту |
-| Пошук і розширення | Додати власну пошукову систему, встановити сумісне розширення або закріпити його іконку |
-| Мови | Українська, англійська, російська, іспанська та німецька. Доступний вибір за мовою системи |
+| [Windows installer](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X-Setup.exe) | Close Browser X, run `Browser-X-Setup.exe` and choose an installation folder. Launch Browser X from the Start menu. |
+| [Portable edition](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X.exe) | Run `Browser-X.exe` directly. Profile data is stored separately in the Windows application data directory. |
+| [SHA-256 checksums](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/SHA256SUMS.txt) | Compare the published digest with the output of `Get-FileHash .\Browser-X-Setup.exe -Algorithm SHA256` in PowerShell. |
 
-<a id="build"></a>
-## Збірка на Windows
+These Windows builds are unsigned. Download them from this repository’s [Releases](https://github.com/xolzp/BrowserX_OSS/releases) page. To uninstall the installed edition, open **Windows Settings → Apps → Installed apps → Browser X**.
 
-Потрібні Git, Node.js із npm, PowerShell і доступ до інтернету для першого завантаження залежностей. Перевірене середовище збірки — Windows x64, Node.js 26.15.0, npm 11.21.3. Версії бібліотек зафіксовано в [package-lock.json](package-lock.json).
+### Updates
 
-### 1. Отримайте проєкт
+Browser X checks this repository’s latest stable release on GitHub shortly after startup and every 24 hours while running. A dot on the Settings icon indicates a newer version. Open **Settings → About Browser X** to check manually or view the release. Download the edition you use, close the browser, then run the installer or replace your portable EXE. Checking for updates does not automatically install software.
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| Tabs and sidebar | Drag, pin, duplicate, mute and reopen tabs. Add sites to a resizable web panel and reorder their icons. |
+| New tab | Pick a background, rearrange bookmark icons, show or hide blocking statistics and choose a search provider. |
+| Performance | Monitor browser-wide memory, set a memory limit, use game mode or enable battery saver at a chosen charge level. |
+| Privacy | Use separate profiles, private tabs, per-site exceptions and four levels of ad and tracker blocking. |
+| Appearance | Choose a theme, set an accent color and scale the browser interface from 85% to 125% independently of websites. |
+| Extensions | Install compatible extensions and pin them to the toolbar. Support depends on the extension APIs available in Electron. |
+| Languages | English, Ukrainian, Russian, Spanish and German, with automatic system language selection. |
+
+Idle tabs freeze after five minutes by default. Change the timer or turn it off in **Settings → Performance**. The separate memory limiter may still unload tabs under pressure. Save unfinished work before using a low limit.
+
+### Profiles and the local vault
+
+To change a profile password, open **Settings → Profiles → Change password** next to that account. Enter the current password for the selected profile, then enter and confirm the new one. The minimum length is eight characters.
+
+Each profile has a separate master password shared by its saved logins and cards. Change it from either manager. There is no password recovery. Vault encryption covers vault records. Browsing history, bookmarks and other profile files are outside that vault.
+
+## Build from source
+
+Use Windows x64, Git, Node.js, npm and PowerShell. The project has been built with Node.js 26.15.0 and npm 11.21.3. The first build needs internet access to download dependencies and packaging tools.
 
 ```powershell
 git clone https://github.com/xolzp/BrowserX_OSS.git
@@ -32,73 +56,67 @@ cd BrowserX_OSS
 npm.cmd ci
 ```
 
-Якщо завантажили ZIP, розпакуйте його, відкрийте PowerShell у папці з `package.json` і виконайте `npm.cmd ci`.
+If you downloaded the source ZIP, extract it and run `npm.cmd ci` in the directory containing `package.json`.
 
-### 2. Запустіть браузер для розробки
-
-```powershell
-npm.cmd run dev
-```
-
-Під час першого запуску створіть пароль профілю. Після змін у коді закрийте браузер і повторіть команду. Для компіляції TypeScript і фільтрів без запуску вікна використовуйте `npm.cmd run build`.
-
-### 3. Зберіть портативний EXE
-
-```powershell
-npm.cmd run dist
-```
-
-| Файл | Призначення |
+| Command | Result |
 | --- | --- |
-| `portable\Browser-X.exe` | Портативна збірка Windows x64 |
-| `portable\win-unpacked\Browser X.exe` | Запуск із розпакованої папки разом з усіма її файлами |
+| `npm.cmd run dev` | Compile the app and start Electron. Close and rerun after source changes. |
+| `npm.cmd run build` | Compile TypeScript and prepare the bundled filter lists. |
+| `npm.cmd run dist` | Build the NSIS installer and portable executable for Windows x64. |
 
-За відсутності сертифіката electron-builder створює непідписану збірку. Профілі та налаштування зберігаються окремо від EXE у каталозі даних застосунку Windows.
+The installer is written to `portable\Browser-X-Setup.exe` and the standalone executable to `portable\Browser-X.exe`. The unpacked app in `portable\win-unpacked` requires its companion files.
 
-<a id="tests"></a>
-## Тестування
+## Testing
 
 ```powershell
 npm.cmd test
+node --test tests/updates.cjs
+npm.cmd run dist
+.\tests\smoke.ps1
 ```
 
-Тест використовує тимчасовий профіль, тестові записи й локальний HTTP-сервер. Результат записується в `test-result.txt`, журнал у `test-log.txt`. Для перевірки ізоляції профілів і перезапуску після збірки виконайте `tests\smoke.ps1` за [інструкцією у звіті](BUGS.md). Не вводьте реальні паролі чи платіжні дані в тестові сценарії.
+The Electron tests use temporary profiles, artificial vault records and a local HTTP server. The update tests simulate GitHub responses, version comparisons and network errors. The PowerShell script launches the unpacked build three times to check browser features, profile isolation and state after restart. See the [bug report in Ukrainian](BUGS.md) for the initial findings.
 
-## Профілі й локальне сховище
+## Keyboard shortcuts
 
-1. Відкрийте **Налаштування → Профілі → Змінити пароль** біля потрібного облікового запису.
-2. Введіть чинний пароль саме цього профілю. Лише після перевірки з’являться поля для нового пароля й підтвердження.
-3. Для карток і логінів використовується окремий спільний майстер-пароль у межах профілю. Змінити його можна в будь-якому з двох менеджерів.
-
-Мінімальна довжина становить 8 символів. Скидання забутого пароля не передбачено. Пароль входу керує доступом через інтерфейс Browser X. Шифрування локального сховища не поширюється на історію, закладки та всі інші файли профілю.
-
-## Корисні клавіші
-
-| Дія | Клавіші |
+| Action | Shortcut |
 | --- | --- |
-| Нова вкладка / приватна вкладка | `Ctrl+T` / `Ctrl+Shift+N` |
-| Закрити / відновити вкладку | `Ctrl+W` / `Ctrl+Shift+T` |
-| Адресний рядок / закладка | `Ctrl+L` / `Ctrl+D` |
-| Історія / завантаження | `Ctrl+H` / `Ctrl+J` |
-| Інструменти розробника сайту | `F12` |
+| New tab / private tab | `Ctrl+T` / `Ctrl+Shift+N` |
+| Close / reopen tab | `Ctrl+W` / `Ctrl+Shift+T` |
+| Address bar / bookmark | `Ctrl+L` / `Ctrl+D` |
+| History / downloads | `Ctrl+H` / `Ctrl+J` |
+| Developer tools | `F12` |
 
-## Структура проєкту
+## Support development
 
-| Шлях | Вміст |
-| --- | --- |
-| [src/](src/) | Головний процес Electron, вкладки, профілі, дозволи, IPC, мережеві правила й обмеження пам’яті Windows |
-| [ui/](ui/) | Вікна, меню, стилі, локалізація та інтерфейс сховища |
-| [filters/](filters/) та [shield/](shield/) | Локальні списки фільтрації та вбудоване розширення |
-| [compile-filters.cjs](compile-filters.cjs) | Компіляція фільтрів під час збірки |
-| [icon-build.cjs](icon-build.cjs) та [compare.cjs](compare.cjs) | Створення іконки й локальне порівняння часу завантаження з Chrome |
-| [package.json](package.json) | Команди npm та конфігурація electron-builder |
+If Browser X helps you, you can support its development using one of the options below.
 
-## Обмеження й сторонні компоненти
+[**Support Browser X on monobank ↗**](https://send.monobank.ua/jar/ABHBPZzEXz)
 
-Підтримка розширень залежить від доступних у Electron API. Після вивантаження вкладка завантажиться заново, незбережені дані можуть зникнути. Вимкнення таймера заморожування не вимикає окремий ліміт пам’яті.
+**Bridged USDT** · Confirm the network with the developer before transferring.
 
-У `package.json` для коду проєкту вказано ISC. Списки EasyList та EasyPrivacy надає [EasyList](https://easylist.to/), для них діють [окремі умови](https://easylist.to/pages/licence.html). Заголовки списків містять версію й походження. Бібліотеки мають власні ліцензії.
+```text
+0xf375524BF4529d70Bf01fCc944b763c367530910
+```
+
+**ETH**
+
+```text
+0xf375524BF4529d70Bf01fCc944b763c367530910
+```
+
+For questions, contact [BrowserX.help@gmail.com](mailto:BrowserX.help@gmail.com). You can also help by [reporting a bug](https://github.com/xolzp/BrowserX_OSS/issues) with your Windows version and steps to reproduce it. Keep personal data out of reports.
+
+## Project layout
+
+- [src/](src/) contains the Electron main process, tab lifecycle, profiles, update checks, IPC and Windows memory management.
+- [ui/](ui/) contains the interface, translations, settings, menus and local vault.
+- [filters/](filters/) and [shield/](shield/) contain filter lists and the bundled extension.
+- [tests/](tests/) contains the Windows smoke-test runner and update tests.
+- [package.json](package.json) defines the npm commands and installer configuration.
+
+The project declares ISC in `package.json`. EasyList and EasyPrivacy are provided by [EasyList](https://easylist.to/) under their [own terms](https://easylist.to/pages/licence.html). Dependencies retain their respective licenses.
 
 ---
 
-[Підтримка](mailto:BrowserX.help@gmail.com) · [Telegram](https://t.me/BrowserX_TG) · [X](https://x.com/BrowserX_Twitt) · [GitHub Issues](https://github.com/xolzp/BrowserX_OSS/issues)
+[Telegram](https://t.me/BrowserX_TG) · [X](https://x.com/BrowserX_Twitt) · [GitHub Issues](https://github.com/xolzp/BrowserX_OSS/issues)

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 portable/
+release/
 *.exe
 *.zip
 *.log

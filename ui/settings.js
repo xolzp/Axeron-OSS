@@ -7,6 +7,7 @@ const categories=[
  ["privacy","Приватність","shield"],
  ["profiles","Профілі","profiles"],
  ["extensions","Розширення","extensions"],
+ ["support","Підтримати розробку","M12 21 3.6 12.6C-2 6.7 6 0 12 6c6-6 14 1 8.4 6.6Z"],
  ["about","Про Browser X","M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4"]
 ];
 function vector(name){
@@ -24,6 +25,17 @@ for(const [key,title,icon] of categories){
   b.dataset.key=key;b.insertAdjacentHTML("afterbegin",vector(icon))
 }
 category(sessionStorage.getItem("category"));
+$("#checkRelease").onclick=()=>send("checkRelease");
+for(const b of document.querySelectorAll("[data-wallet]")){
+  b.onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(document.getElementById(b.dataset.wallet).textContent);
+      b.textContent=tr("Скопійовано");
+    }catch{b.textContent=tr("Скопіюйте вручну")}
+    clearTimeout(b.restore);
+    b.restore=setTimeout(()=>b.textContent=tr("Копіювати адресу"),2000);
+  };
+}
 for(const link of document.querySelectorAll("[data-contact]")){
   link.onclick=e=>{e.preventDefault();send("contact",link.dataset.contact)};
 }
@@ -210,6 +222,12 @@ function settingsUI(d){
   shieldUI(d);
   if(focusSite&&d.settings){focusSite=false;$("#sideURL").focus()}
   const cfg=d.config;
+  const state=d.release.status;
+  const label=tr({idle:"Оновлення через GitHub",checking:"Перевіряємо оновлення…",current:"Встановлено останню версію",available:"Доступне оновлення",error:"Не вдалося перевірити оновлення"}[state]);
+  const status=d.release.version?label+" · v"+d.release.version:label;
+  if($("#releaseStatus").textContent!==status)$("#releaseStatus").textContent=status;
+  $("#checkRelease").disabled=state==="checking";
+  document.body.classList.toggle("hasRelease",state==="available");
   if($("#versions").textContent==="")$("#versions").textContent="v"+d.version+" · Chromium "+d.chromium;
   $("#scale").value=String(cfg.scale);
   $("#freeze").checked=cfg.freeze;
