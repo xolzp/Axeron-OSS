@@ -1,6 +1,6 @@
 # Axeron Browser privacy policy
 
-Version 1.4.0 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.4.1 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
@@ -12,7 +12,7 @@ A profile password controls entry through the application. It does not encrypt a
 
 - Sites, embedded resources and the selected search engine receive the requests you make, including search terms, IP address and browser information. Links to community and donation services open the respective providers.
 - Website icons can be loaded from bookmark, tab and sidebar sites, including default shortcuts. This may contact a site before you visit it. You can remove shortcuts.
-- GitHub receives automatic release checks at startup and roughly daily. New signed releases may be downloaded in the background. Installation requires a restart action. Version 1.4.0 has no separate switch to disable these checks.
+- GitHub receives release checks on every launch by default or every three days. The browser stores the chosen schedule, last successful check time and attempted version locally across profiles. At startup, verified updates install automatically. In an open session, updates can download in the background and wait for a restart.
 - When protection is enabled, the browser checks EasyList and EasyPrivacy for updated filter lists. Network and cosmetic matching run locally. You can change protection settings and configure site exceptions.
 - Installing an extension can contact Google or the selected download site. Extensions may read or transmit data according to their permissions. Review their publishers and remove unused extensions.
 - Camera and microphone requests require permission. Only grant access to sites you trust. Third-party services apply their own policies.

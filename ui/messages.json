@@ -1,4 +1,11 @@
 {
+  "Оновлення": {"uk":"Оновлення","en":"Updates","ru":"Обновления","es":"Actualizaciones","de":"Updates"},
+  "Автоматична перевірка": {"uk":"Автоматична перевірка","en":"Automatic checks","ru":"Автоматическая проверка","es":"Comprobaciones automáticas","de":"Automatische Suche"},
+  "Під час кожного запуску": {"uk":"Під час кожного запуску","en":"Every launch","ru":"При каждом запуске","es":"En cada inicio","de":"Bei jedem Start"},
+  "Раз на 3 дні": {"uk":"Раз на 3 дні","en":"Every 3 days","ru":"Раз в 3 дня","es":"Cada 3 días","de":"Alle 3 Tage"},
+  "Пропустити цього разу": {"uk":"Пропустити цього разу","en":"Skip this time","ru":"Пропустить в этот раз","es":"Omitir esta vez","de":"Diesmal überspringen"},
+  "Встановлюємо оновлення…": {"uk":"Встановлюємо оновлення…","en":"Installing update…","ru":"Устанавливаем обновление…","es":"Instalando actualización…","de":"Update wird installiert…"},
+  "Перед запуском Axeron завантажує та встановлює оновлення. Налаштування спільне для всіх профілів.": {"uk":"Перед запуском Axeron завантажує та встановлює оновлення. Налаштування спільне для всіх профілів.","en":"Axeron downloads and installs updates before opening. This setting applies to all profiles.","ru":"Перед запуском Axeron загружает и устанавливает обновления. Настройка общая для всех профилей.","es":"Axeron descarga e instala actualizaciones antes de abrirse. Este ajuste se aplica a todos los perfiles.","de":"Axeron lädt Updates vor dem Start herunter und installiert sie. Die Einstellung gilt für alle Profile."},
   "Конфіденційність": {"uk":"Конфіденційність","en":"Privacy","ru":"Конфиденциальность","es":"Privacidad","de":"Datenschutz"},
   "Перезапустити та оновити": {"uk":"Перезапустити та оновити","en":"Restart and update","ru":"Перезапустить и обновить","es":"Reiniciar y actualizar","de":"Neu starten und aktualisieren"},
   "Дочекайтеся завершення завантажень": {"uk":"Дочекайтеся завершення завантажень","en":"Wait for downloads to finish","ru":"Дождитесь окончания загрузок","es":"Espera a que terminen las descargas","de":"Bitte warte, bis alle Downloads abgeschlossen sind"},

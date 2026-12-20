@@ -6,11 +6,11 @@ function parse(tag:string){
   if(typeof tag!=="string"||!/^v?\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(tag))throw Error("Invalid version");
   return tag.replace(/^v/,"").split(".").map(Number);
 }
-export async function latest(current:string,request:typeof fetch=fetch):Promise<UpdateInfo>{
+export async function latest(current:string,request:typeof fetch=fetch,signal=AbortSignal.timeout(12000)):Promise<UpdateInfo>{
   try{
     const response=await request(api,{
       headers:{Accept:"application/vnd.github+json","User-Agent":"Axeron-Browser-Update-Check"},
-      redirect:"error",credentials:"omit",signal:AbortSignal.timeout(12000)
+      redirect:"error",credentials:"omit",signal
     });
     if(!response.ok)throw Error("Release unavailable");
     const data=await response.json() as {tag_name:string,draft:boolean,prerelease:boolean};

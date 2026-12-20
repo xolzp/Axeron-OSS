@@ -26,13 +26,19 @@ These Windows builds are unsigned. Download them from this repository’s [Relea
 
 **Moving from Browser X 1.3.1 or earlier?** Close all Browser X windows. Download the matching Axeron edition manually once. The old updater rejects the GitHub redirect after the repository rename. Use the same Windows account and installation folder, or replace the old portable file. Existing profiles use the original Browser X data folder. Do not delete it. Back up your profile before upgrading.
 
-Axeron checks GitHub on startup and every 24 hours. Follow progress under **Settings → About Axeron Browser**. Save your work and click the turquoise update icon when ready.
+In **Settings → Updates**, choose **Every launch** (default) or **Every 3 days** for all profiles. When a check is due, Axeron checks GitHub before sign-in, downloads and verifies the update, then installs it and restarts. Select **Skip this time** before installation to continue using your current version. An offline check does not block sign-in indefinitely.
+
+In three-day mode, an open browser also checks hourly whether 72 hours have passed. Updates found while browsing are staged until you choose **Restart and update** or reopen Axeron. If installation fails, use **Check for updates** to retry manually.
 
 The updater verifies an Ed25519 signature on the release manifest and checks the package size and SHA-256 digest. Failed verification prevents automatic installation. The Windows executables still lack Authenticode signatures.
 
 Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 to build the restart helper. For maintainers, run `node scripts/sign.cjs portable` with the actual build directory after building both executables. Publish `update.json` and `update.sig` alongside them under the matching stable version tag. Keep the DPAPI-protected signing key in `%LOCALAPPDATA%\BrowserX-Release` private and preserve access to its Windows account. Losing the key requires a manual upgrade to trust a replacement. Forks should change the repository URLs and generate their own key pair with `node scripts/sign.cjs init` in a fresh environment without an existing src/update-key.ts.
 
 ## Features
+
+### 1.4.1 · Startup updates
+
+Corrected the new tab wordmark and added an update window with download progress and scheduling. On 1.4.0, use **Settings → About Axeron Browser** to get this release.
 
 ### 1.4.0 · Axeron Browser
 

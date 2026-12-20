@@ -3,6 +3,8 @@ import {collection,saveCollection} from "./storage";
 import {ask} from "./prompt";
 import {SiteWindows} from "./popups";
 import {latest,releases,UpdateInfo} from "./updates";
+import {UpdatePolicy} from "./update-policy";
+import {startupUpdate} from "./startup-update";
 import {install,stage,Package} from "./installer";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
 import {battery,saving} from "./power";
@@ -141,6 +143,7 @@ app.on("second-instance",()=>{
 });
 app.on("activate",foreground);
 const profiles=new Profiles();
+const updatePolicy=new UpdatePolicy(profiles.root);
 const siteWindows=new SiteWindows();
 const config=options(),downloads=new Downloads();
 let power=battery();
@@ -360,6 +363,7 @@ async function checkRelease(){
   release={status:"checking"};
   update();
   release=await latest(app.getVersion());
+  if(release.status==="current")updatePolicy.save({checked:Date.now(),attempted:""});
   if(release.status==="available"&&release.version&&app.isPackaged&&process.platform==="win32"&&!smoke&&!stress&&!closing){
     const version=release.version;
     release={status:"downloading",version,percent:0};update();
@@ -367,6 +371,8 @@ async function checkRelease(){
       pendingPackage=await stage(version,join(profiles.root,"Updates"),process.env.PORTABLE_EXECUTABLE_FILE,
         percent=>{release.percent=percent;update()});
       release={status:"ready",version};
+      // Recheck the cached package on next launch even in three-day mode.
+      updatePolicy.save({checked:0});
     }catch{release={status:"failed",version}}
   }
   update(release.status==="available"?tr("Доступне оновлення")+" · "+release.version:"");
@@ -389,7 +395,7 @@ function update(message = "", focus = false) {
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
-    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,
+    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
@@ -913,6 +919,14 @@ app.whenReady().then(async () => {
     backgroundColor:prefs.theme==="light"?"#ffffff":"#0b0b0d",icon:join(__dirname,"../icon.ico"),show:false,
     webPreferences:{preload:join(__dirname,"preload.js"),backgroundThrottling:!smoke,sandbox:true,contextIsolation:true,nodeIntegration:false}});
   win.removeMenu();
+  if(app.isPackaged&&process.platform==="win32"&&!smoke&&!stress&&!startupProbe&&
+     release.status!=="failed"&&updatePolicy.due()){
+    try{
+      release=await startupUpdate(updatePolicy,profiles.root,()=>applyLimit?.(0));
+      if(release.status==="installing"){app.quit();return}
+    }catch{release={status:"failed"}}
+    configure();
+  }
   if(!smoke&&!stress){
     const auth=profiles.unlock(win,restart);
     if(startupProbe&&process.argv.includes("--bx-startup-check")){
@@ -1030,6 +1044,11 @@ app.whenReady().then(async () => {
         catch{update(tr("Не вдалося зберегти"));return}
         update();return;
       case "checkRelease":void checkRelease();return;
+      case "updateMode":
+        if(x==="launch"||x==="threeDays"){
+          update(updatePolicy.save({mode:x})?"":tr("Не вдалося зберегти"));
+        }
+        return;
       case "restartUpdate":void restartUpdate();return;
       case "contact":
         if(x==="releases")add(releases,false,!!active.private);
@@ -1226,9 +1245,10 @@ app.whenReady().then(async () => {
   if(!smoke){win.show();win.focus()}
   restoreTabs();
   if(!smoke&&!stress){
-    const startup=setTimeout(()=>void checkRelease(),8000);
-    const daily=setInterval(()=>void checkRelease(),86400000);
-    win.once("closed",()=>{clearTimeout(startup);clearInterval(daily)});
+    const periodic=setInterval(()=>{
+      if(updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
+    },3600000);
+    win.once("closed",()=>clearInterval(periodic));
     const check=()=>{
       if(shield&&!filterState.busy&&Date.now()-filterState.checked>=86400000)void refreshFilters();
     };
@@ -1371,6 +1391,23 @@ app.whenReady().then(async () => {
         win.close();return;
       }
       if (!applyLimit) throw Error(status);
+      const probeResult=await startupUpdate(updatePolicy,profiles.root,()=>{},async()=>{
+        const popup=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith("/updating.html"));
+        if(!popup||!await popup.webContents.executeJavaScript(`document.querySelector("p").textContent && document.querySelector("button").textContent`))throw Error("Update splash");
+        return Response.json({tag_name:"v"+app.getVersion(),draft:false,prerelease:false});
+      });
+      if(probeResult.status!=="current")throw Error("Startup check");
+      const validUpdates=await win.webContents.executeJavaScript(`(()=>{
+        document.querySelector("#openUpdates").click();
+        const menu=document.querySelector("#updateMode");
+        const ok=document.querySelector(".brand").textContent.trim()==="Axeron Browser" &&
+          !menu.closest("[data-page]").hidden && menu.options.length===2;
+        menu.value="threeDays";menu.dispatchEvent(new Event("change"));
+        document.querySelector('[data-key="general"]').click();
+        return ok;
+      })()`);
+      await new Promise(r=>setTimeout(r,150));
+      if(!validUpdates||new UpdatePolicy(profiles.root).mode!=="threeDays")throw Error("Update preferences or brand");
       release={status:"ready",version:"99.0.0"};update();
       await new Promise(r=>setTimeout(r,250));
       if(!await win.webContents.executeJavaScript(`(()=>{
@@ -1770,7 +1807,14 @@ app.whenReady().then(async () => {
       await clickUI("document.querySelector('#side-addSite').click()",4);
       if(!settings||!await win.webContents.executeJavaScript("document.querySelector('#sideURL').offsetWidth>0"))throw Error("Add site shortcut");
       await clickUI("document.querySelector('#pinCurrent').click();document.querySelector('#featureList input[value=history]').click()",4);
-      if(!await win.webContents.executeJavaScript("!!document.querySelector('#railSites button')&&document.querySelector('#side-history').hidden&&document.querySelectorAll('#categories button').length===10"))throw Error("Sidebar controls");
+      if(!await win.webContents.executeJavaScript(`(()=>{
+        const keys=[...document.querySelectorAll('#categories button')].map(b=>b.dataset.key);
+        return !!document.querySelector('#railSites button')&&document.querySelector('#side-history').hidden&&
+          keys.length===new Set(keys).size&&['general','look','sidebar','performance','search','privacy','profiles','extensions','support','updates','about']
+          .every(key=>keys.includes(key)&&document.querySelector('[data-page="'+key+'"]'));
+      })()`))throw Error("Sidebar controls");
+      await clickUI("document.querySelector('[data-key=updates]').click()",4);
+      if(!await win.webContents.executeJavaScript("document.querySelector('#checkRelease').offsetWidth>0&&document.querySelector('#updateMode').value==='threeDays'"))throw Error("Update controls");
       await clickUI("document.querySelector('[data-key=support]').click()",4);
       if(!await win.webContents.executeJavaScript(`document.querySelector('[data-contact=mono]').offsetWidth>0&&document.querySelectorAll('[data-wallet]').length===2&&[...document.querySelectorAll('[data-wallet]')].every(b=>document.getElementById(b.dataset.wallet).textContent==="0xf375524BF4529d70Bf01fCc944b763c367530910")`))throw Error("Support section");
       await clickUI("document.querySelector('[data-key=about]').click()",4);

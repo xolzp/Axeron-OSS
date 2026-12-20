@@ -21,12 +21,13 @@ async function valid(path:string,asset:Asset){
 }
 
 export async function stage(version:string,dir:string,portable:string|undefined,
-  progress:(percent:number)=>void,request:typeof fetch=fetch,key=publicKey):Promise<Package>{
+  progress:(percent:number)=>void,request:typeof fetch=fetch,key=publicKey,cancel?:AbortSignal):Promise<Package>{
   if(!/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version))throw Error("Invalid version");
   const base=releases.replace(/latest$/,"download/v"+version+"/");
   const name=portable?"Axeron-Browser.exe":"Axeron-Browser-Setup.exe";
   async function get(file:string,timeout=30000){
-    const response=await request(base+file,{credentials:"omit",signal:AbortSignal.timeout(timeout)});
+    const deadline=AbortSignal.timeout(timeout);
+    const response=await request(base+file,{credentials:"omit",signal:cancel?AbortSignal.any([cancel,deadline]):deadline});
     if(!response.ok||!response.body)throw Error("Download failed");
     return response.body
   }

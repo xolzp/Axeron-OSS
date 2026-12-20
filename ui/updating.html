@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Axeron Browser</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-content:center;text-align:center;height:100vh;background:radial-gradient(ellipse at 50% 27%,#19332f,transparent 58%),#101114;color:#fafafa;font:14px "Segoe UI",sans-serif;user-select:none;-webkit-app-region:drag}
+img{width:78px;height:78px;border-radius:22px;animation:lift 2s ease-in-out infinite;margin:auto}
+h1{font-size:22px;letter-spacing:-.7px;margin:14px 0 22px}
+p{margin:0 0 13px;color:#d2d6dc;font-weight:500}
+.track{width:238px;height:4px;border-radius:8px;background:#303338;overflow:hidden;margin:auto}
+i{display:block;height:100%;background:#61e7cb;border-radius:8px;width:38%;animation:slide 1.3s ease-in-out infinite}
+i.fixed{animation:none;transition:width .18s}
+button{font:inherit;font-size:13px;color:#b3b8c3;background:none;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;margin:18px auto 0;-webkit-app-region:no-drag;transition:background .15s,color .15s}
+button:hover{background:#282a30;color:white}
+button:disabled{visibility:hidden}
+@keyframes slide{from{transform:translateX(-105%)}to{transform:translateX(270%)}}
+@keyframes lift{50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<img src="mark.png" alt="">
+<h1>Axeron Browser</h1>
+<p role="status"></p>
+<div class="track"><i></i></div>
+<button type="button"></button>
+</body>
+</html>

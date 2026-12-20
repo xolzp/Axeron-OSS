@@ -64,7 +64,7 @@
     <img id="wall" alt="" hidden>
     <button id="customize" title="Фон нової вкладки" aria-label="Фон нової вкладки"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><circle cx="8" cy="9" r="1.6"/><path d="m3 17 5-4 3 2 5-6 6 7"/></svg></button>
     <div id="shortcuts">
-    <div class="brand"><img src="mark.png" alt="" /><span>Oxy<b>nano</b> Browser</span></div>
+    <div class="brand"><img src="mark.png" alt="" /><span><b>Axeron</b> Browser</span></div>
     <div id="privateInfo" hidden><strong>Інкогніто</strong><p>Історія не зберігається. Закладки й завантажені файли залишаються. Сайти та провайдер можуть бачити вашу активність.</p></div>
     <form>
       <input
@@ -217,17 +217,26 @@
         <a href="mailto:axeron.support@gmail.com" data-contact="mail">axeron.support@gmail.com</a>
       </article>
     </div>
+    <div data-page="updates" hidden>
+      <article class="aboutCard">
+        <h2>Оновлення</h2>
+        <label for="updateMode">Автоматична перевірка</label>
+        <select id="updateMode"></select>
+        <p>Перед запуском Axeron завантажує та встановлює оновлення. Налаштування спільне для всіх профілів.</p>
+        <div class="support releaseRow">
+          <span id="releaseStatus" role="status"></span>
+          <button id="checkRelease">Перевірити оновлення</button>
+          <a data-contact="releases" href="https://github.com/xolzp/Axeron-OSS/releases/latest">GitHub Releases ↗</a>
+        </div>
+      </article>
+    </div>
     <div data-page="about" hidden>
       <article class="aboutCard">
         <div class="identity"><img src="mark.png" alt="" width="54" height="54">
           <div><h2>Axeron Browser</h2><small id="versions"></small></div>
         </div>
         <p>Axeron Browser працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.</p>
-        <div class="support releaseRow">
-          <span id="releaseStatus" role="status"></span>
-          <button id="checkRelease">Перевірити оновлення</button>
-          <a data-contact="releases" href="https://github.com/xolzp/Axeron-OSS/releases/latest">GitHub Releases ↗</a>
-        </div>
+        <button id="openUpdates">Оновлення</button>
         <div class="support"><strong>Підтримка</strong><a href="mailto:axeron.support@gmail.com" data-contact="mail">axeron.support@gmail.com</a></div>
         <div class="support"><strong>Відкритий код</strong><a href="https://github.com/xolzp/Axeron-OSS" data-contact="github">GitHub · Axeron-OSS ↗</a></div>
         <div class="support"><small>© 2026 Xolzp · Axeron™</small>

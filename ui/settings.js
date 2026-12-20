@@ -7,6 +7,7 @@ const categories=[
  ["privacy","Приватність","shield"],
  ["profiles","Профілі","profiles"],
  ["extensions","Розширення","extensions"],
+ ["updates","Оновлення","M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5"],
  ["support","Підтримати розробку","M12 21 3.6 12.6C-2 6.7 6 0 12 6c6-6 14 1 8.4 6.6Z"],
  ["about","Про Axeron Browser","M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4"]
 ];
@@ -25,6 +26,10 @@ for(const [key,title,icon] of categories){
   b.dataset.key=key;b.insertAdjacentHTML("afterbegin",vector(icon))
 }
 category(sessionStorage.getItem("category"));
+$("#openUpdates").onclick=()=>category("updates");
+$("#updateMode").add(new Option(tr("Під час кожного запуску"),"launch"));
+$("#updateMode").add(new Option(tr("Раз на 3 дні"),"threeDays"));
+$("#updateMode").onchange=e=>send("updateMode",e.target.value);
 $("#checkRelease").onclick=()=>send($("#restartUpdate").hidden?"checkRelease":"restartUpdate");
 $("#restartUpdate").onclick=()=>send("restartUpdate");
 for(const b of document.querySelectorAll("[data-wallet]")){
@@ -267,6 +272,7 @@ function settingsUI(d){
   if(focusSite&&d.settings){focusSite=false;$("#sideURL").focus()}
   const cfg=d.config;
   const state=d.release.status;
+  $("#updateMode").value=d.updateMode;
   const label=tr({idle:"Оновлення через GitHub",checking:"Перевіряємо оновлення…",current:"Встановлено останню версію",available:"Доступне оновлення",error:"Не вдалося перевірити оновлення",downloading:"Завантаження",ready:"Оновлення готове",installing:"Перезапуск…",failed:"Не вдалося застосувати оновлення"}[state])+(state==="downloading"?" "+d.release.percent+"%":"");
   const status=d.release.version?label+" · v"+d.release.version:label;
   if($("#releaseStatus").textContent!==status)$("#releaseStatus").textContent=status;

@@ -1,4 +1,5 @@
 const {latest}=require("../dist/updates.js");
+const {UpdatePolicy,interval}=require("../dist/update-policy.js");
 const assert=require("node:assert/strict");
 const test=require("node:test");
 const {stage}=require("../dist/installer.js");
@@ -13,6 +14,57 @@ function fixture(t){
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   return dir
 }
+test("launch and three-day schedules survive restart and clock rollback",t=>{
+  const dir=fixture(t),policy=new UpdatePolicy(dir),now=Date.now();
+  assert.equal(policy.mode,"launch");
+  assert.ok(policy.save({checked:now}));
+  assert.ok(policy.due(now));
+  assert.ok(policy.save({mode:"threeDays",attempted:"1.4.2"}));
+  const restored=new UpdatePolicy(dir);
+  assert.equal(restored.attempted,"1.4.2");
+  assert.equal(interval,259200000);
+  assert.equal(restored.due(now+interval-1),false);
+  assert.ok(restored.due(now+interval));
+  assert.ok(restored.due(now-1));
+  assert.ok(restored.save({checked:0}));
+  assert.ok(restored.due(now));
+});
+test("startup handles offline, skip, failed install and one successful handoff",async t=>{
+  const dir=fixture(t),policy=new UpdatePolicy(dir);
+  let popup,attempts=0,fail=true;
+  class Window extends require("node:events").EventEmitter {
+    constructor(){super();popup=this}
+    webContents={send(){}};
+    loadFile(){} show(){} hide(){} isDestroyed(){return false}
+    destroy(){this.closed=true}
+  }
+  const stubs={
+    electron:{BrowserWindow:Window,app:{getVersion:()=>"1.4.1"}},
+    "./language":{tr:s=>s},
+    "./updates":{latest},
+    "./installer":{
+      async stage(version,root,portable,progress){progress(50);return {version}},
+      async install(){attempts++;if(fail)throw Error("helper failed")}
+    }
+  };
+  const api={};
+  const source=fs.readFileSync(require.resolve("../dist/startup-update.js"),"utf8");
+  require("node:vm").runInNewContext(source,{
+    require:id=>stubs[id]??require(id),exports:api,__dirname,process,AbortSignal,AbortController
+  });
+  const run=async request=>(await api.startupUpdate(policy,dir,()=>{},request)).status;
+  assert.equal(await run(async()=>{throw Error("offline")}),"error");
+  assert.ok(popup.closed);
+  assert.equal(await run(async()=>{popup.emit("close",{preventDefault(){}});return mock("v1.4.2")()}),"idle");
+  assert.equal(attempts,0);
+  assert.equal(await run(mock("v1.4.2")),"failed");
+  assert.equal(await run(mock("v1.4.2")),"failed");
+  assert.equal(attempts,1);
+  fail=false;
+  assert.equal(await run(mock("v1.4.3")),"installing");
+  assert.equal(attempts,2);
+  assert.ok(popup.closed);
+});
 test("signed updates, edition selection, cache and integrity",async t=>{
   const dir=fixture(t);
   const {publicKey,privateKey}=generateKeyPairSync("ed25519");
