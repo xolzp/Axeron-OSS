@@ -1,0 +1,41 @@
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      RUSTFLAGS: -C link-self-contained=yes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - name: Prepare Windows GNU toolchain
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\mingw.7z.exe"
+          Invoke-WebRequest https://github.com/skeeto/w64devkit/releases/download/v2.12.1/w64devkit-x64-2.12.1.7z.exe -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne "4b83a2d99084cd47a63d7845cfcf6cb21423a2b941ef59f7b17d152d82e3333a") { throw 'Unexpected archive' }
+          7z x $archive "-o$env:RUNNER_TEMP" -y
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          "$env:RUNNER_TEMP\w64devkit\bin" >> $env:GITHUB_PATH
+          rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal
+          rustup override set 1.100.1-x86_64-pc-windows-gnu
+      - run: npm.cmd ci
+      - run: npm.cmd run dist
+      - run: node --test tests/native.cjs tests/updates.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: axeron-windows-unsigned
+          path: portable/Axeron-Browser*.exe
+          if-no-files-found: error
+          retention-days: 7
