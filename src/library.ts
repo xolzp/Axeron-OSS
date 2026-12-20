@@ -2,7 +2,8 @@ import {tr} from "./language";
 import {ask} from "./prompt";
 import { app,dialog,BrowserWindow,Session,nativeImage } from "electron";
 import {readFileSync,writeFileSync,renameSync,statSync,realpathSync} from "node:fs";
-import {rm,writeFile} from "node:fs/promises";
+import {collection,saveCollection,appendVisits,mirrorHistory} from "./storage";
+import {rm} from "node:fs/promises";
 import {join,basename,resolve,sep} from "node:path";
 import {download,unpack,verifyCRX} from "./webstore";
 import {open} from "node:fs/promises";
@@ -38,7 +39,7 @@ function iconData(root:string,m:any){
 }
 export class Library {
   engines=read("engines",{items:defaults,index:0});
-  visits=read<Visit[]>("history",[]);
+  visits=collection<Visit>("history",[]);
   addons:Addon[]=[];
   pins=read<string[]>("pinned",[]);
   pin(id:string){
@@ -67,38 +68,25 @@ export class Library {
     save("engines",{items,index});this.engines={items,index}
   }
   private pending?:NodeJS.Timeout;
-  private dirty=false;
-  private writing=false;
-  flushHistory(){
-    clearTimeout(this.pending);
-    if(this.dirty)this.history(this.visits);
-  }
-  private async backgroundSave(){
-    if(!this.dirty||this.writing)return;
-    this.writing=true;
-    const version=this.version,dest=store("history"),tmp=dest+".pending";
-    try{
-      await writeFile(tmp,JSON.stringify(this.visits));
-      if(version===this.version){
-        renameSync(tmp,dest);
-        this.dirty=false;
-      }else await rm(tmp,{force:true});
-    }catch{this.onHistoryError?.()}
-    finally{
-      this.writing=false;
-      if(this.dirty&&version!==this.version)this.scheduleSave();
-    }
-  }
+  private queue:Visit[]=[];
   onHistoryError?:()=>void;
+  private syncVisits(){
+    if(!this.queue.length)return;
+    appendVisits(this.queue);this.queue=[]
+  }
+  flushHistory(){
+    clearTimeout(this.pending);this.pending=undefined;
+    this.syncVisits();mirrorHistory(this.visits)
+  }
   private scheduleSave(){
     if(!this.pending)this.pending=setTimeout(()=>{
-      this.pending=undefined;void this.backgroundSave();
-    },400);
+      this.pending=undefined;
+      try{this.syncVisits()}catch{this.onHistoryError?.()}
+    },400)
   }
   history(next:Visit[]){
-    save("history",next);
-    this.dirty=false;
-    this.visits=next;this.version++
+    saveCollection("history",next);
+    this.queue=[];this.visits=next;this.version++
   }
   record(raw:string,title:string){
     const url=new URL(raw);
@@ -106,7 +94,7 @@ export class Library {
     url.username=url.password="";
     const rest=this.visits[0]?.url===url.href?this.visits.slice(1):this.visits;
     this.visits=[{url:url.href,title:title.slice(0,250)||url.hostname,time:Date.now()},...rest.slice(0,999)];
-    this.version++;this.dirty=true;this.scheduleSave();
+    this.version++;this.queue.push(this.visits[0]);this.scheduleSave();
   }
   async load(path:string){
     const ext=await this.pages.extensions.loadExtension(path,{allowFileAccess:false});

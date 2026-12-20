@@ -1,10 +1,10 @@
 {
   "name": "browser-x",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Browser X for Windows",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc && node compile-filters.cjs",
+    "build": "node scripts/native.cjs && tsc && node compile-filters.cjs",
     "runtime": "node node_modules/electron/install.js",
     "dev": "npm run runtime && npm run build && electron .",
     "test": "npm run runtime && npm run build && electron . --bx-test",
@@ -23,7 +23,6 @@
   },
   "dependencies": {
     "@ghostery/adblocker": "^2.20.3",
-    "koffi": "^3.5.1",
     "yauzl": "^3.4.0"
   },
   "productName": "Browser X",
@@ -43,9 +42,9 @@
       "icon.ico"
     ],
     "asarUnpack": [
+      "dist/browser_x.node",
       "shield/manifest.json",
-      "shield/filter.css",
-      "node_modules/**/koffi*/**/*"
+      "shield/filter.css"
     ],
     "npmRebuild": false,
     "win": {

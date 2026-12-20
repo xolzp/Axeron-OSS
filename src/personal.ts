@@ -86,7 +86,7 @@ export class Profiles{
         const popupRules=join(dir,"popup-sites.json");
         if(existsSync(popupRules))await shell.trashItem(popupRules);
         // The legacy profile shares its root with the registry and other profiles.
-        for(const name of ["Partitions","WebStore","local-vault.json","bookmarks.json","history.json","settings.json","language.json","extensions.json","pinned.json","engines.json","shield.json","session.json","privacy.json","stats.json","downloads.json","Network","Local Storage","Session Storage","IndexedDB","Cache","Service Worker"]){
+        for(const name of ["browser-x.sqlite","browser-x.sqlite-journal","browser-x.sqlite-wal","browser-x.sqlite-shm","Partitions","WebStore","local-vault.json","bookmarks.json","history.json","settings.json","language.json","extensions.json","pinned.json","engines.json","shield.json","session.json","privacy.json","stats.json","downloads.json","Network","Local Storage","Session Storage","IndexedDB","Cache","Service Worker"]){
           const file=join(dir,name);
           if(existsSync(file))await shell.trashItem(file);
         }

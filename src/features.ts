@@ -1,3 +1,5 @@
+import {core} from "./native";
+import {collection,saveCollection} from "./storage";
 import {app,Session,DownloadItem,shell,WebContents} from "electron";
 import {join,basename} from "node:path";
 import {randomUUID} from "node:crypto";
@@ -19,34 +21,30 @@ export function options(){
   if(!Number.isInteger(settings.minutes)||settings.minutes<1||settings.minutes>180)settings.minutes=5;
   return settings;
 }
-export function blockedBy(raw:string,type:string,origin:string,level:number,domains:string[]){
+export function blockedBy(raw:string,type:string,origin:string,level:number){
   if(type==="mainFrame")return false;
   const u=new URL(raw);
-  const matches=(list:string[])=>list.some(h=>u.hostname===h||u.hostname.endsWith("."+h));
-  if(matches(level===1?domains.slice(0,3):domains))return true;
-  if(level>=3&&(matches(["mixpanel.com","segment.io","amplitude.com","fullstory.com","ads.linkedin.com","snap.licdn.com","analytics.twitter.com","stats.wp.com","mouseflow.com","matomo.cloud"])||/\/(ads?|adserver|tracking|pixel|beacon)([./_-]|$)/i.test(u.pathname)))return true;
-  if(level===4&&origin&&/^https?:/.test(origin)&&u.origin!==new URL(origin).origin)
-    return ["ping","cspReport"].includes(type)||/analytics|telemetry|tracker|marketing|metrics|adservice|sponsor/i.test(u.hostname+u.pathname);
-  return false
+  const external=level===4&&/^https?:/.test(origin)&&u.origin!==new URL(origin).origin;
+  return core.block(u.hostname,u.pathname,type,level,external)
 }
 type Row={id:string,name:string,path:string,private:boolean,state:string,size:number,total:number};
 export class Downloads{
   retired=new Set<string>();
-  rows=read<Row[]>("downloads",[]).map(r=>({...r,state:["active","paused"].includes(r.state)?"interrupted":r.state}));
+  rows=collection<Row>("downloads",[]).map(r=>({...r,state:["active","paused"].includes(r.state)?"interrupted":r.state}));
   jobs=new Map<string,DownloadItem>();
   owners=new Map<string,number>();
   busy(id:number){return [...this.owners.values()].includes(id)}
-  persist(){try{save("downloads",this.rows.filter(r=>!r.private).slice(0,200))}catch{}}
+  persist(){try{saveCollection("downloads",this.rows.filter(r=>!r.private).slice(0,200))}catch{}}
   watch(s:Session,incognito:boolean,allowed:(w:WebContents)=>boolean,notify:()=>void,testing=false,install?:(path:string,site:string,w:WebContents)=>void){
     s.on("will-download",(ev,item,w)=>{
       if(!w||!allowed(w)||this.jobs.size>=10){ev.preventDefault();return}
       const dir=testing?join(app.getPath("userData"),"test-downloads"):app.getPath("downloads");
-      const name=basename(item.getFilename()).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,"_").replace(/[. ]+$/,"").slice(-120)||"download";
       const id=randomUUID();
+      const name=core.downloadName(item.getFilename(),id.slice(0,8),this.rows.map(r=>r.name));
       const crx=!incognito&&/\.crx$/i.test(name)&&item.getURLChain().every(url=>url.startsWith("https://"))&&item.getURL().startsWith("https://");
       const site=crx?new URL(item.getURL()).origin:"";
       let path=join(dir,name);
-      if(existsSync(path)||this.rows.some(r=>r.path.toLowerCase()===path.toLowerCase())||/^(con|nul|prn|aux|com\d|lpt\d)(\.|$)/i.test(name))path=join(dir,id.slice(0,8)+"-"+name);
+      if(existsSync(path))path=join(dir,id+"-"+name);
       try{mkdirSync(dir,{recursive:true});item.setSavePath(path)}catch{ev.preventDefault();return}
       const row:Row={id,name:basename(path),path,private:incognito,state:"active",size:0,total:item.getTotalBytes()};
       this.rows.unshift(row);this.jobs.set(id,item);this.owners.set(id,w.id);

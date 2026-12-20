@@ -1,0 +1,27 @@
+import {join} from "node:path";
+
+export type Snapshot={pids:number[],commit:number|null,limit:number,peak:number};
+export interface Database{
+  read(kind:string):string|null;
+  replace(kind:string,json:string):void;
+  appendVisits(json:string):void;
+}
+interface Core{
+  apiVersion():number;
+  compileNetwork(text:string):Buffer;
+  Network:new(data:Buffer)=>{check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
+  MemoryJob:new()=>{set(mb:number):void;inspect():Snapshot;commit():number|null};
+  Probe:new(mb:number)=>{error:number;release():void};
+  LibraryDb:new(path:string)=>Database;
+  battery():{percent:number,onBattery:boolean};
+  saving(manual:boolean,auto:boolean,onBattery:boolean,percent:number,threshold:number):boolean;
+  gameTarget(enabled:boolean,limit:number):number;
+  lifecyclePolicy(age:number,enabled:boolean,game:boolean,eco:boolean,minutes:number):number;
+  pressure(used:number,enabled:boolean,limit:number,game:boolean,collecting:boolean,due:boolean):number;
+  victim(sizes:number[],last:number[]):number;
+  block(host:string,path:string,kind:string,level:number,external:boolean):boolean;
+  downloadName(raw:string,prefix:string,occupied:string[]):string;
+}
+// Loaded exclusively by Electron's main process.
+export const core:Core=require(join(__dirname,"browser_x.node"));
+if(core.apiVersion()!==1)throw Error("Browser X native module version mismatch");

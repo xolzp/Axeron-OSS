@@ -1,3 +1,5 @@
+import {core} from "./native";
+import {collection,saveCollection} from "./storage";
 import {ask} from "./prompt";
 import {SiteWindows} from "./popups";
 import {latest,releases,UpdateInfo} from "./updates";
@@ -208,14 +210,13 @@ const shieldFile=join(app.getPath("userData"),"shield.json");
 try{shield=JSON.parse(readFileSync(shieldFile,"utf8"))!==false}catch{}
 const baseCSS=readFileSync(join(shieldPath,"filter.css"),"utf8");
 const file = join(app.getPath("userData"), "settings.json");
-const bookmarkFile=join(app.getPath("userData"),"bookmarks.json");
 function bookmarkURL(raw:string){
   const u=new URL(raw);
   if(!["https:","http:"].includes(u.protocol)||u.username||u.password)throw Error("URL");
   return u.href;
 }
 let bookmarks=["www.youtube.com","github.com","uk.wikipedia.org","www.reddit.com"].map(h=>"https://"+h+"/");
-function readMarks():string[]{return JSON.parse(readFileSync(bookmarkFile,"utf8")).map(bookmarkURL)}
+function readMarks():string[]{return collection<string>("bookmarks",bookmarks).map(bookmarkURL)}
 try{bookmarks=readMarks()}catch{}
 function saveBookmark(raw:string,old?:string,remove=false){
   const next=bookmarks.slice();
@@ -229,7 +230,7 @@ function saveBookmark(raw:string,old?:string,remove=false){
       if(next.includes(href)&&next.indexOf(href)!==index){update(tr("Ця закладка вже є"));return}
       next[index<0?next.length:index]=href;
     }
-    writeFileSync(bookmarkFile,JSON.stringify(next));
+    saveCollection("bookmarks",next);
     bookmarks=next;
     update(remove?tr("Закладку видалено"):index<0?tr("Закладку додано"):tr("Закладку оновлено"));
   }catch{update(tr("Не вдалося зберегти закладки"))}
@@ -804,14 +805,16 @@ function closeTab(t: Tab,batch=false) {
 }
 let phase = 0,
   next = 0;
-function gameTarget(){return prefs.enabled?Math.min(1024,prefs.limit):1024}
+function gameTarget(){return core.gameTarget(prefs.enabled,prefs.limit)}
 function idle(t:Tab){
   const w=t.view?.webContents;
   return t!==active&&!!w&&!w.isDestroyed()&&!siteWindows.busy(w)&&!mediaUsers.has(w)&&!w.isCurrentlyAudible()&&!w.isLoading()&&!w.isDevToolsOpened()&&!downloads.busy(w.id);
 }
+function policy(t:Tab,now:number){
+  return core.lifecyclePolicy(now-t.last,config.freeze,config.game,eco(),config.minutes)
+}
 function shouldFreeze(t:Tab,now=Date.now()){
-  const delay=config.game?10000:eco()?60000:config.minutes*60000;
-  return config.freeze&&now-t.last>=delay&&idle(t);
+  return policy(t,now)>0&&idle(t)
 }
 function reconcileFreeze(){
   for(const t of tabs)if(t.frozen&&!shouldFreeze(t))void lifecycle(t,false);
@@ -843,23 +846,22 @@ function tick() {
     (m.memory.privateBytes ?? m.memory.workingSetSize) / 1024;
   electronMB = Math.round(metrics.reduce((n, m) => n + size(m), 0));
   used = electronMB;
-  try { used = applyLimit?.inspect().commit ?? electronMB } catch {}
+  try { used = applyLimit?.commit() ?? electronMB } catch {}
   const now = Date.now();
   if(spare&&!canPrepare())releaseSpare();
   reconcileFreeze();
   for(const t of tabs){
     if(!config.freeze)break;
     if(t.changing||t===active||!t.view)continue;
-    const age=now-t.last;
-    if(age>(config.game?120000:eco()?900000:Math.max(900000,(config.minutes+10)*60000))){
-      if(idle(t))discard(t);
-    }else if(!t.frozen&&shouldFreeze(t,now))void lifecycle(t,true);
+    const action=policy(t,now);
+    if(action===2){if(idle(t))discard(t)}
+    else if(action===1&&!t.frozen&&idle(t))void lifecycle(t,true);
   }
-  const target=config.game?gameTarget():prefs.limit;
   let notice = "";
-  if ((!prefs.enabled&&!config.game) || used < target * (config.game?0.9:0.80)) { phase = 0; next = 0 }
-  else if (now >= next || (phase===1&&used >= target * 0.92)) {
-    if (!phase) {
+  const pressure=core.pressure(used,prefs.enabled,prefs.limit,config.game,phase===1,now>=next);
+  if(pressure===-1){phase=next=0}
+  else if(pressure>0){
+    if(pressure===1){
       phase = 1;
       next = now + 1500;
       // Disk cache is useful on revisits. Collect only idle renderers.
@@ -885,14 +887,9 @@ function tick() {
     } else {
       const memory=new Map<number,number>();
       for(const m of metrics)memory.set(m.pid,(memory.get(m.pid)||0)+size(m));
-      let victim:Tab|undefined,largest=-1;
-      for(const t of tabs){
-        if(t.changing||!t.view||!idle(t))continue;
-        const mb=memory.get(t.view.webContents.getOSProcessId())||0;
-        if(!victim||mb>largest||mb===largest&&t.last<victim.last){
-          victim=t;largest=mb;
-        }
-      }
+      const candidates=tabs.filter(t=>!t.changing&&!!t.view&&idle(t));
+      const index=core.victim(candidates.map(t=>memory.get(t.view!.webContents.getOSProcessId())||0),candidates.map(t=>t.last));
+      const victim=candidates[index];
       if (victim) {
         discard(victim);
           next = now + 1000;
@@ -933,24 +930,8 @@ app.whenReady().then(async () => {
   library.onHistoryError=()=>update(tr("Не вдалося записати історію"));
   pages.setPermissionRequestHandler((_, __, cb) => cb(false));
   pages.setPermissionCheckHandler(() => false);
-  const deny = [
-    "doubleclick.net",
-    "googlesyndication.com",
-    "google-analytics.com",
-    "googletagmanager.com",
-    "adservice.google.com",
-    "connect.facebook.net",
-    "hotjar.com",
-    "clarity.ms",
-    "adnxs.com",
-    "taboola.com",
-      "adsrvr.org","criteo.com","criteo.net","scorecardresearch.com","quantserve.com",
-      "amazon-adsystem.com","pubmatic.com","rubiconproject.com","ads-twitter.com",
-      "analytics.tiktok.com","pixel.wp.com","adform.net","bat.bing.com","mc.yandex.ru",
-    "outbrain.com",
-  ];
   configureSession=(s,incognito)=>{
-    const check=sessionFilter(deny);
+    const check=sessionFilter();
     s.setPermissionRequestHandler((w,p,cb,d)=>p==="media"?askMedia(w,d,cb):cb(false));
     s.setPermissionCheckHandler(()=>false);
     s.webRequest.onBeforeRequest({urls:["http://*/*","https://*/*","ws://*/*","wss://*/*"]},(d,cb)=>{
@@ -958,8 +939,8 @@ app.whenReady().then(async () => {
       let cancel=false;
       const source=d.webContents?.getURL()||d.referrer||"";
       if(exempt(source,incognito)){cb({cancel:false});return}
-      try{cancel=incognito?filter(d.url,d.resourceType,source,config.level,deny):check(d.url,d.resourceType,source,config.level)}
-      catch{cancel=shield&&blockedBy(d.url,d.resourceType,"",config.level,deny)}
+      try{cancel=incognito?filter(d.url,d.resourceType,source,config.level,d.method):check(d.url,d.resourceType,source,config.level,d.method)}
+      catch{cancel=shield&&blockedBy(d.url,d.resourceType,"",config.level)}
       if(cancel){if(incognito)privateBlocked++;else{blocked++;total++}}
       cb({cancel});
     });
@@ -1157,7 +1138,7 @@ app.whenReady().then(async () => {
         if(i<0||j<0||i===j)return;
         const next=bookmarks.slice();
         next.splice(j,0,next.splice(i,1)[0]);
-        try{writeFileSync(bookmarkFile,JSON.stringify(next));bookmarks=next}
+        try{saveCollection("bookmarks",next);bookmarks=next}
         catch{update(tr("Не вдалося зберегти порядок"));return}
         break;
       }
@@ -1563,7 +1544,7 @@ app.whenReady().then(async () => {
       const clickUI=async(script:string,count:number)=>{
         await win.webContents.executeJavaScript(script);
         await new Promise(r=>setTimeout(r,250));
-        if(bookmarks.length!==count||JSON.parse(readFileSync(bookmarkFile,"utf8")).length!==count)
+        if(bookmarks.length!==count||readMarks().length!==count)
           throw Error("Bookmark test failed: "+script);
       };
       await clickUI("document.querySelector('#plus').click();document.querySelector('#site').value='example.com';document.querySelector('#saveMark').click()",5);
@@ -1746,9 +1727,9 @@ app.whenReady().then(async () => {
       await Promise.race([opened,new Promise((_,reject)=>setTimeout(()=>reject(Error("DevTools timeout")),8000))]);
       devTools();
       library.remove(addon);
-      if(!filter("https://ads.yahoo.com/test.js","script",target,2,deny)||
-          filter("https://cdn.example.org/test.js","script",target,2,deny)||
-          filter("https://ads.yahoo.com/","mainFrame",target,4,deny)||
+      if(!filter("https://ads.yahoo.com/test.js","script",target,2)||
+          filter("https://cdn.example.org/test.js","script",target,2)||
+          filter("https://ads.yahoo.com/","mainFrame",target,4)||
           !cosmetics("https://example.org/"))throw Error("EasyList");
       if(process.argv.includes("--bx-store-test")){
         const id="aapbdbdomjkkjkaonfhkkikfgjllcleb";
@@ -1913,7 +1894,7 @@ app.whenReady().then(async () => {
       if(siteWindows.info(true).rules.length)throw Error("Private popup rules retained");
       const checks=["doubleclick.net","hotjar.com","mixpanel.com","telemetry.example.org"];
       for(const level of [1,2,3,4]){
-        const result=checks.map(host=>blockedBy("https://"+host+"/test","image",target,level,deny));
+        const result=checks.map(host=>blockedBy("https://"+host+"/test","image",target,level));
         if(!result.every((blocked,i)=>blocked===(i<level)))throw Error("Filter level "+level);
       }
       for(const [rail,expected] of [["off",0],["auto",6],["on",204]] as const){

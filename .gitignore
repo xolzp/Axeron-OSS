@@ -1,4 +1,7 @@
 node_modules/
+native/target/
+*.sqlite*
+*.node
 dist/
 portable/
 release/

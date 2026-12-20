@@ -6,7 +6,7 @@
     <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
     <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X.exe"><img alt="Download portable EXE" src="https://img.shields.io/badge/Portable_EXE-24272e?style=for-the-badge"></a>
   </p>
-  <p>Windows x64 · Electron · Chromium · TypeScript</p>
+  <p>Windows x64 · Electron · Chromium · TypeScript · Rust · SQLite</p>
   <p><a href="#installation">Installation</a> · <a href="#build-from-source">Build from source</a> · <a href="#testing">Testing</a> · <a href="#support-development">Support development</a> · <a href="https://github.com/xolzp/BrowserX_OSS/releases">All releases</a></p>
 </div>
 
@@ -31,6 +31,14 @@ The updater verifies an Ed25519 signature on the release manifest and checks the
 Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 to build the restart helper. For maintainers, run `node scripts/sign.cjs portable` with the actual build directory after building both executables. Publish `update.json` and `update.sig` alongside them under the matching stable version tag. Keep the DPAPI-protected signing key in `%LOCALAPPDATA%\BrowserX-Release` private and preserve access to its Windows account. Losing the key requires a manual upgrade to trust a replacement. Forks should change the repository URLs and generate their own key pair with `node scripts/sign.cjs init` in a fresh environment without an existing src/update-key.ts.
 
 ## Features
+
+### 1.3.0 · Rust Hybrid Update
+
+Browser X keeps the Electron interface, web views, profile controls, extensions and updater. A native Rust module connects to the main process through Node-API. Windows memory accounting, background tab decisions, power policy, network filtering and local library storage now use Rust. End users do not need a Rust installation.
+
+The browser uses [Brave’s adblock-rust](https://github.com/brave/adblock-rust) for network rules and Ghostery for cosmetic filtering. It still uses EasyList and EasyPrivacy with automatic refresh. Electron handles request interception, navigation and downloads. Rust sanitizes file names and persists the non-private transfer list.
+
+On first launch, each profile imports its 1.2 history, bookmarks and download list into `browser-x.sqlite`. Existing JSON files are kept for rollback and mirrored on edits or clean shutdown. New profiles use SQLite directly. The encrypted vault, cookies and profile passwords retain their previous formats.
 
 | Area | What you can do |
 | --- | --- |
@@ -60,11 +68,15 @@ Each profile has a separate master password shared by its saved logins and cards
 
 ## Build from source
 
-Use Windows x64, Git, Node.js, npm and PowerShell. The project has been built with Node.js 26.15.0 and npm 11.21.3. The first build needs internet access to download dependencies and packaging tools.
+Use Windows x64, Git, Node.js, npm, PowerShell and [rustup](https://rustup.rs/). This build used Node.js 26.15.0, npm 11.21.3, Rust 1.100.1 and [w64devkit](https://github.com/skeeto/w64devkit/releases) x64 2.12.1. Extract w64devkit and put its bin directory on PATH for the bundled SQLite compiler. The first build downloads dependencies and packaging tools.
 
 ```powershell
 git clone https://github.com/xolzp/BrowserX_OSS.git
 cd BrowserX_OSS
+rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+rustup override set stable-x86_64-pc-windows-gnu
+$env:RUSTFLAGS = "-C link-self-contained=yes"
+gcc --version
 npm.cmd ci
 ```
 
@@ -73,16 +85,18 @@ If you downloaded the source ZIP, extract it and run `npm.cmd ci` in the directo
 | Command | Result |
 | --- | --- |
 | `npm.cmd run dev` | Compile the app and start Electron. Close and rerun after source changes. |
-| `npm.cmd run build` | Compile TypeScript and prepare the bundled filter lists. |
+| `npm.cmd run build` | Build the locked Rust module, compile TypeScript and prepare the bundled filter lists. |
 | `npm.cmd run dist` | Build the NSIS installer and portable executable for Windows x64. |
 
 The installer is written to `portable\Browser-X-Setup.exe` and the standalone executable to `portable\Browser-X.exe`. The unpacked app in `portable\win-unpacked` requires its companion files.
 
 ## Testing
 
+See the [1.2.0 and 1.3.0 comparison](BENCHMARK.md) for the Windows 20-site runs, memory measurements and reproduction steps.
+
 ```powershell
 npm.cmd test
-node --test tests/updates.cjs
+node --test tests/updates.cjs tests/native.cjs
 npm.cmd run dist
 .\tests\smoke.ps1
 ```
@@ -121,13 +135,15 @@ For questions, contact [BrowserX.help@gmail.com](mailto:BrowserX.help@gmail.com)
 
 ## Project layout
 
-- [src/](src/) contains the Electron main process, tab lifecycle, profiles, update checks, IPC and Windows memory management.
+- [src/](src/) contains the Electron main process, tab lifecycle, profiles, update checks, IPC and bindings to Rust.
+- [native/](native/) contains the Rust Node-API module, Windows Job Object integration, battery detection, network rules, resource policies and SQLite storage.
+- [scripts/](scripts/) contains native build tooling, release signing and the Windows restart helper.
 - [ui/](ui/) contains the interface, translations, settings, menus and local vault.
 - [filters/](filters/) and [shield/](shield/) contain filter lists and the bundled extension.
 - [tests/](tests/) contains the Windows smoke-test runner and update tests.
 - [package.json](package.json) defines the npm commands and installer configuration.
 
-The project declares ISC in `package.json`. EasyList and EasyPrivacy are provided by [EasyList](https://easylist.to/) under their [own terms](https://easylist.to/pages/licence.html). Dependencies retain their respective licenses.
+The project declares ISC in `package.json`. EasyList and EasyPrivacy are provided by [EasyList](https://easylist.to/) under their [own terms](https://easylist.to/pages/licence.html). Browser X uses [adblock-rust 0.13.10](https://crates.io/crates/adblock/0.13.10) under MPL-2.0. Its unmodified source is available in the [crate archive](https://crates.io/api/v1/crates/adblock/0.13.10/download). Dependencies retain their respective licenses.
 
 ---
 

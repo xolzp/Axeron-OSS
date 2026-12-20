@@ -1,5 +1,5 @@
 import {parentPort,workerData} from "node:worker_threads";
-import {FiltersEngine,Request} from "@ghostery/adblocker";
+import {compileRules} from "./rules";
 
 async function getList(name:string){
   const response=await fetch("https://easylist.to/easylist/"+name+".txt",{
@@ -22,14 +22,7 @@ async function refresh(){
   const lists=await Promise.all(["easylist","easyprivacy"].map(getList));
   const versions=lists.map(l=>l.version);
   if(versions.some((v,i)=>v<workerData[i]))throw Error("Older snapshot");
-  const engine=FiltersEngine.parse(lists.map(l=>l.text).join("\n"),{loadExtendedSelectors:false,integrityCheck:true});
-  const test=(host:string)=>engine.match(Request.fromRawDetails({
-    url:"https://"+host+"/test.js",sourceUrl:"https://example.org/",type:"script"
-  })).match;
-  const counts=engine.getFilters();
-  if(counts.networkFilters.length<30000||counts.cosmeticFilters.length<5000||
-     !["ads.yahoo.com","adroll.com","track.adform.net"].some(test)||test("cdn.example.org"))throw Error("Filter check failed");
-  const data=engine.serialize();
+  const data=compileRules(lists.map(l=>l.text).join("\n"));
   parentPort!.postMessage({versions,data},[data.buffer as ArrayBuffer]);
 }
 void refresh().catch(()=>parentPort!.postMessage(null));

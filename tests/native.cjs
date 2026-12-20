@@ -1,0 +1,86 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const {join}=require("node:path");
+const core=require("../dist/browser_x.node");
+
+test("Rust policy preserves normal, disabled, gaming and eco timers",()=>{
+  assert.equal(core.apiVersion(),1);
+  assert.equal(core.lifecyclePolicy(300000,true,false,false,5),1);
+  assert.equal(core.lifecyclePolicy(299999,true,false,false,5),0);
+  assert.equal(core.lifecyclePolicy(10000,true,true,false,5),1);
+  assert.equal(core.lifecyclePolicy(120001,true,true,false,5),2);
+  assert.equal(core.lifecyclePolicy(10000000,false,true,true,5),0);
+  assert.equal(core.lifecyclePolicy(60000,true,false,true,5),1);
+  assert.equal(core.saving(false,true,true,25,25),true);
+  assert.equal(core.saving(false,true,true,-1,25),false);
+  assert.equal(core.saving(false,true,false,25,25),false);
+  assert.equal(core.gameTarget(true,512),512);
+  assert.equal(core.gameTarget(false,8192),1024);
+  assert.equal(core.pressure(1590,true,2048,false,false,true),-1);
+  assert.equal(core.pressure(1700,true,2048,false,false,true),1);
+  assert.equal(core.pressure(1700,true,2048,false,true,false),0);
+  assert.equal(core.pressure(1900,true,2048,false,true,false),2);
+  assert.equal(core.victim([],[]),-1);
+  assert.equal(core.victim([150,220,220],[1,4,3]),2);
+});
+
+test("adblock network rules, explicit exceptions, level restrictions and corrupted snapshot",()=>{
+  const net=new core.Network(core.compileNetwork("||example.net^$script\n@@||example.net/safe.js$script\n"));
+  const check=path=>net.check("https://example.net/"+path,"https://host.org/","script","GET",true);
+  assert.equal(check("ad.js"),1);
+  assert.equal(check("safe.js"),-1);
+  assert.equal(net.check("https://example.net/ad.js","https://example.net/","script","GET",true),0);
+  assert.equal(core.block("cdn.doubleclick.net","/","image",1,false),true);
+  assert.equal(core.block("notdoubleclick.net","/","image",1,false),false);
+  assert.equal(core.block("cdn.local","/tracking/p.js","script",3,false),true);
+  assert.equal(core.block("cdn.local","/tracking/p.js","mainFrame",4,true),false);
+  const data=fs.readFileSync(join(__dirname,"../dist/shield.bin"));
+  const {decode}=require("../dist/rules");
+  assert.equal(decode(data).network.check("https://ads.yahoo.com/test.js","https://example.org/","script","GET",true),1);
+  data[100]^=1;
+  assert.throws(()=>decode(data),/Damaged/);
+});
+
+test("download names, duplicates and Windows devices",()=>{
+  assert.equal(core.downloadName("../file.txt","uid",[]),"file.txt");
+  assert.equal(core.downloadName("con.txt","uid",[]),"uid-con.txt");
+  assert.equal(core.downloadName("a.txt","uid",["A.txt"]),"uid-a.txt");
+  assert.equal(core.downloadName("...","uid",[]),"download");
+});
+
+test("SQLite rejects private rows and keeps the last 1000 history items in order",()=>{
+  const db=new core.LibraryDb(":memory:");
+  db.replace("downloads","[]");
+  assert.throws(()=>db.replace("downloads",JSON.stringify([{private:true,id:"1",path:"x",name:"name"}])));
+  assert.equal(db.read("downloads"),"[]");
+  const rows=Array.from({length:1010},(_,i)=>({time:i,url:"https://example.org/"+i,title:String(i)}));
+  db.appendVisits(JSON.stringify(rows));
+  db.appendVisits(JSON.stringify([{...rows.at(-1),title:"changed"}]));
+  const result=JSON.parse(db.read("history"));
+  assert.equal(result.length,1000);
+  assert.equal(result[0].title,"changed");
+  assert.equal(result.at(-1).time,10);
+});
+
+test("1.2 JSON profile migration, edits, restart and clearing without re-import",t=>{
+  const root=fs.mkdtempSync(join(require("node:os").tmpdir(),"bx-migrate-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const marks=["https://github.com/","https://example.org/"];
+  const items={bookmarks:marks,history:[{time:42,url:marks[0],title:"Test"}],
+    downloads:[{private:false,id:"fixture",name:"x",path:"x",state:"completed",size:20,total:20}]};
+  for(const [kind,rows] of Object.entries(items))fs.writeFileSync(join(root,kind+".json"),JSON.stringify(rows));
+  const runner=[
+    'const assert=require("node:assert/strict");',
+    'require.cache[require.resolve("electron")]={exports:{app:{getPath:()=>process.argv[1]}}};',
+    'const store=require("./dist/storage");const items=JSON.parse(process.argv[2]);',
+    'for(const [kind,rows] of Object.entries(items))assert.deepEqual(store.collection(kind,[]),rows);',
+    'store.saveCollection("bookmarks",items.bookmarks.reverse());store.saveCollection("history",[]);'
+  ].join("\n");
+  const run=()=>require("node:child_process").execFileSync(process.execPath,["-e",runner,root,JSON.stringify(items)],{cwd:join(__dirname,".."),windowsHide:true});
+  run();
+  assert.equal(fs.readFileSync(join(root,"history.json"),"utf8"),"[]");
+  items.history=[];items.bookmarks.reverse();
+  fs.writeFileSync(join(root,"history.json"),'[{"time":1,"url":"https://stale.test","title":"stale"}]');
+  run();
+});
