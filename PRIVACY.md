@@ -1,12 +1,22 @@
 # Axeron Browser privacy policy
 
-Version 1.4.1 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.5.0 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
 Settings, profile metadata, bookmarks, history, download records, pinned sites, session URLs, site permissions, wallpaper and filter statistics are stored locally. Existing installations retain the Browser X data directory. Some older JSON files remain for rollback. Chromium also stores site data such as cookies, cache and local storage. No Axeron cloud account or history synchronization is required.
 
 A profile password controls entry through the application. It does not encrypt all profile files. The separate local vault encrypts its records using a master password and AES-GCM. The vault window blocks HTTP and HTTPS requests. An unlocked vault, a compromised computer or someone with the master password can expose records. Keep recovery words offline and never send secrets to support. There is no master password recovery.
+
+## Optional usage statistics
+
+Starting in 1.5.0, each profile can opt in after unlocking or under **Settings → Privacy → Usage statistics**. Closing or cancelling the prompt leaves collection off. The browser sends no usage report before consent. Turning it off stops future reports and cancels pending requests. Unsent reports are not stored or replayed.
+
+While a regular tab is active, including when the browser is minimized, participating copies send a random installation UUID and app version over HTTPS to `axeron-analytics.axeron-xolzp.workers.dev/beat` at startup and approximately every ten minutes. Private tabs pause reporting. Consenting profiles sharing the same data folder share one ID. No account name, page URL, search, vault data or hardware ID is included. This is pseudonymous data. Cloudflare processes network metadata such as IP addresses to deliver and protect requests. The analytics database does not store IP addresses.
+
+The Worker replaces the UUID with its SHA-256 digest and keeps the last version and server timestamp. Inactive records expire after 30 days, with cleanup every ten minutes. The public count includes installations seen within the past 15 minutes, so a recently closed browser can still be counted. Counts are estimates, not verified people. Aggregate ten-minute samples expire after 366 days. The peak count has no identifier and is retained indefinitely. The maintainer sees only aggregates in the dashboard, including activity windows and versions.
+
+The download site requests a public online count from Cloudflare and public release totals from GitHub. It does not send browser installation identifiers or submit heartbeats. Contact axeron.support@gmail.com with privacy questions.
 
 ## Network activity
 

@@ -1,6 +1,8 @@
 <div align="center">
   <img src="ui/mark.png" width="88" height="88" alt="Axeron Browser">
   <h1>Axeron Browser</h1>
+  <p><a href="https://xolzp.github.io/Axeron-OSS/"><strong>Official website</strong></a> · <a href="https://xolzp.github.io/Axeron-OSS/#community">Community statistics</a></p>
+  <a href="https://xolzp.github.io/Axeron-OSS/#community"><img src="https://axeron-analytics.axeron-xolzp.workers.dev/badge.svg" alt="Online installations, opt-in only"></a>
   <p><strong>A Windows browser with a side-by-side web panel, built-in ad blocking and memory controls.</strong></p>
   <p>
     <a href="https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
@@ -35,6 +37,12 @@ The updater verifies an Ed25519 signature on the release manifest and checks the
 Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 to build the restart helper. For maintainers, run `node scripts/sign.cjs portable` with the actual build directory after building both executables. Publish `update.json` and `update.sig` alongside them under the matching stable version tag. Keep the DPAPI-protected signing key in `%LOCALAPPDATA%\BrowserX-Release` private and preserve access to its Windows account. Losing the key requires a manual upgrade to trust a replacement. Forks should change the repository URLs and generate their own key pair with `node scripts/sign.cjs init` in a fresh environment without an existing src/update-key.ts.
 
 ## Features
+
+### 1.5.0 · Community statistics
+
+An optional prompt after sign-in lets you help count active installations. Usage reporting defaults to off and can be changed under **Settings → Privacy**. Participating installations report a random ID and version every ten minutes while a regular tab is selected. The online counter uses a rolling 15-minute window. Private tabs pause reporting. See the [privacy policy](PRIVACY.md) and [analytics setup](analytics/README.md).
+
+The [English website](https://xolzp.github.io/Axeron-OSS/) includes Windows downloads, the public online count and GitHub release totals. Downloads include repeat downloads and upgrades. The badge may be cached by GitHub.
 
 ### 1.4.1 · Startup updates
 
@@ -116,7 +124,7 @@ See the [1.2.0 and 1.3.0 comparison](BENCHMARK.md) for the Windows 20-site runs,
 
 ```powershell
 npm.cmd test
-node --test tests/updates.cjs tests/native.cjs
+node --test tests/updates.cjs tests/native.cjs tests/analytics.cjs
 npm.cmd run dist
 .\tests\smoke.ps1
 ```

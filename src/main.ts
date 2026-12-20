@@ -4,6 +4,7 @@ import {ask} from "./prompt";
 import {SiteWindows} from "./popups";
 import {latest,releases,UpdateInfo} from "./updates";
 import {UpdatePolicy} from "./update-policy";
+import {Analytics} from "./analytics";
 import {startupUpdate} from "./startup-update";
 import {install,stage,Package} from "./installer";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
@@ -143,6 +144,10 @@ app.on("second-instance",()=>{
 });
 app.on("activate",foreground);
 const profiles=new Profiles();
+const analytics=new Analytics(profiles.root,app.getPath("userData"),app.getVersion());
+function reportUsage(){
+  void analytics.poll(app.isPackaged&&!smoke&&!stress&&!startupProbe&&!closing&&!!active&&!active.private);
+}
 const updatePolicy=new UpdatePolicy(profiles.root);
 const siteWindows=new SiteWindows();
 const config=options(),downloads=new Downloads();
@@ -391,11 +396,12 @@ async function restartUpdate(){
 }
 function update(message = "", focus = false) {
   if (closing||!active || win.isDestroyed()) return;
+  if(active.private)analytics.stop();
   const h = active.view?.webContents.navigationHistory;
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
-    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,
+    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
@@ -937,6 +943,12 @@ app.whenReady().then(async () => {
       setTimeout(()=>{if(!prompt.isDestroyed())prompt.destroy()},45000)
     }
     if(!await auth){app.quit();return}
+    if(!startupProbe&&app.isPackaged&&!analytics.decided){
+      const answer=await ask(win,{title:tr("Допомогти покращити Axeron?"),
+        detail:tr("Раз на 10 хвилин надсилати через Cloudflare випадковий ID встановлення та версію для підрахунку активних копій. Без історії та адрес сайтів. Дані зберігаються 30 днів. Можна вимкнути в розділі «Приватність»."),
+        ok:tr("Дозволити")});
+      analytics.choose(answer==="ok");
+    }
   }
   if(!smoke){
     win.show();win.focus();
@@ -972,7 +984,7 @@ app.whenReady().then(async () => {
   contextFor(win.webContents);
   win.on("resize",()=>layout());
   win.once("close", () => {
-    closing=true; if(active)flush();
+    closing=true; analytics.stop(); if(active)flush();
     pendingMedia?.done(false);
     releaseSpare();
     try{library.flushHistory()}catch{}
@@ -1044,6 +1056,13 @@ app.whenReady().then(async () => {
         catch{update(tr("Не вдалося зберегти"));return}
         update();return;
       case "checkRelease":void checkRelease();return;
+      case "usage":
+        if(typeof x==="boolean"&&!active.private){
+          const saved=analytics.choose(x);
+          reportUsage();
+          update(saved?"":tr("Не вдалося зберегти"));
+        }
+        return;
       case "updateMode":
         if(x==="launch"||x==="threeDays"){
           update(updatePolicy.save({mode:x})?"":tr("Не вдалося зберегти"));
@@ -1244,6 +1263,7 @@ app.whenReady().then(async () => {
   applyScale();
   if(!smoke){win.show();win.focus()}
   restoreTabs();
+  reportUsage();
   if(!smoke&&!stress){
     const periodic=setInterval(()=>{
       if(updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
@@ -1260,6 +1280,7 @@ app.whenReady().then(async () => {
   win.once("closed",()=>clearInterval(saver));
   let skipTick=false;
   const timer = setInterval(()=>{
+    reportUsage();
     if(eco()&&!config.game&&(!prefs.enabled||used<prefs.limit*.75)&&!skipTick){
       skipTick=true;return;
     }
@@ -1391,6 +1412,7 @@ app.whenReady().then(async () => {
         win.close();return;
       }
       if (!applyLimit) throw Error(status);
+      if(!await win.webContents.executeJavaScript("document.querySelector('[data-page=privacy] #usage')?.checked===false"))throw Error("Usage must default to off");
       const probeResult=await startupUpdate(updatePolicy,profiles.root,()=>{},async()=>{
         const popup=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith("/updating.html"));
         if(!popup||!await popup.webContents.executeJavaScript(`document.querySelector("p").textContent && document.querySelector("button").textContent`))throw Error("Update splash");

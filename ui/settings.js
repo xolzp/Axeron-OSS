@@ -30,6 +30,7 @@ $("#openUpdates").onclick=()=>category("updates");
 $("#updateMode").add(new Option(tr("Під час кожного запуску"),"launch"));
 $("#updateMode").add(new Option(tr("Раз на 3 дні"),"threeDays"));
 $("#updateMode").onchange=e=>send("updateMode",e.target.value);
+$("#usage").onchange=e=>send("usage",e.target.checked);
 $("#checkRelease").onclick=()=>send($("#restartUpdate").hidden?"checkRelease":"restartUpdate");
 $("#restartUpdate").onclick=()=>send("restartUpdate");
 for(const b of document.querySelectorAll("[data-wallet]")){
@@ -273,6 +274,8 @@ function settingsUI(d){
   const cfg=d.config;
   const state=d.release.status;
   $("#updateMode").value=d.updateMode;
+  $("#usage").checked=d.usage;
+  $("#usage").disabled=d.incognito;
   const label=tr({idle:"Оновлення через GitHub",checking:"Перевіряємо оновлення…",current:"Встановлено останню версію",available:"Доступне оновлення",error:"Не вдалося перевірити оновлення",downloading:"Завантаження",ready:"Оновлення готове",installing:"Перезапуск…",failed:"Не вдалося застосувати оновлення"}[state])+(state==="downloading"?" "+d.release.percent+"%":"");
   const status=d.release.version?label+" · v"+d.release.version:label;
   if($("#releaseStatus").textContent!==status)$("#releaseStatus").textContent=status;
