@@ -4,6 +4,29 @@ const fs=require("node:fs");
 const {join}=require("node:path");
 const core=require("../dist/browser_x.node");
 
+test("link clicks respect tab disposition while login windows and POST keep their native context",()=>{
+  const {SiteWindows}=require("../dist/popups");
+  const owner=new (require("node:events").EventEmitter)();
+  owner.getURL=()=>"https://example.org/";
+  let handler;
+  owner.setWindowOpenHandler=fn=>{handler=fn};
+  const tabs=[];
+  new SiteWindows().attach(owner,false,()=>true,()=>{},(url,background)=>tabs.push({url,background}));
+  const url="https://example.com/article";
+  function open(disposition,features="",postBody){
+    owner.emit("before-mouse-event",null,{type:"mouseDown",button:disposition==="background-tab"?"middle":"left"});
+    return handler({url,disposition,features,postBody}).action;
+  }
+  assert.equal(open("foreground-tab","noopener,noreferrer"),"deny");
+  assert.equal(open("background-tab","noopener"),"deny");
+  assert.equal(open("default"),"deny");
+  assert.equal(open("new-window"),"allow");
+  assert.equal(open("foreground-tab","popup,width=450,height=650"),"allow");
+  assert.equal(open("foreground-tab","",{data:[]}),"allow");
+  assert.equal(handler({url,disposition:"foreground-tab",features:""}).action,"deny");
+  assert.deepEqual(tabs,[{url,background:false},{url,background:true},{url,background:false}]);
+});
+
 test("Rust policy preserves normal, disabled, gaming and eco timers",()=>{
   assert.equal(core.apiVersion(),1);
   assert.equal(core.lifecyclePolicy(300000,true,false,false,5),1);

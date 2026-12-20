@@ -1,6 +1,6 @@
 # Axeron Browser privacy policy
 
-Version 1.5.0 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.5.1 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 

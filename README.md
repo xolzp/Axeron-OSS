@@ -38,6 +38,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.5.1 · Link handling
+
+Ordinary web links that request a new tab open inside Axeron, including links from the sidebar and private tabs. Middle-click and Ctrl+click keep your current tab in front. Explicit popup windows and sign-in flows that need a separate window remain available under your popup permissions.
+
 ### 1.5.0 · Community statistics
 
 An optional prompt after sign-in lets you help count active installations. Usage reporting defaults to off and can be changed under **Settings → Privacy**. Participating installations report a random ID and version every ten minutes while a regular tab is selected. The online counter uses a rolling 15-minute window. Private tabs pause reporting. See the [privacy policy](PRIVACY.md) and [analytics setup](analytics/README.md).

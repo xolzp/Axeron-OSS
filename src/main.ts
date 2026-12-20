@@ -460,7 +460,7 @@ function openDock(site:string){
     view.setBorderRadius(14);
     attachSite(win,view);
     const w=view.webContents;
-    siteWindows.attach(w,incognito,()=>eligible(w),()=>update(),url=>add(url,false,incognito),smoke);
+    siteWindows.attach(w,incognito,()=>eligible(w),()=>update(),(url,bg)=>add(url,false,incognito,bg),smoke);
     w.on("will-navigate",(e,url)=>{if(!online(url))e.preventDefault()});
     w.on("will-redirect",(e,url)=>{if(!online(url))e.preventDefault()});
     function sync(){
@@ -621,12 +621,13 @@ function visit(t: Tab, url: string) {
     const ready=!t.private&&spare&&canPrepare()&&!spare.webContents.isDestroyed()&&!spare.webContents.isLoading()?spare:undefined;
     if(ready){spare=undefined;clearTimeout(prepareTimer)}
     const v=t.view=ready||createPage(t.private);
+    if(t!==active)v.setVisible(false);
     attachSite(win,v);
     const w = v.webContents;
     w.setAudioMuted(!!t.muted);
     keys(w);
     contextFor(w,v);
-    siteWindows.attach(w,!!t.private,()=>eligible(w),()=>update(),url=>add(url,false,!!t.private),smoke);
+    siteWindows.attach(w,!!t.private,()=>eligible(w),()=>update(),(url,bg)=>add(url,false,!!t.private,bg),smoke);
     w.on("will-navigate", (e, url) => {
       if (!online(url)) e.preventDefault();
     });
@@ -720,7 +721,7 @@ function internal(key:"downloads"|"stats"){
   const tab={id:++seq,url:"",title:tr(key==="stats"?"Статистика":"Завантаження"),last:Date.now(),[key]:true};
   tabs.push(tab);select(tab)
 }
-function add(url = "",history=false,incognito=false) {
+function add(url = "",history=false,incognito=false,background=false) {
   if(incognito&&!privatePartition){
     const name=privatePartition="private-"+randomUUID();
     const s=session.fromPartition(name,{cache:false});
@@ -734,7 +735,8 @@ function add(url = "",history=false,incognito=false) {
     last: Date.now(),
   };
   tabs.push(t);
-  select(t);
+  if(background&&online(url))visit(t,url);
+  else select(t);
 }
 type SavedTab=Pick<Tab,"url"|"title"|"history"|"downloads"|"stats"|"muted"|"pinned"|"private">;
 const recent:{tab:SavedTab,index:number}[]=[];
@@ -1663,6 +1665,23 @@ app.whenReady().then(async () => {
           for(let n=0;n<100;n++){if(fn())return;await new Promise(r=>setTimeout(r,50))}
           throw Error("Popup timeout: "+label);
         };
+        const parent=active,tabCount=tabs.length;
+        await w.executeJavaScript(`(()=>{
+          const a=document.createElement('a');
+          a.id='linkTest';a.target='_blank';a.rel='noopener noreferrer';a.href='/link-target';
+          a.style='position:fixed;top:0;left:0;width:90px;height:60px;z-index:2147483647';
+          document.body.append(a);
+        })()`);
+        w.focus();
+        for(const type of ["mouseMove","mouseDown","mouseUp"] as const)w.sendInputEvent({type,x:25,y:25,button:"left",clickCount:1});
+        await new Promise(r=>setTimeout(r,120));
+        if(tabs.length===tabCount&&!siteWindows.busy(w))await w.executeJavaScript("document.querySelector('#linkTest').click();true",true);
+        await wait(()=>tabs.length===tabCount+1,"ordinary link must open a tab");
+        const linked=tabs[tabs.length-1];
+        if(linked!==active||!linked.url.endsWith("/link-target")||siteWindows.busy(w)||
+          linked.view?.webContents.session!==w.session||!!linked.private!==incognito)throw Error("Link tab isolation");
+        select(parent);closeTab(linked);
+        await w.executeJavaScript("document.querySelector('#linkTest').remove();true");
         const open="Boolean(window.open('about:blank','_blank','popup,width=480,height=500'))";
         if(await w.executeJavaScript(open))throw Error("Unsolicited popup");
         await wait(()=>siteWindows.info(incognito,w).denied===origin,"blocked badge");

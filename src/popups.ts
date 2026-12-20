@@ -10,6 +10,19 @@ export function site(raw:string){
 }
 const valid=(url:string)=>url==="about:blank"||!!site(url);
 
+// Chromium includes noopener/noreferrer on ordinary links. Only explicit
+// popup UI or geometry should turn a tab disposition into a separate window.
+export function linkDestination(disposition:string,features:string){
+  if(disposition==="new-window"||disposition==="other")return "window";
+  const popup=features.split(",").some(item=>{
+    const [name,value]=item.trim().toLowerCase().split(/\s*=\s*/);
+    if(name==="popup")return !["0","no","false"].includes(value);
+    return ["width","height","innerwidth","innerheight","left","top","screenx","screeny"].includes(name);
+  });
+  if(popup)return "window";
+  return disposition==="background-tab"?"background":"foreground";
+}
+
 export class SiteWindows{
   private regular=new Map<string,Policy>();
   private temporary=new Map<string,Policy>();
@@ -38,7 +51,7 @@ export class SiteWindows{
     else{save("popup-sites",Object.fromEntries(next));this.regular=next}
     for(const w of views)if(w&&this.blocked.get(w)===origin)this.blocked.delete(w);
   }
-  attach(w:WebContents,incognito:boolean,eligible:()=>boolean,notify:()=>void,tab:(url:string)=>void,hidden=false){
+  attach(w:WebContents,incognito:boolean,eligible:()=>boolean,notify:()=>void,tab:(url:string,background:boolean)=>void,hidden=false){
     let until=0;
     const gesture=()=>{until=performance.now()+1500};
     w.on("before-mouse-event",(_,e)=>{
@@ -58,13 +71,14 @@ export class SiteWindows{
       until=0;
       if(!origin||!eligible()||!valid(url))return {action:"deny"};
       const policy=(incognito?this.temporary:this.regular).get(origin)||"auto";
-      if(policy==="block"||(!clicked&&policy==="auto")||(this.children.get(w)?.size||0)>=3){
+      const destination=postBody||!site(url)?"window":linkDestination(disposition,features);
+      if(policy==="block"||(!clicked&&policy==="auto")||(destination==="window"&&(this.children.get(w)?.size||0)>=3)){
         if(this.blocked.get(w)!==origin){this.blocked.set(w,origin);notify()}
         return {action:"deny"};
       }
       if(this.blocked.delete(w))notify();
-      if(disposition==="background-tab"&&!features&&!postBody&&site(url)){
-        tab(url);return {action:"deny"};
+      if(destination!=="window"){
+        tab(url,destination==="background");return {action:"deny"};
       }
       return {action:"allow",overrideBrowserWindowOptions:{
         width:560,height:720,minWidth:340,minHeight:360,center:true,show:!hidden,
