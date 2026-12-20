@@ -89,7 +89,10 @@ function extensionMenu(anchor?:{x:number,y:number}){
 let library:Library;
 let historySent=-1;
 
-app.setName("Browser X");
+app.setName("Axeron Browser");
+// Keep the old Windows profile root and single-instance lock for existing installations.
+const legacyRoot=join(app.getPath("appData"),"Browser X");
+if(existsSync(legacyRoot))app.setPath("userData",legacyRoot);
 for (const flag of [
   "disable-background-networking",
   "disable-domain-reliability",
@@ -905,7 +908,7 @@ app.whenReady().then(async () => {
   if(!primary)return;
   initLanguage();
   initVault();
-  win=new BrowserWindow({title:"Browser X",width:1220,height:800,minWidth:720,minHeight:500,
+  win=new BrowserWindow({title:"Axeron Browser",width:1220,height:800,minWidth:720,minHeight:500,
     titleBarStyle:"hidden",titleBarOverlay:{color:"#202023",symbolColor:"#efeff0",height:36},
     backgroundColor:prefs.theme==="light"?"#ffffff":"#0b0b0d",icon:join(__dirname,"../icon.ico"),show:false,
     webPreferences:{preload:join(__dirname,"preload.js"),backgroundThrottling:!smoke,sandbox:true,contextIsolation:true,nodeIntegration:false}});
@@ -1031,9 +1034,10 @@ app.whenReady().then(async () => {
       case "contact":
         if(x==="releases")add(releases,false,!!active.private);
         if(x==="mono")add("https://send.monobank.ua/jar/ABHBPZzEXz",false,!!active.private);
-        if(x==="github")add("https://github.com/xolzp/BrowserX_OSS",false,!!active.private);
-        if(x==="mail")void shell.openExternal("mailto:BrowserX.help@gmail.com").catch(()=>update("BrowserX.help@gmail.com"));
-        if(x==="tg"||x==="x")add(x==="tg"?"https://t.me/BrowserX_TG":"https://x.com/BrowserX_Twitt",false,!!active.private);
+        if(x==="github")add("https://github.com/xolzp/Axeron-OSS",false,!!active.private);
+        if(x==="license"||x==="privacy")add("https://github.com/xolzp/Axeron-OSS/blob/main/"+(x==="license"?"LICENSE":"PRIVACY.md"),false,!!active.private);
+        if(x==="mail")void shell.openExternal("mailto:axeron.support@gmail.com").catch(()=>update("axeron.support@gmail.com"));
+        if(x==="tg"||x==="x")add(x==="tg"?"https://t.me/Axeron_TG":"https://x.com/Axeron_Browser",false,!!active.private);
         return;
       case "options":
         if(Number.isInteger(x.scale)&&x.scale>=85&&x.scale<=125){
@@ -1087,7 +1091,7 @@ app.whenReady().then(async () => {
       }
       case "transfer":downloads.command(x.action,x.id);break;
       case "clearHistory":
-        void ask(win,{title:tr("Очистити історію"),detail:tr("Видалити всі записи історії Browser X?"),ok:tr("Видалити")}).then(reply=>{if(reply){library.history([]);update()}}).catch(()=>update(tr("Не вдалося зберегти")));return;
+        void ask(win,{title:tr("Очистити історію"),detail:tr("Видалити всі записи історії Axeron Browser?"),ok:tr("Видалити")}).then(reply=>{if(reply){library.history([]);update()}}).catch(()=>update(tr("Не вдалося зберегти")));return;
       case "language":
         try{changeLanguage(x)}catch{update(tr("Не вдалося зберегти мову"));return}
         for(const tab of tabs)if(!tab.url)tab.title=tr(tab.private?"Інкогніто":tab.stats?"Статистика":tab.downloads?"Завантаження":tab.history?"Історія":"Нова вкладка");
@@ -1116,7 +1120,7 @@ app.whenReady().then(async () => {
       }
       case "shield":
         try{writeFileSync(shieldFile,JSON.stringify(!shield));shield=!shield;update(tr("Оновіть сторінки для застосування змін"))}
-        catch{update(tr("Помилка Browser X Shield"))}return;
+        catch{update(tr("Помилка Axeron Shield"))}return;
       case "openSettings":case "addSite":
         settings=true;layout();break;
       case "profiles":
@@ -1309,7 +1313,7 @@ app.whenReady().then(async () => {
             res.end("window.n=(window.n||0)+1;");return;
           }
           res.writeHead(200,{"Cache-Control":"no-store","Content-Type":"text/html"});
-          res.end("<title>Speed</title><h1>Browser X</h1>"+Array.from({length:80},(_,i)=>'<script defer src="/asset'+i+'.js"></script>').join(""));
+          res.end("<title>Speed</title><h1>Axeron Browser</h1>"+Array.from({length:80},(_,i)=>'<script defer src="/asset'+i+'.js"></script>').join(""));
         });
         server.listen(0,"127.0.0.1");await once(server,"listening");
         const addr=server.address();if(!addr||typeof addr==="string")throw Error("Speed server");
@@ -1745,7 +1749,7 @@ app.whenReady().then(async () => {
         await Promise.race([once(shop,"did-navigate"),new Promise((_,reject)=>setTimeout(()=>reject(Error("Store timeout")),25000))]);
         await new Promise(r=>setTimeout(r,700));
         if(listing(shop.getURL())!==id||!await win.webContents.executeJavaScript("!document.querySelector('#getExtension').hidden"))throw Error("Store button missing");
-        if(!await shop.executeJavaScript("!!document.getElementById('browser-x-install')"))throw Error("Inline install missing");
+        if(!await shop.executeJavaScript("!!document.getElementById('axeron-install')"))throw Error("Inline install missing");
         const {download,unpack}=await import("./webstore");
         const path=await unpack(app.getPath("userData"),id,await download(id,process.versions.chrome));
         if(!JSON.parse(readFileSync(join(path,"manifest.json"),"utf8")).key)throw Error("Store package failed");
@@ -1770,7 +1774,7 @@ app.whenReady().then(async () => {
       await clickUI("document.querySelector('[data-key=support]').click()",4);
       if(!await win.webContents.executeJavaScript(`document.querySelector('[data-contact=mono]').offsetWidth>0&&document.querySelectorAll('[data-wallet]').length===2&&[...document.querySelectorAll('[data-wallet]')].every(b=>document.getElementById(b.dataset.wallet).textContent==="0xf375524BF4529d70Bf01fCc944b763c367530910")`))throw Error("Support section");
       await clickUI("document.querySelector('[data-key=about]').click()",4);
-      if(!await win.webContents.executeJavaScript("document.querySelector('#versions').offsetWidth>0&&document.querySelector('[data-contact=github]').href==='https://github.com/xolzp/BrowserX_OSS'&&document.querySelector('.identity img').offsetWidth===54&&document.querySelector('.identity img').offsetHeight===54&&[...document.querySelectorAll('select')].every(el=>getComputedStyle(el).appearance==='base-select')"))throw Error("About and pickers");
+      if(!await win.webContents.executeJavaScript("document.querySelector('#versions').offsetWidth>0&&document.querySelector('[data-contact=github]').href==='https://github.com/xolzp/Axeron-OSS'&&document.querySelector('.identity img').offsetWidth===54&&document.querySelector('.identity img').offsetHeight===54&&[...document.querySelectorAll('select')].every(el=>getComputedStyle(el).appearance==='base-select')"))throw Error("About and pickers");
       await clickUI("document.querySelector('[data-key=search]').click()",4);
       await win.webContents.executeJavaScript("document.querySelector('#engine').showPicker()",true);
       await new Promise(r=>setTimeout(r,300));
@@ -2002,7 +2006,7 @@ app.whenReady().then(async () => {
     }
   }
 }).catch(error=>{
-  if(!smoke)dialog.showErrorBox("Browser X",String(error));
+  if(!smoke)dialog.showErrorBox("Axeron Browser",String(error));
   app.exit(1)
 });
 

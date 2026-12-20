@@ -146,7 +146,7 @@ export async function openVault(parent:BrowserWindow,kind:string,hidden=false){
   const local=session.fromPartition("bx-vault-"+randomUUID(),{cache:false});
   local.setPermissionRequestHandler((_,__,cb)=>cb(false));
   local.webRequest.onBeforeRequest({urls:["http://*/*","https://*/*","ws://*/*","wss://*/*"]},(_,cb)=>cb({cancel:true}));
-  const w=panel=new BrowserWindow({parent,modal:!hidden,show:false,width:560,height:660,minWidth:460,minHeight:500,title:tr("Browser X • Сховище"),
+  const w=panel=new BrowserWindow({parent,modal:!hidden,show:false,width:560,height:660,minWidth:460,minHeight:500,title:tr("Axeron Browser • Сховище"),
     webPreferences:{session:local,devTools:false,sandbox:true,nodeIntegration:false,contextIsolation:true,spellcheck:false,preload:join(__dirname,"secure.js")}});
   w.removeMenu();
   w.webContents.setWindowOpenHandler(()=>({action:"deny"}));

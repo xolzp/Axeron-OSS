@@ -1,30 +1,32 @@
 <div align="center">
-  <img src="ui/mark.png" width="88" height="88" alt="Browser X">
-  <h1>Browser X</h1>
+  <img src="ui/mark.png" width="88" height="88" alt="Axeron Browser">
+  <h1>Axeron Browser</h1>
   <p><strong>A Windows browser with a side-by-side web panel, built-in ad blocking and memory controls.</strong></p>
   <p>
-    <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
-    <a href="https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X.exe"><img alt="Download portable EXE" src="https://img.shields.io/badge/Portable_EXE-24272e?style=for-the-badge"></a>
+    <a href="https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
+    <a href="https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser.exe"><img alt="Download portable EXE" src="https://img.shields.io/badge/Portable_EXE-24272e?style=for-the-badge"></a>
   </p>
   <p>Windows x64 · Electron · Chromium · TypeScript · Rust · SQLite</p>
-  <p><a href="#installation">Installation</a> · <a href="#build-from-source">Build from source</a> · <a href="#testing">Testing</a> · <a href="#support-development">Support development</a> · <a href="https://github.com/xolzp/BrowserX_OSS/releases">All releases</a></p>
+  <p><a href="#installation">Installation</a> · <a href="#build-from-source">Build from source</a> · <a href="#testing">Testing</a> · <a href="#support-development">Support development</a> · <a href="https://github.com/xolzp/Axeron-OSS/releases">All releases</a></p>
 </div>
 
-Keep a chat open alongside a video, pin a reference page next to your work, or put idle tabs to sleep before starting a game. Browser X remembers the width of your web panel, your shortcuts and your preferences for each profile.
+Keep a chat open alongside a video, pin a reference page next to your work, or put idle tabs to sleep before starting a game. Axeron Browser remembers the width of your web panel, your shortcuts and your preferences for each profile.
 
 ## Installation
 
 | Download | How to use it |
 | --- | --- |
-| [Windows installer](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X-Setup.exe) | Close Browser X, run `Browser-X-Setup.exe` and choose an installation folder. Launch Browser X from the Start menu. |
-| [Portable edition](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/Browser-X.exe) | Run `Browser-X.exe` directly. Profile data is stored separately in the Windows application data directory. |
-| [SHA-256 checksums](https://github.com/xolzp/BrowserX_OSS/releases/latest/download/SHA256SUMS.txt) | Compare the published digest with the output of `Get-FileHash .\Browser-X-Setup.exe -Algorithm SHA256` in PowerShell. |
+| [Windows installer](https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser-Setup.exe) | Close Axeron Browser, run `Axeron-Browser-Setup.exe` and choose an installation folder. Launch Axeron Browser from the Start menu. |
+| [Portable edition](https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser.exe) | Run `Axeron-Browser.exe` directly. Profile data is stored separately in the Windows application data directory. |
+| [SHA-256 checksums](https://github.com/xolzp/Axeron-OSS/releases/latest/download/SHA256SUMS.txt) | Compare the published digest with the output of `Get-FileHash .\Axeron-Browser-Setup.exe -Algorithm SHA256` in PowerShell. |
 
-These Windows builds are unsigned. Download them from this repository’s [Releases](https://github.com/xolzp/BrowserX_OSS/releases) page. To uninstall the installed edition, open **Windows Settings → Apps → Installed apps → Browser X**.
+These Windows builds are unsigned. Download them from this repository’s [Releases](https://github.com/xolzp/Axeron-OSS/releases) page. To uninstall the installed edition, open **Windows Settings → Apps → Installed apps → Axeron Browser**.
 
 ### Updates
 
-**Upgrading from 1.1.1 or earlier?** Download your edition manually once. Starting with 1.2.0, Windows builds check GitHub after startup and every 24 hours. Browser X downloads the matching installer or portable package in the background. Check progress in **Settings → About Browser X**. Save your work and click **Restart and update** when ready. Active downloads must finish first. The portable edition needs write access to its folder.
+**Moving from Browser X 1.3.1 or earlier?** Close all Browser X windows. Download the matching Axeron edition manually once. The old updater rejects the GitHub redirect after the repository rename. Use the same Windows account and installation folder, or replace the old portable file. Existing profiles use the original Browser X data folder. Do not delete it. Back up your profile before upgrading.
+
+Axeron checks GitHub on startup and every 24 hours. Follow progress under **Settings → About Axeron Browser**. Save your work and click the turquoise update icon when ready.
 
 The updater verifies an Ed25519 signature on the release manifest and checks the package size and SHA-256 digest. Failed verification prevents automatic installation. The Windows executables still lack Authenticode signatures.
 
@@ -32,13 +34,21 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.4.0 · Axeron Browser
+
+Browser X is now Axeron Browser. The name, repository and contacts have changed. Existing profile folders, bookmarks, vault encryption and signing keys stay compatible. See [migration notes](#updates) before installing.
+
+**© 2026 Xolzp** · [GPL-3.0-only](LICENSE) · [Code signing policy](CODE_SIGNING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Trademarks](TRADEMARKS.md)
+
+Version 1.4.0 and later project code is released under GPL-3.0-only. Earlier ISC grants remain in place. See the [license review](LICENSING.md) and [third-party notices](NOTICE).
+
 ### 1.3.1 · Compact update button
 
-When an update is ready, a turquoise double-arrow icon appears beside the address bar. Hover over it to see **Restart and update**. The full button label remains in **Settings → About Browser X**.
+When an update is ready, a turquoise double-arrow icon appears beside the address bar. Hover over it to see **Restart and update**. The full button label remains in **Settings → About Axeron Browser**.
 
 ### 1.3.0 · Rust Hybrid Update
 
-Browser X keeps the Electron interface, web views, profile controls, extensions and updater. A native Rust module connects to the main process through Node-API. Windows memory accounting, background tab decisions, power policy, network filtering and local library storage now use Rust. End users do not need a Rust installation.
+Axeron Browser keeps the Electron interface, web views, profile controls, extensions and updater. A native Rust module connects to the main process through Node-API. Windows memory accounting, background tab decisions, power policy, network filtering and local library storage now use Rust. End users do not need a Rust installation.
 
 The browser uses [Brave’s adblock-rust](https://github.com/brave/adblock-rust) for network rules and Ghostery for cosmetic filtering. It still uses EasyList and EasyPrivacy with automatic refresh. Electron handles request interception, navigation and downloads. Rust sanitizes file names and persists the non-private transfer list.
 
@@ -58,13 +68,13 @@ Idle tabs freeze after five minutes by default. Change the timer or turn it off 
 
 ### Sign-in windows and site permissions
 
-Browser X opens sign-in windows with a connection to the original tab or sidebar page so a provider can send its result back. If a site reports that a pop-up was blocked, click the blocked-window icon beside the address bar or go to **Settings → Privacy → Pop-ups**. Choose **Allow** for the site you started from, return to the page and retry sign-in.
+Axeron Browser opens sign-in windows with a connection to the original tab or sidebar page so a provider can send its result back. If a site reports that a pop-up was blocked, click the blocked-window icon beside the address bar or go to **Settings → Privacy → Pop-ups**. Choose **Allow** for the site you started from, return to the page and retry sign-in.
 
 **After a click** is the default. **Block** denies new windows from the site. Rules apply to the exact protocol, host and port. Private rules are separate and expire when the last private tab closes. A provider may still restrict sign-in based on its own browser policy.
 
 ### Profiles and the local vault
 
-Under **Bank cards → + Crypto wallet**, you can store a name, network, public address and 12 or 24 recovery words. The encrypted record stays in the local profile vault. Browser X checks the word count only. It cannot recover funds or verify the phrase. Anyone with access to the unlocked vault can reveal the phrase. Keep a separate offline backup and never share the words with support or websites.
+Under **Bank cards → + Crypto wallet**, you can store a name, network, public address and 12 or 24 recovery words. The encrypted record stays in the local profile vault. Axeron Browser checks the word count only. It cannot recover funds or verify the phrase. Anyone with access to the unlocked vault can reveal the phrase. Keep a separate offline backup and never share the words with support or websites.
 
 To change a profile password, open **Settings → Profiles → Change password** next to that account. Enter the current password for the selected profile, then enter and confirm the new one. The minimum length is eight characters.
 
@@ -75,8 +85,8 @@ Each profile has a separate master password shared by its saved logins and cards
 Use Windows x64, Git, Node.js, npm, PowerShell and [rustup](https://rustup.rs/). This build used Node.js 26.15.0, npm 11.21.3, Rust 1.100.1 and [w64devkit](https://github.com/skeeto/w64devkit/releases) x64 2.12.1. Extract w64devkit and put its bin directory on PATH for the bundled SQLite compiler. The first build downloads dependencies and packaging tools.
 
 ```powershell
-git clone https://github.com/xolzp/BrowserX_OSS.git
-cd BrowserX_OSS
+git clone https://github.com/xolzp/Axeron-OSS.git
+cd Axeron-OSS
 rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
 rustup override set stable-x86_64-pc-windows-gnu
 $env:RUSTFLAGS = "-C link-self-contained=yes"
@@ -92,7 +102,7 @@ If you downloaded the source ZIP, extract it and run `npm.cmd ci` in the directo
 | `npm.cmd run build` | Build the locked Rust module, compile TypeScript and prepare the bundled filter lists. |
 | `npm.cmd run dist` | Build the NSIS installer and portable executable for Windows x64. |
 
-The installer is written to `portable\Browser-X-Setup.exe` and the standalone executable to `portable\Browser-X.exe`. The unpacked app in `portable\win-unpacked` requires its companion files.
+The installer is written to `portable\Axeron-Browser-Setup.exe` and the standalone executable to `portable\Axeron-Browser.exe`. The unpacked app in `portable\win-unpacked` requires its companion files.
 
 ## Testing
 
@@ -119,9 +129,9 @@ The Electron tests use temporary profiles, artificial vault records and a local 
 
 ## Support development
 
-If Browser X helps you, you can support its development using one of the options below.
+If Axeron Browser helps you, you can support its development using one of the options below.
 
-[**Support Browser X on monobank ↗**](https://send.monobank.ua/jar/ABHBPZzEXz)
+[**Support Axeron Browser on monobank ↗**](https://send.monobank.ua/jar/ABHBPZzEXz)
 
 **Bridged USDT** · Confirm the network with the developer before transferring.
 
@@ -135,7 +145,7 @@ If Browser X helps you, you can support its development using one of the options
 0xf375524BF4529d70Bf01fCc944b763c367530910
 ```
 
-For questions, contact [BrowserX.help@gmail.com](mailto:BrowserX.help@gmail.com). You can also help by [reporting a bug](https://github.com/xolzp/BrowserX_OSS/issues) with your Windows version and steps to reproduce it. Keep personal data out of reports.
+For questions, contact [axeron.support@gmail.com](mailto:axeron.support@gmail.com). You can also help by [reporting a bug](https://github.com/xolzp/Axeron-OSS/issues) with your Windows version and steps to reproduce it. Keep personal data out of reports.
 
 ## Project layout
 
@@ -147,8 +157,8 @@ For questions, contact [BrowserX.help@gmail.com](mailto:BrowserX.help@gmail.com)
 - [tests/](tests/) contains the Windows smoke-test runner and update tests.
 - [package.json](package.json) defines the npm commands and installer configuration.
 
-The project declares ISC in `package.json`. EasyList and EasyPrivacy are provided by [EasyList](https://easylist.to/) under their [own terms](https://easylist.to/pages/licence.html). Browser X uses [adblock-rust 0.13.10](https://crates.io/crates/adblock/0.13.10) under MPL-2.0. Its unmodified source is available in the [crate archive](https://crates.io/api/v1/crates/adblock/0.13.10/download). Dependencies retain their respective licenses.
+See [LICENSE](LICENSE), [COPYRIGHT](COPYRIGHT), [NOTICE](NOTICE) and [TRADEMARKS.md](TRADEMARKS.md) for licensing, attribution and branding.
 
 ---
 
-[Telegram](https://t.me/BrowserX_TG) · [X](https://x.com/BrowserX_Twitt) · [GitHub Issues](https://github.com/xolzp/BrowserX_OSS/issues)
+[Telegram](https://t.me/Axeron_TG) · [X](https://x.com/Axeron_Browser) · [GitHub Issues](https://github.com/xolzp/Axeron-OSS/issues)

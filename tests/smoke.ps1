@@ -1,7 +1,7 @@
 param([string]$BuildDir = 'portable')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path (Join-Path $root $BuildDir) 'win-unpacked\Browser X.exe'
+$exe = Join-Path (Join-Path $root $BuildDir) 'win-unpacked\Axeron Browser.exe'
 if (!(Test-Path -LiteralPath $exe)) { throw 'Run npm.cmd run dist first.' }
 $previous = $env:BX_TEST_RUN
 try {

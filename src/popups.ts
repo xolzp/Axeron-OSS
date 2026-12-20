@@ -68,7 +68,7 @@ export class SiteWindows{
       }
       return {action:"allow",overrideBrowserWindowOptions:{
         width:560,height:720,minWidth:340,minHeight:360,center:true,show:!hidden,
-        title:"Browser X · "+(site(url)||origin),frame:true,autoHideMenuBar:true,
+        title:"Axeron Browser · "+(site(url)||origin),frame:true,autoHideMenuBar:true,
         fullscreenable:false,alwaysOnTop:false,resizable:true,
         webPreferences:{session:w.session,sandbox:true,contextIsolation:true,nodeIntegration:false,
           nodeIntegrationInSubFrames:false,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}
@@ -81,7 +81,7 @@ export class SiteWindows{
       group.add(child);this.children.set(w,group);
       child.once("closed",()=>{group.delete(child);if(!group.size)this.children.delete(w)});
       child.removeMenu();
-      const title=(raw:string)=>child.setTitle("Browser X · "+(site(raw)||site(w.getURL())));
+      const title=(raw:string)=>child.setTitle("Axeron Browser · "+(site(raw)||site(w.getURL())));
       title(details.url);
       child.on("page-title-updated",e=>e.preventDefault());
       c.on("did-navigate",(_,raw)=>title(raw));

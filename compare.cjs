@@ -1,4 +1,4 @@
-// Run on Windows with a separate temporary Chrome profile and Browser X test profile.
+// Run on Windows with a separate temporary Chrome profile and Axeron Browser test profile.
 const {spawn}=require("node:child_process"),fs=require("node:fs"),os=require("node:os"),path=require("node:path");
 const {randomUUID}=require("node:crypto");
 const {createServer}=require("node:http");
@@ -42,4 +42,4 @@ async function run(name){
   console.log(JSON.stringify({name,first:times[0],median:sorted[7],samples:times.length}));
   if(times.length!==16)throw Error("Incomplete benchmark");
 }
-(async()=>{for(const name of ["Chrome","Browser X","Browser X","Chrome"])await run(name)})();
+(async()=>{for(const name of ["Chrome","Axeron Browser","Axeron Browser","Chrome"])await run(name)})();

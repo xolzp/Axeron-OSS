@@ -1,4 +1,5 @@
 {
+  "Конфіденційність": {"uk":"Конфіденційність","en":"Privacy","ru":"Конфиденциальность","es":"Privacidad","de":"Datenschutz"},
   "Перезапустити та оновити": {"uk":"Перезапустити та оновити","en":"Restart and update","ru":"Перезапустить и обновить","es":"Reiniciar y actualizar","de":"Neu starten und aktualisieren"},
   "Дочекайтеся завершення завантажень": {"uk":"Дочекайтеся завершення завантажень","en":"Wait for downloads to finish","ru":"Дождитесь окончания загрузок","es":"Espera a que terminen las descargas","de":"Bitte warte, bis alle Downloads abgeschlossen sind"},
   "Оновлення готове": {"uk":"Оновлення готове","en":"Update ready","ru":"Обновление готово","es":"Actualización lista","de":"Update bereit"},
@@ -19,7 +20,7 @@
   "Приватні дозволи діють до закриття останньої приватної вкладки.": {"uk":"Приватні дозволи діють до закриття останньої приватної вкладки.","en":"Private permissions last until you close the last private tab.","ru":"Приватные разрешения действуют до закрытия последней приватной вкладки.","es":"Los permisos privados duran hasta cerrar la última pestaña privada.","de":"Private Berechtigungen gelten bis zum Schließen des letzten privaten Tabs."},
   "За замовчуванням вікна відкриваються після натискання. Якщо вхід заблоковано, дозвольте вікна для цього сайту й повторіть вхід.": {"uk":"За замовчуванням вікна відкриваються після натискання. Якщо вхід заблоковано, дозвольте вікна для цього сайту й повторіть вхід.","en":"By default, pop-ups open after a click. If sign-in was blocked, allow pop-ups for this site and try again.","ru":"По умолчанию окна открываются после нажатия. Если вход заблокирован, разрешите окна для этого сайта и повторите вход.","es":"Por defecto, las ventanas se abren tras un clic. Si se bloqueó el inicio de sesión, permite las ventanas de este sitio y vuelve a intentarlo.","de":"Standardmäßig öffnen sich Pop-ups nach einem Klick. Falls die Anmeldung blockiert wurde, erlaube Pop-ups für diese Website und versuche es erneut."},
   "Підтримати розробку": {"uk":"Підтримати розробку","en":"Support development","ru":"Поддержать разработку","es":"Apoyar el desarrollo","de":"Entwicklung unterstützen"},
-  "Дякуємо за підтримку Browser X!": {"uk":"Дякуємо за підтримку Browser X!","en":"Thank you for supporting Browser X!","ru":"Спасибо за поддержку Browser X!","es":"¡Gracias por apoyar a Browser X!","de":"Danke für deine Unterstützung von Browser X!"},
+  "Дякуємо за підтримку Axeron Browser!": {"uk":"Дякуємо за підтримку Axeron Browser!","en":"Thank you for supporting Axeron Browser!","ru":"Спасибо за поддержку Axeron Browser!","es":"¡Gracias por apoyar a Axeron Browser!","de":"Danke für deine Unterstützung von Axeron Browser!"},
   "Перед переказом USDT уточніть мережу в розробника.": {"uk":"Перед переказом USDT уточніть мережу в розробника.","en":"Confirm the USDT network with the developer before sending.","ru":"Уточните сеть USDT у разработчика перед переводом.","es":"Confirma la red de USDT con el desarrollador antes del envío.","de":"Frage vor der Überweisung beim Entwickler nach dem USDT-Netzwerk."},
   "Копіювати адресу": {"uk":"Копіювати адресу","en":"Copy address","ru":"Копировать адрес","es":"Copiar dirección","de":"Adresse kopieren"},
   "Скопійовано": {"uk":"Скопійовано","en":"Copied","ru":"Скопировано","es":"Copiado","de":"Kopiert"},
@@ -27,7 +28,7 @@
   "Перевірити оновлення": {"uk":"Перевірити оновлення","en":"Check for updates","ru":"Проверить обновления","es":"Buscar actualizaciones","de":"Nach Updates suchen"},
   "Оновлення через GitHub": {"uk":"Оновлення через GitHub","en":"Updates via GitHub","ru":"Обновления через GitHub","es":"Actualizaciones en GitHub","de":"Updates über GitHub"},
   "Перевіряємо оновлення…": {"uk":"Перевіряємо оновлення…","en":"Checking for updates…","ru":"Проверка обновлений…","es":"Buscando actualizaciones…","de":"Suche nach Updates…"},
-  "Встановлено останню версію": {"uk":"Встановлено останню версію","en":"Browser X is up to date","ru":"Установлена последняя версия","es":"Browser X está actualizado","de":"Browser X ist aktuell"},
+  "Встановлено останню версію": {"uk":"Встановлено останню версію","en":"Axeron Browser is up to date","ru":"Установлена последняя версия","es":"Axeron Browser está actualizado","de":"Axeron Browser ist aktuell"},
   "Доступне оновлення": {"uk":"Доступне оновлення","en":"Update available","ru":"Доступно обновление","es":"Actualización disponible","de":"Update verfügbar"},
   "Не вдалося перевірити оновлення": {"uk":"Не вдалося перевірити оновлення","en":"Could not check for updates","ru":"Не удалось проверить обновления","es":"No se pudieron buscar actualizaciones","de":"Updates konnten nicht geprüft werden"},
   "Змінити пароль": {"uk":"Змінити пароль","en":"Change password","ru":"Изменить пароль","es":"Cambiar contraseña","de":"Passwort ändern"},
@@ -38,7 +39,7 @@
   "Далі": {"uk":"Далі","en":"Next","ru":"Далее","es":"Continuar","de":"Weiter"},
   "Відкритий код": {"uk":"Відкритий код","en":"Open source","ru":"Открытый код","es":"Código abierto","de":"Quellcode"},
   "Спільний пароль для карток і паролів, мінімум 8 символів.": {"uk":"Спільний пароль для карток і паролів, мінімум 8 символів.","en":"One password for cards and logins, at least 8 characters.","ru":"Общий пароль для карт и паролей, минимум 8 символов.","es":"Una contraseña para tarjetas y cuentas, mínimo 8 caracteres.","de":"Ein Passwort für Karten und Anmeldedaten, mindestens 8 Zeichen."},
-  "Про Browser X": {"uk":"Про Browser X","en":"About Browser X","ru":"О Browser X","es":"Acerca de Browser X","de":"Über Browser X"},
+  "Про Axeron Browser": {"uk":"Про Axeron Browser","en":"About Axeron Browser","ru":"О Axeron Browser","es":"Acerca de Axeron Browser","de":"Über Axeron Browser"},
   "Масштаб інтерфейсу": {"uk":"Масштаб інтерфейсу","en":"Interface scale","ru":"Масштаб интерфейса","es":"Escala de la interfaz","de":"Oberflächenskalierung"},
   "Розмір сторінок сайтів не змінюється.": {"uk":"Розмір сторінок сайтів не змінюється.","en":"Website zoom stays the same.","ru":"Масштаб сайтов не меняется.","es":"El zoom de los sitios no cambia.","de":"Der Zoom der Webseiten bleibt unverändert."},
   "Заморожувати неактивні вкладки": {"uk":"Заморожувати неактивні вкладки","en":"Freeze inactive tabs","ru":"Замораживать неактивные вкладки","es":"Suspender pestañas inactivas","de":"Inaktive Tabs einfrieren"},
@@ -46,7 +47,7 @@
   "Ігровий режим скорочує час до 10 секунд, енергоощадний до 1 хвилини. Якщо вимкнути таймер, вкладки може вивантажувати лише обмежувач пам’яті.": {"uk":"Ігровий режим скорочує час до 10 секунд, енергоощадний до 1 хвилини. Якщо вимкнути таймер, вкладки може вивантажувати лише обмежувач пам’яті.","en":"Game mode shortens the delay to 10 seconds and energy saver to 1 minute. With the timer off, only the memory limiter can unload tabs.","ru":"В игровом режиме задержка составляет 10 секунд, при экономии энергии 1 минуту. Если отключить таймер, вкладки может выгружать только ограничитель памяти.","es":"El modo de juego reduce la espera a 10 segundos y el ahorro de energía a 1 minuto. Sin temporizador, solo el límite de memoria puede descargar pestañas.","de":"Im Spielmodus beträgt die Wartezeit 10 Sekunden, im Energiesparmodus 1 Minute. Bei deaktiviertem Timer kann nur das Speicherlimit Tabs entladen."},
   "Підтримка": {"uk":"Підтримка","en":"Support","ru":"Поддержка","es":"Soporte","de":"Support"},
   "Ми в соціальних мережах": {"uk":"Ми в соціальних мережах","en":"Find us on social media","ru":"Мы в социальных сетях","es":"Nuestras redes sociales","de":"Wir in sozialen Netzwerken"},
-  "Browser X працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.": {"uk":"Browser X працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.","en":"Browser X runs on Chromium and blocks ads and trackers. Open favorite sites in the sidebar and control memory usage.","ru":"Browser X работает на базе Chromium, блокирует рекламу и отслеживание. Открывайте любимые сайты на боковой панели и управляйте расходом памяти.","es":"Browser X usa Chromium y bloquea anuncios y rastreadores. Abre tus sitios favoritos en la barra lateral y controla el uso de memoria.","de":"Browser X basiert auf Chromium und blockiert Werbung und Tracker. Öffne deine Lieblingsseiten in der Seitenleiste und steuere den Speicherverbrauch."},
+  "Axeron Browser працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.": {"uk":"Axeron Browser працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.","en":"Axeron Browser runs on Chromium and blocks ads and trackers. Open favorite sites in the sidebar and control memory usage.","ru":"Axeron Browser работает на базе Chromium, блокирует рекламу и отслеживание. Открывайте любимые сайты на боковой панели и управляйте расходом памяти.","es":"Axeron Browser usa Chromium y bloquea anuncios y rastreadores. Abre tus sitios favoritos en la barra lateral y controla el uso de memoria.","de":"Axeron Browser basiert auf Chromium und blockiert Werbung und Tracker. Öffne deine Lieblingsseiten in der Seitenleiste und steuere den Speicherverbrauch."},
   "Ширина панелі": {"uk":"Ширина панелі","en":"Panel width","ru":"Ширина панели","es":"Ancho del panel","de":"Panelbreite"},
   "Дублювати вкладку": {"uk":"Дублювати вкладку","en":"Duplicate tab","ru":"Дублировать вкладку","es":"Duplicar pestaña","de":"Tab duplizieren"},
   "Закріпити вкладку": {"uk":"Закріпити вкладку","en":"Pin tab","ru":"Закрепить вкладку","es":"Fijar pestaña","de":"Tab anheften"},
@@ -433,12 +434,12 @@
     "es": "Guardar",
     "de": "Speichern"
   },
-  "Browser X • Локальне сховище": {
-    "en": "Browser X • Local vault",
-    "uk": "Browser X • Локальне сховище",
-    "ru": "Browser X • Локальное хранилище",
-    "es": "Browser X • Bóveda local",
-    "de": "Browser X • Lokaler Tresor"
+  "Axeron Browser • Локальне сховище": {
+    "en": "Axeron Browser • Local vault",
+    "uk": "Axeron Browser • Локальне сховище",
+    "ru": "Axeron Browser • Локальное хранилище",
+    "es": "Axeron Browser • Bóveda local",
+    "de": "Axeron Browser • Lokaler Tresor"
   },
   "/ Локальне сховище": {
     "en": "/ Local vault",
@@ -699,12 +700,12 @@
     "es": "Historial vacío",
     "de": "Verlauf ist leer"
   },
-  "Видалити всі записи історії Browser X?": {
-    "en": "Clear all Browser X history?",
-    "uk": "Видалити всі записи історії Browser X?",
-    "ru": "Удалить всю историю Browser X?",
-    "es": "¿Borrar todo el historial de Browser X?",
-    "de": "Gesamten Verlauf von Browser X löschen?"
+  "Видалити всі записи історії Axeron Browser?": {
+    "en": "Clear all Axeron Browser history?",
+    "uk": "Видалити всі записи історії Axeron Browser?",
+    "ru": "Удалить всю историю Axeron Browser?",
+    "es": "¿Borrar todo el historial de Axeron Browser?",
+    "de": "Gesamten Verlauf von Axeron Browser löschen?"
   },
   "Шукати в": {
     "en": "Search with",
@@ -1063,12 +1064,12 @@
     "es": "Recarga las páginas para aplicar los cambios",
     "de": "Seiten neu laden, um Änderungen anzuwenden"
   },
-  "Помилка Browser X Shield": {
-    "en": "Browser X Shield error",
-    "uk": "Помилка Browser X Shield",
-    "ru": "Ошибка Browser X Shield",
-    "es": "Error de Browser X Shield",
-    "de": "Browser X Shield-Fehler"
+  "Помилка Axeron Shield": {
+    "en": "Axeron Shield error",
+    "uk": "Помилка Axeron Shield",
+    "ru": "Ошибка Axeron Shield",
+    "es": "Error de Axeron Shield",
+    "de": "Axeron Shield-Fehler"
   },
   "Профіль створено": {
     "en": "Profile created",
@@ -1189,12 +1190,12 @@
     "es": "Elige otro nombre de perfil",
     "de": "Anderen Profilnamen wählen"
   },
-  "Browser X • Сховище": {
-    "en": "Browser X • Vault",
-    "uk": "Browser X • Сховище",
-    "ru": "Browser X • Хранилище",
-    "es": "Browser X • Bóveda",
-    "de": "Browser X • Tresor"
+  "Axeron Browser • Сховище": {
+    "en": "Axeron Browser • Vault",
+    "uk": "Axeron Browser • Сховище",
+    "ru": "Axeron Browser • Хранилище",
+    "es": "Axeron Browser • Bóveda",
+    "de": "Axeron Browser • Tresor"
   },
   "Вкажіть назву і шаблон з одним %s": {
     "en": "Enter a name and a template with exactly one %s",

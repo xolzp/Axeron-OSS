@@ -1,5 +1,5 @@
-const api="https://api.github.com/repos/xolzp/BrowserX_OSS/releases/latest";
-export const releases="https://github.com/xolzp/BrowserX_OSS/releases/latest";
+const api="https://api.github.com/repositories/1503459358/releases/latest";
+export const releases="https://github.com/xolzp/Axeron-OSS/releases/latest";
 export type UpdateInfo={status:"idle"|"checking"|"current"|"available"|"error"|"downloading"|"ready"|"installing"|"failed",version?:string,percent?:number};
 
 function parse(tag:string){
@@ -9,7 +9,7 @@ function parse(tag:string){
 export async function latest(current:string,request:typeof fetch=fetch):Promise<UpdateInfo>{
   try{
     const response=await request(api,{
-      headers:{Accept:"application/vnd.github+json","User-Agent":"Browser-X-Update-Check"},
+      headers:{Accept:"application/vnd.github+json","User-Agent":"Axeron-Browser-Update-Check"},
       redirect:"error",credentials:"omit",signal:AbortSignal.timeout(12000)
     });
     if(!response.ok)throw Error("Release unavailable");

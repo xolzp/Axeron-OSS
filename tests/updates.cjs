@@ -16,7 +16,7 @@ function fixture(t){
 test("signed updates, edition selection, cache and integrity",async t=>{
   const dir=fixture(t);
   const {publicKey,privateKey}=generateKeyPairSync("ed25519");
-  const files={"Browser-X.exe":"portable","Browser-X-Setup.exe":"installer"};
+  const files={"Axeron-Browser.exe":"portable","Axeron-Browser-Setup.exe":"installer"};
   const body=Buffer.from(JSON.stringify({version:"2.0.0",files:Object.fromEntries(Object.entries(files)
     .map(([name,data])=>[name,{size:data.length,sha256:hash(data)}]))}));
   const assets={...files,"update.json":body,"update.sig":sign(null,body,privateKey).toString("base64")};
@@ -33,9 +33,9 @@ test("signed updates, edition selection, cache and integrity",async t=>{
     await run(target)
   }
   assert.equal(requests,2);
-  fs.writeFileSync(join(dir,"Browser-X.exe"),"tampered");
+  fs.writeFileSync(join(dir,"Axeron-Browser.exe"),"tampered");
   for(const bad of ["short","corrupt!","malformed"]){
-    assets["Browser-X.exe"]=bad;
+    assets["Axeron-Browser.exe"]=bad;
     await assert.rejects(run("portable.exe"));
     assert.ok(!fs.readdirSync(dir).some(x=>x.endsWith(".part")))
   }
@@ -65,6 +65,15 @@ test("Windows helper waits for exit, replaces portable file and starts silent se
   }
 });
 const mock=(tag_name,opts={})=>async()=>Response.json({tag_name,prerelease:false,draft:false,...opts});
+test("Axeron release discovery survives the Browser X repository rename",async()=>{
+  const result=await latest("1.3.1",async(url,options)=>{
+    assert.equal(url,"https://api.github.com/repositories/1503459358/releases/latest");
+    assert.equal(options.redirect,"error");
+    return mock("v1.4.0")();
+  });
+  assert.deepEqual(result,{status:"available",version:"1.4.0"});
+  assert.equal(require("../dist/updates.js").releases,"https://github.com/xolzp/Axeron-OSS/releases/latest");
+});
 test("stable semantic version ordering",async()=>{
   assert.deepEqual(await latest("1.9.0",mock("v1.10.0")),{status:"available",version:"1.10.0"});
   for(const v of ["1.1.0","v1.0.99","0.9.99"])assert.equal((await latest("1.1.0",mock(v))).status,"current");

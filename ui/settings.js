@@ -8,7 +8,7 @@ const categories=[
  ["profiles","Профілі","profiles"],
  ["extensions","Розширення","extensions"],
  ["support","Підтримати розробку","M12 21 3.6 12.6C-2 6.7 6 0 12 6c6-6 14 1 8.4 6.6Z"],
- ["about","Про Browser X","M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4"]
+ ["about","Про Axeron Browser","M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.4"]
 ];
 function vector(name){
   const path=sideItems.find(i=>i[0]===name)?.[2]||name;
@@ -172,7 +172,7 @@ function shieldUI(d){
   shieldButton.title=d.shield?tr(enabled?"Вимкнути захист":"Увімкнути захист")+" · "+host:tr("Захист вимкнено");
   shieldButton.onclick=()=>send("siteShield",host);
   const side=$("#side-shield");
-  side.title=shieldButton.hidden?tr(d.shield?"Вимкнути захист":"Увімкнути захист")+" · Browser X":shieldButton.title;
+  side.title=shieldButton.hidden?tr(d.shield?"Вимкнути захист":"Увімкнути захист")+" · Axeron Browser":shieldButton.title;
   side.classList.toggle("on",shieldButton.hidden?d.shield:enabled);
   const state=d.filterState;
   $("#updateRules").disabled=state.busy;

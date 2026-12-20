@@ -1,18 +1,21 @@
 {
-  "name": "browser-x",
-  "version": "1.3.1",
-  "description": "Browser X for Windows",
+  "name": "axeron-browser",
+  "version": "1.4.0",
+  "description": "Axeron Browser for Windows",
   "main": "dist/main.js",
   "scripts": {
-    "build": "node scripts/native.cjs && tsc && node compile-filters.cjs",
+    "build": "node scripts/native.cjs && tsc && node compile-filters.cjs && node scripts/notices.cjs",
     "runtime": "node node_modules/electron/install.js",
     "dev": "npm run runtime && npm run build && electron .",
     "test": "npm run runtime && npm run build && electron . --bx-test",
     "dist": "npm run runtime && npm run build && electron-builder --win nsis portable --x64 --publish never"
   },
   "keywords": [],
-  "author": "Browser X",
-  "license": "ISC",
+  "author": "Xolzp",
+  "homepage": "https://github.com/xolzp/Axeron-OSS",
+  "repository": "github:xolzp/Axeron-OSS",
+  "bugs": "https://github.com/xolzp/Axeron-OSS/issues",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
   "devDependencies": {
     "@types/node": "^24.19.5",
@@ -25,9 +28,14 @@
     "@ghostery/adblocker": "^2.20.3",
     "yauzl": "^3.4.0"
   },
-  "productName": "Browser X",
+  "productName": "Axeron Browser",
   "build": {
     "appId": "ua.browserx.desktop",
+    "copyright": "Copyright © 2026 Xolzp",
+    "extraResources": [
+      {"from": ".", "to": "legal", "filter": ["LICENSE","COPYRIGHT","NOTICE","PRIVACY.md","TRADEMARKS.md","SECURITY.md","CODE_SIGNING.md"]},
+      {"from": "dist/THIRD-PARTY.txt", "to": "legal/THIRD-PARTY.txt"}
+    ],
     "compression": "normal",
     "electronDist": "node_modules/electron/dist",
     "directories": {
@@ -35,6 +43,8 @@
     },
     "files": [
       "dist/**",
+      "!dist/BrowserX-Updater.exe",
+      "!dist/THIRD-PARTY.txt",
       "filters/**",
       "ui/**",
       "shield/manifest.json",
@@ -51,7 +61,7 @@
       "icon": "icon.ico"
     },
     "nsis": {
-      "artifactName": "Browser-X-Setup.exe",
+      "artifactName": "Axeron-Browser-Setup.exe",
       "oneClick": false,
       "perMachine": false,
       "allowElevation": false,
@@ -61,7 +71,7 @@
       "deleteAppDataOnUninstall": false
     },
     "portable": {
-      "artifactName": "Browser-X.exe"
+      "artifactName": "Axeron-Browser.exe"
     }
   }
 }

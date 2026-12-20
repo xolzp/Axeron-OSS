@@ -1,7 +1,7 @@
 const fs=require("node:fs");
 if(process.platform==="win32"){
   const compiler=require("node:path").join(process.env.SystemRoot,"Microsoft.NET/Framework64/v4.0.30319/csc.exe");
-  require("node:child_process").execFileSync(compiler,["/nologo","/target:winexe","/out:dist\\BrowserX-Updater.exe","scripts\\Updater.cs"],{windowsHide:true,stdio:"inherit"});
+  require("node:child_process").execFileSync(compiler,["/nologo","/target:winexe","/out:dist\\Axeron-Updater.exe","scripts\\Updater.cs"],{windowsHide:true,stdio:"inherit"});
 }
 const {compileRules}=require("./dist/rules.js");
 const rules=["easylist","easyprivacy"].map(name=>{

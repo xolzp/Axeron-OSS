@@ -1,0 +1,31 @@
+Axeron Browser 1.4.0, formerly Browser X
+Copyright © 2026 Xolzp
+Source and build instructions https://github.com/xolzp/Axeron-OSS/tree/v1.4.0
+Project license GPL-3.0-only. See LICENSE and COPYRIGHT.
+
+The Windows release includes independent third-party components. Their
+licenses and attribution remain applicable. See legal/THIRD-PARTY.txt
+in the resources directory, LICENSE.electron.txt and LICENSES.chromium.html
+in the unpacked application. Dependency versions are pinned in
+package-lock.json and native/Cargo.lock.
+
+Electron and Chromium provide the application runtime. Electron is MIT
+licensed. Chromium includes components under multiple licenses.
+
+Brave adblock-rust and Ghostery packages are used under MPL-2.0.
+Original unmodified source archives are identified in THIRD-PARTY.txt.
+https://github.com/brave/adblock-rust
+https://github.com/ghostery/adblocker
+https://www.mozilla.org/MPL/2.0/
+
+EasyList and EasyPrivacy are provided by their respective contributors.
+The included snapshots retain their upstream headers, versions and source
+commit IDs. This distribution uses the GPLv3 option where offered.
+https://easylist.to/pages/licence.html
+https://github.com/easylist/easylist
+
+SQLite is bundled through rusqlite and libsqlite3-sys.
+https://sqlite.org/copyright.html
+
+External extensions, websites, payment providers and their logos belong
+to their respective owners. No endorsement is implied.

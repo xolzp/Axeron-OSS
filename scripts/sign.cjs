@@ -16,7 +16,7 @@ if(output==='init'){
   writeFileSync('src/update-key.ts','export const publicKey='+JSON.stringify(publicKey.export({type:'spki',format:'pem'}))+';\n',{flag:'wx'});
 }else{
   const files={};
-  for(const name of ['Browser-X-Setup.exe','Browser-X.exe']){
+  for(const name of ['Axeron-Browser-Setup.exe','Axeron-Browser.exe']){
     const data=readFileSync(join(output,name));
     files[name]={size:data.length,sha256:createHash('sha256').update(data).digest('hex')};
   }

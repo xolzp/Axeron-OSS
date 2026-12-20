@@ -24,7 +24,7 @@ export async function stage(version:string,dir:string,portable:string|undefined,
   progress:(percent:number)=>void,request:typeof fetch=fetch,key=publicKey):Promise<Package>{
   if(!/^\d{1,8}\.\d{1,8}\.\d{1,8}$/.test(version))throw Error("Invalid version");
   const base=releases.replace(/latest$/,"download/v"+version+"/");
-  const name=portable?"Browser-X.exe":"Browser-X-Setup.exe";
+  const name=portable?"Axeron-Browser.exe":"Axeron-Browser-Setup.exe";
   async function get(file:string,timeout=30000){
     const response=await request(base+file,{credentials:"omit",signal:AbortSignal.timeout(timeout)});
     if(!response.ok||!response.body)throw Error("Download failed");
@@ -74,7 +74,7 @@ export async function stage(version:string,dir:string,portable:string|undefined,
 export async function install(pkg:Package){
   if(!await valid(pkg.path,pkg))throw Error("Package changed");
   const exe=pkg.path+".updater.exe";
-  await writeFile(exe,await readFile(join(__dirname,"BrowserX-Updater.exe")));
+  await writeFile(exe,await readFile(join(__dirname,"Axeron-Updater.exe")));
   const child=spawn(exe,[],{
     detached:true,
     windowsHide:true,stdio:["ignore","pipe","ignore"],cwd:join(pkg.path,".."),

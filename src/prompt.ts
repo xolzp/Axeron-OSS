@@ -9,7 +9,7 @@ export function ask(parent:BrowserWindow,request:Request,hidden=false):Promise<s
   showing=true;
   const login=!parent.isVisible();
   const visible=!hidden&&!process.argv.includes("--bx-test");
-  const w=new BrowserWindow({...(login?{}:{parent,modal:true}),title:"Browser X",center:true,frame:false,show:visible&&login,width:468,height:440,resizable:false,
+  const w=new BrowserWindow({...(login?{}:{parent,modal:true}),title:"Axeron Browser",center:true,frame:false,show:visible&&login,width:468,height:440,resizable:false,
     webPreferences:{session:session.fromPartition("bx-dialog",{cache:false}),preload:join(__dirname,"prompt-preload.js"),sandbox:true,contextIsolation:true,nodeIntegration:false,devTools:false,spellcheck:false}});
   w.webContents.setWindowOpenHandler(()=>({action:"deny"}));
   w.webContents.on("will-navigate",e=>e.preventDefault());

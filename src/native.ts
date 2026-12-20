@@ -24,4 +24,4 @@ interface Core{
 }
 // Loaded exclusively by Electron's main process.
 export const core:Core=require(join(__dirname,"browser_x.node"));
-if(core.apiVersion()!==1)throw Error("Browser X native module version mismatch");
+if(core.apiVersion()!==1)throw Error("Axeron Browser native module version mismatch");
