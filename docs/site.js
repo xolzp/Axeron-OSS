@@ -12,18 +12,28 @@ const get=async url=>{
   if(!r.ok)throw Error();
   return r.json();
 };
+let loading=false,lastCount,received=0,retry;
 async function count(){
+  if(loading||document.hidden)return;
+  loading=true;
+  clearTimeout(retry);
   try{
-    const {online}=await get("https://axeron-analytics.axeron-xolzp.workers.dev/online");
+    const {online}=await get("https://axeron-community.axeron-xolzp.workers.dev/online");
     if(!Number.isSafeInteger(online)||online<0)throw Error();
     const n=online.toLocaleString("en-US");
+    lastCount=n;
+    received=Date.now();
     $("#live").textContent=n+" online now";
     $("#online").textContent=n;
     $(".live").classList.add("ok");
   }catch{
-    $("#live").textContent="Live count unavailable";
-    $("#online").textContent="—";
+    const recent=lastCount!==undefined&&Date.now()-received<300000;
+    $("#live").textContent=recent?lastCount+" online at last check":"Community stats";
+    $("#online").textContent=recent?lastCount+" (last check)":"Unavailable";
     $(".live").classList.remove("ok");
+    retry=setTimeout(count,15000);
+  }finally{
+    loading=false;
   }
 }
 async function releases(){
@@ -43,4 +53,5 @@ async function releases(){
 }
 count();releases();
 setInterval(()=>{if(!document.hidden)count()},60000);
+window.addEventListener("online",count);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)count()});

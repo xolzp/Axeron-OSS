@@ -4,6 +4,27 @@ const {Analytics,heartbeat}=require('../dist/analytics');
 const fs=require('node:fs'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
 
+test('the public counter is accessible at every shield level and only exposes totals',async t=>{
+  const {filter}=require('../dist/shield');
+  const js=fs.readFileSync(path.join(__dirname,'../docs/site.js'),'utf8');
+  const url=js.match(/get\("(https:\/\/[^"]+\/online)"\)/)[1];
+  for(const level of [1,2,3,4]){
+    assert.equal(filter(url,'xhr','https://xolzp.github.io/Axeron-OSS/',level),false);
+  }
+  const {default:worker}=await import('../analytics/community.mjs');
+  const original=globalThis.caches;
+  t.after(()=>{if(original)globalThis.caches=original;else delete globalThis.caches});
+  globalThis.caches={default:{match:async()=>null,put:async()=>{}}};
+  const env={LIMITER:{limit:async()=>({success:true})},COUNTER:{fetch:async(...args)=>{
+    assert.deepEqual(args,['https://axeron-analytics.axeron-xolzp.workers.dev/online']);
+    return Response.json({online:0,asOf:123,extra:'private'});
+  }}};
+  const response=await worker.fetch(new Request(url+'?test=1',{headers:{Authorization:'Bearer fake'}}),env,{waitUntil(){}});
+  assert.deepEqual(await response.json(),{online:0,asOf:123});
+  for(const path of ['/stats','/beat'])assert.equal((await worker.fetch(new Request(new URL(path,url)),env)).status,404);
+  assert.equal((await worker.fetch(new Request(url,{method:'POST'}),env)).status,405);
+});
+
 test('usage is opt-in, per profile, cancellable, private and throttled',async t=>{
   const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'ax-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

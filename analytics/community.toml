@@ -1,0 +1,17 @@
+name = "axeron-community"
+main = "community.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[services]]
+binding = "COUNTER"
+service = "axeron-analytics"
+
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "15002"
+simple = { limit = 120, period = 60 }

@@ -15,7 +15,9 @@ npx wrangler@4 login
 npx wrangler@4 d1 create my-browser-analytics
 ```
 
-Change the worker name, D1 database name and database ID in wrangler.toml. Keep the binding DB. Change the allowed origin in worker.mjs and the repository ID in public/dashboard.js and docs/site.js. Replace the API host in src/analytics.ts, docs/site.js and the README badge before building a fork. The Cloudflare account must have a workers.dev subdomain.
+Change the worker name, D1 database name and database ID in wrangler.toml. Keep the binding DB. Change the allowed origin in worker.mjs and community.mjs and the repository ID in public/dashboard.js and docs/site.js. Replace the API host in src/analytics.ts, community.mjs and the README badge before building a fork. The Cloudflare account must have a workers.dev subdomain.
+
+The website uses a separate read-only Worker. Set the service name in community.toml to match the main Worker. After deploying the main Worker, run `npx wrangler@4 deploy --config community.toml` and set the resulting public URL in docs/site.js. Only GET /online is available there. The Worker sends a fixed request to the counter service without copying visitor headers or query parameters.
 
 ```powershell
 npx wrangler@4 d1 execute my-browser-analytics --remote --file=schema.sql --yes
