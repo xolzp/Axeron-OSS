@@ -1369,7 +1369,14 @@ app.whenReady().then(async () => {
       if (!applyLimit) throw Error(status);
       release={status:"ready",version:"99.0.0"};update();
       await new Promise(r=>setTimeout(r,250));
-      if(!await win.webContents.executeJavaScript(`document.querySelector("#restartUpdate").getBoundingClientRect().width>0&&document.querySelector("#checkRelease").textContent===document.querySelector("#restartUpdate").textContent`))throw Error("Restart button");
+      if(!await win.webContents.executeJavaScript(`(()=>{
+        const button=document.querySelector("#restartUpdate");
+        const label=document.querySelector("#checkRelease").textContent;
+        const box=button.getBoundingClientRect(), icon=button.querySelector("svg").getBoundingClientRect();
+        return label && button.title===label && button.getAttribute("aria-label")===label &&
+          !button.textContent.trim() && icon.width>0 && icon.left>=box.left && icon.right<=box.right &&
+          icon.top>=box.top && icon.bottom<=box.bottom && button.scrollWidth<=button.clientWidth;
+      })()`))throw Error("Restart button");
       release={status:"idle"};update();
       const appearance=await win.webContents.executeJavaScript(`(async()=>{
         const get=id=>document.getElementById(id);

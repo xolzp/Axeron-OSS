@@ -32,6 +32,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.3.1 · Compact update button
+
+When an update is ready, a turquoise double-arrow icon appears beside the address bar. Hover over it to see **Restart and update**. The full button label remains in **Settings → About Browser X**.
+
 ### 1.3.0 · Rust Hybrid Update
 
 Browser X keeps the Electron interface, web views, profile controls, extensions and updater. A native Rust module connects to the main process through Node-API. Windows memory accounting, background tab decisions, power policy, network filtering and local library storage now use Rust. End users do not need a Rust installation.

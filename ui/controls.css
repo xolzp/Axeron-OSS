@@ -1,8 +1,6 @@
-#restartUpdate[hidden]{display:none!important}
-header #restartUpdate:not([hidden]){width:auto;flex:none;white-space:nowrap;font-size:12px;font-weight:600;padding:0 13px;background:#65e6ce;color:#092a26;border-radius:18px;animation:badgeIn .24s ease-out}
+header #restartUpdate:not([hidden]){background:#65e6ce;color:#092a26;animation:badgeIn .24s ease-out}
 header #restartUpdate:hover{filter:brightness(1.09)}
 header #restartUpdate:not([hidden]) ~ #ram{display:none}
-@media(max-width:950px){header #restartUpdate:not([hidden]){max-width:118px;white-space:normal;line-height:1.1;padding:2px 7px}}
 select,select::picker(select){appearance:base-select}
 select:not([hidden]){
   display:flex;align-items:center;justify-content:space-between;gap:12px;
