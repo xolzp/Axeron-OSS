@@ -4,6 +4,25 @@ const fs=require("node:fs");
 const {join}=require("node:path");
 const core=require("../dist/browser_x.node");
 
+test("Rust process accounting aggregates duplicate PIDs and expires stale samples",()=>{
+  const b=new core.TabBudget();
+  assert.equal(b.measure([1,512,2,1024,1,768]),2);
+  assert.equal(b.processMb(1),1.25);
+  assert.equal(b.heaviest([2,1],[0,10]),1);
+  assert.equal(b.measure([2,2048]),2);
+  assert.equal(b.processMb(1),null);
+  assert.equal(b.heaviest([],[]),-1);
+});
+
+test("Rust hides static ad selectors, honors exclusions and rejects incomplete lists",()=>{
+  const list="sample.org##.ad-banner\nsub.sample.org#@#.ad-banner\nsample.org##+js(test)\n";
+  assert.equal(core.completeLists(list),false);
+  const network=new core.Network(core.compileNetwork(list));
+  assert.match(network.cosmetics("https://sample.org/"),/\.ad-banner\{display:none!important\}/);
+  assert.doesNotMatch(network.cosmetics("https://sub.sample.org/"),/ad-banner/);
+  assert.doesNotMatch(network.cosmetics("https://sample.org/"),/\+js/);
+});
+
 test("tab budget needs five continuous seconds and excludes shared, protected and dock renderers",()=>{
   const budget=new core.TabBudget();
   const a=[1,10,700,1],b=[2,20,600,1];
@@ -91,7 +110,7 @@ test("filter snapshot is lazy, reloads after idle and falls back on corruption",
   const root=fs.mkdtempSync(join(require("node:os").tmpdir(),"axeron-filter-"));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const shield=require("../dist/shield");
-  const file=join(root,"easy-v2.bin");
+  const file=join(root,"easy-v3.bin");
   const stamp=Date.now(),header=Buffer.alloc(24);
   [stamp,...require("../dist/versions.json")].forEach((n,i)=>header.writeDoubleLE(n,i*8));
   fs.writeFileSync(file,Buffer.concat([header,fs.readFileSync(join(__dirname,"../dist/shield.bin"))]));

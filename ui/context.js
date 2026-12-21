@@ -1,5 +1,15 @@
 const menu=document.getElementById("menu");
 const paths={
+  fullscreen:"M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+  newTab:"M12 4v16M4 12h16",
+  privateTab:"M2 12h20M6 12l2-8 4 1 4-1 2 8M10 17h4M10 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  tor:"M12 2a10 10 0 1 0 0 20V2zm0 4a6 6 0 0 0 0 12m0-8a2 2 0 0 0 0 4M15 2.5a10 10 0 0 1 0 19",
+  history:"M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l3 2",
+  extensions:"M4 4h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v5h-5a3 3 0 1 0-6 0H4z",
+  preferences:"M4 7h5m4 0h7M4 17h9m4 0h3M9 5h4v4H9zM13 15h4v4h-4z",
+  profile:"M20 21v-2a8 6 0 0 0-16 0v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  about:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.4",
+  exit:"M12 3v9M6 5a9 9 0 1 0 12 0",
   duplicate:"M8 8h13v13H8zM5 16H3V3h13v2M11 14.5h7M14.5 11v7",
   pinTab:"m15 3 6 6-3 1-5 5v4l-8-8h4l5-5zM9 15l-6 6",
   mute:"M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5-5 5",

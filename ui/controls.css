@@ -56,8 +56,8 @@ select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--teal,
 .fund a:hover,.wallets button:hover,#checkRelease:hover{opacity:.83;transform:translateY(-1px)}
 .releaseRow span{flex:1 1 100%;color:var(--muted)}
 .hasRelease #releaseStatus,.hasRelease [data-contact=releases]{color:var(--teal);font-weight:600}
-.hasRelease header [data-a=settings],.hasRelease [data-key=about]{position:relative}
-.hasRelease header [data-a=settings]::after,.hasRelease [data-key=about]::after{content:"";position:absolute;right:3px;top:4px;width:8px;height:8px;background:var(--teal);border-radius:50%}
+.hasRelease header [data-a=appMenu],.hasRelease [data-key=about]{position:relative}
+.hasRelease header [data-a=appMenu]::after,.hasRelease [data-key=about]::after{content:"";position:absolute;right:3px;top:4px;width:8px;height:8px;background:var(--teal);border-radius:50%}
 #users .entry{flex-wrap:wrap}
 #settings .identity h2{font-size:23px;margin:0 0 4px;letter-spacing:-.6px}
 .aboutCard p,#sleepControls p{line-height:1.65;color:var(--muted)}

@@ -1,4 +1,3 @@
-import type {Request} from "@ghostery/adblocker";
 import {readFileSync,openSync,readSync,closeSync} from "node:fs";
 import {join} from "node:path";
 import {blockedBy} from "./features";
@@ -12,7 +11,7 @@ export const filterState={busy:false,checked:0,failed:false};
 let cache="";
 let cached=false;
 export function loadFilters(root:string){
-  cache=join(root,"easy-v2.bin");
+  cache=join(root,"easy-v3.bin");
   try{
     const raw=Buffer.alloc(24),fd=openSync(cache,"r");
     try{if(readSync(fd,raw)!==raw.length)return}finally{closeSync(fd)}
@@ -64,7 +63,7 @@ function rules(){
 export function sessionFilter(){
   const decisions=new Map<string,boolean>();
   let previous=filterState.checked;
-  return (url:string,type:Request["type"],source:string,level:number,method="GET")=>{
+  return (url:string,type:string,source:string,level:number,method="GET")=>{
     if(previous!==filterState.checked){previous=filterState.checked;decisions.clear()}
     if(url.length+source.length>1536||url.includes("?")||source.includes("?"))
       return filter(url,type,source,level,method);
@@ -77,7 +76,7 @@ export function sessionFilter(){
     return result;
   };
 }
-export function filter(url:string,type:Request["type"],sourceUrl:string,level:number,method="GET"){
+export function filter(url:string,type:string,sourceUrl:string,level:number,method="GET"){
   if(type==="mainFrame")return false;
   if(level>=2){
     if(level===2&&URL.canParse(sourceUrl)&&url.startsWith(new URL(sourceUrl).origin+"/"))
@@ -88,7 +87,5 @@ export function filter(url:string,type:Request["type"],sourceUrl:string,level:nu
   return blockedBy(url,type,sourceUrl,level);
 }
 export function cosmetics(url:string){
-  const {Request}=require("@ghostery/adblocker") as typeof import("@ghostery/adblocker");
-  const {hostname,domain}=Request.fromRawDetails({url,type:"main_frame"});
-  return rules().css.getCosmeticsFilters({url,hostname,domain,getInjectionRules:false,getExtendedRules:false}).styles;
+  return rules().network.cosmetics(url);
 }

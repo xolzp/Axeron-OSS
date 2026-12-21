@@ -7,10 +7,17 @@ export interface Database{
   appendVisits(json:string):void;
 }
 interface Core{
-  TabBudget:new()=>{mb(id:number):number|null;sample(rows:number[],dock:number,limit:number,now:number):number};
+  TabBudget:new()=>{
+    measure(pairs:number[]):number;
+    processMb(pid:number):number|null;
+    heaviest(pids:number[],last:number[]):number;
+    mb(id:number):number|null;
+    sample(rows:number[],dock:number,limit:number,now:number):number;
+  };
   apiVersion():number;
   compileNetwork(text:string):Buffer;
-  Network:new(data:Buffer)=>{check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
+  completeLists(text:string):boolean;
+  Network:new(data:Buffer)=>{cosmetics(url:string):string;check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
   MemoryJob:new()=>{set(mb:number):void;inspect():Snapshot;commit():number|null};
   Probe:new(mb:number)=>{error:number;release():void};
   LibraryDb:new(path:string)=>Database;

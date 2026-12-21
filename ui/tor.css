@@ -1,0 +1,10 @@
+*{box-sizing:border-box}body{margin:0;background:#101015;color:#f4f4fa;font:15px "Segoe UI",sans-serif}
+form{height:62px;display:flex;align-items:center;gap:6px;background:#1c1b24;padding:10px}
+button,input{font:inherit;background:#292832;border:0;color:inherit;border-radius:12px;height:40px;padding:0 16px}
+button{cursor:pointer;transition:background .16s}form button{font-size:21px;width:40px;padding:0;background:transparent}
+button:hover{background:#464451}button:disabled,input:disabled{opacity:.45;cursor:default}
+strong{color:#c6afff;padding:0 10px}input{flex:1;min-width:0;outline-color:#ab8fff}
+main{margin:14vh auto 0;text-align:center;max-width:490px;padding:18px}
+b{font-size:54px;color:#bc9eff}h1{font-size:32px;letter-spacing:-1px;margin:8px auto 20px}
+p{line-height:1.6;color:#bcb9c9;margin:24px 0}output{color:#d4c4ff}
+body.ready main{display:none}body.ready strong{color:#79e0c8}

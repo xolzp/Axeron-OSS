@@ -19,6 +19,9 @@ svg{color:var(--dim);flex:none}
 button:enabled:hover svg,button:focus-visible svg,[aria-checked=true] kbd{color:var(--accent)}
 span,small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 span{flex-shrink:0;max-width:calc(100% - 50px)}
+button:has(kbd) span{flex-shrink:1}
+button[data-action=tor] svg{color:var(--accent)}
+button[data-action=exit]:hover{background:#eb505014;color:#ef6069}
 small{font-size:12px;color:var(--dim);max-width:135px}
 kbd{font:12px "Segoe UI",sans-serif;margin-left:auto;color:var(--dim);padding-left:16px;white-space:nowrap}
 hr{margin:5px 7px;border:0;border-top:1px solid var(--rule)}

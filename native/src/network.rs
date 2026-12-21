@@ -1,22 +1,30 @@
-use adblock::{
-    lists::{ParseOptions, RuleTypes},
-    request::Request,
-    Engine, FilterSet,
-};
+use adblock::{lists::ParseOptions, request::Request, Engine, FilterSet};
 use napi::{bindgen_prelude::Buffer, Error, Result};
 use napi_derive::napi;
 
-// Compile only network rules. Cosmetic rules remain in the renderer-compatible CSS engine.
+#[napi]
+pub fn complete_lists(text: String) -> bool {
+    use adblock::lists::{parse_filter, ParsedLine};
+    let mut network = 0;
+    let mut cosmetic = 0;
+    for line in text.lines() {
+        match parse_filter(line, false, ParseOptions::default()) {
+            Ok(ParsedLine::Network(_)) => network += 1,
+            Ok(ParsedLine::Cosmetic(_)) => cosmetic += 1,
+            _ => continue,
+        }
+        if network >= 30000 && cosmetic >= 5000 {
+            return true;
+        }
+    }
+    false
+}
+
+// One snapshot for both network and cosmetic lookups.
 #[napi]
 pub fn compile_network(text: String) -> Buffer {
     let mut filters = FilterSet::new(false);
-    filters.add_filter_list(
-        text,
-        ParseOptions {
-            rule_types: RuleTypes::NetworkOnly,
-            ..Default::default()
-        },
-    );
+    filters.add_filter_list(text, ParseOptions::default());
     Engine::new_with_filter_set(filters).serialize().into()
 }
 
@@ -34,6 +42,21 @@ impl Network {
             .map_err(|_| Error::from_reason("Invalid network rules"))?;
         Ok(Self { engine })
     }
+    // Only inject static selectors with a fixed declaration. Never run list scriptlets.
+    #[napi]
+    pub fn cosmetics(&self, url: String) -> String {
+        let resources = self.engine.url_cosmetic_resources(&url);
+        let mut css = String::new();
+        for selector in resources.hide_selectors {
+            if selector.contains(['{', '}', '@', '\\']) || selector.contains("/*") {
+                continue;
+            }
+            css.push_str(&selector);
+            css.push_str("{display:none!important}\n");
+        }
+        css
+    }
+
     // -1 = explicit exception, 0 = fall through to level rules, 1 = block
     #[napi]
     pub fn check(

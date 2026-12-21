@@ -280,6 +280,16 @@ let fullAddress=true,editingAddress=false;
 function displayedAddress(){
   return fullAddress?url:url.replace(/^https:\/\//i,"");
 }
+// Only signal intent. No typed text or destination leaves the input.
+for(const field of [$("#url"),$("#home input")]){
+  let preparing=false;
+  field.addEventListener("input",()=>{
+    if(preparing||!field.value)return;
+    preparing=true;
+    send("navigationIntent");
+    setTimeout(()=>{preparing=false},12000);
+  });
+}
 $("#url").onfocus = e=>{
   if(editingAddress)return;
   editingAddress=true;e.target.value=url;e.target.select();

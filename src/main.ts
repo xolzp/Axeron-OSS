@@ -2,6 +2,7 @@ import {core} from "./native";
 import {collection,saveCollection} from "./storage";
 import {ask} from "./prompt";
 import {SiteWindows} from "./popups";
+import {openTor} from "./tor";
 import {latest,releases,UpdateInfo} from "./updates";
 import {UpdatePolicy} from "./update-policy";
 import {Analytics} from "./analytics";
@@ -77,6 +78,33 @@ async function openAction(id:string,right:number){
 function pinAction(id:string){
   try{library.pin(id);update()}catch{update(tr("Не вдалося зберегти закріплення"))}
 }
+function appMenu(){
+  const page=(key:string)=>{
+    settings=true;layout();update();win.webContents.send("category",key);
+  };
+  const w=active.view?.webContents;
+  tabMenu(win,win.getContentSize()[0]/win.webContents.getZoomFactor(),prefs,[
+    {key:"newTab",text:"Нова вкладка",hot:"Ctrl+T",run:()=>add()},
+    {key:"privateTab",text:"Інкогніто",hot:"Ctrl+Shift+N",run:()=>add("",false,true)},
+    {key:"tor",text:"Інкогніто з Tor",run:()=>void openTor(win)},
+    {key:"restoreTab",text:"Відновити закриту вкладку",hot:"Ctrl+Shift+T",enabled:!!recent.length,run:reopenTab},
+    null,
+    {key:"history",text:"Історія",hot:"Ctrl+H",run:openHistory},
+    {key:"download",text:"Завантаження",hot:"Ctrl+J",run:()=>internal("downloads")},
+    {key:"star",text:bookmarks.includes(active.url)?"Видалити закладку":"Додати закладку",hot:"Ctrl+D",enabled:!!active.url,run:()=>{toggleBookmark();update()}},
+    {key:"extensions",text:"Розширення",run:()=>page("extensions")},
+    {key:"fullscreen",text:win.isFullScreen()?"Вийти з повноекранного режиму":"На весь екран",hot:"F11",run:toggleFullscreen},
+    {key:"print",text:"Друк",enabled:!!w&&!settings,run:()=>{if(w&&!w.isDestroyed())w.print()}},
+    {key:"tools",text:"DevTools",hot:"F12",enabled:!!w,run:devTools},
+    null,
+    {key:"profile",text:"Профілі",run:()=>page("profiles")},
+    {key:"preferences",text:"Налаштування",run:()=>page("general")},
+    {key:"reload",text:"Оновлення",run:()=>page("updates")},
+    {key:"about",text:"Про Axeron Browser",run:()=>page("about")},
+    null,
+    {key:"exit",text:"Вийти",hot:"Alt+F4",run:()=>win.close()}
+  ],85);
+}
 function extensionMenu(anchor?:{x:number,y:number}){
   const right=win.getContentSize()[0]*100/config.scale;
   const items:Parameters<typeof tabMenu>[3]=[
@@ -93,6 +121,9 @@ let library:Library;
 let historySent=-1;
 
 app.setName("Axeron Browser");
+// Reduce Chromium's resource cache budgets while retaining GPU acceleration.
+app.commandLine.appendSwitch("enable-low-end-device-mode");
+app.commandLine.appendSwitch("js-flags","--optimize-for-size");
 // Keep the old Windows profile root and single-instance lock for existing installations.
 const legacyRoot=join(app.getPath("appData"),"Browser X");
 if(existsSync(legacyRoot))app.setPath("userData",legacyRoot);
@@ -475,6 +506,7 @@ function openDock(site:string){
         void w.insertCSS(baseCSS+(config.level>=2?cosmetics(url):""),{cssOrigin:"user"}).catch(()=>{});
     });
     w.on("before-input-event",(e,k)=>{
+      if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
       if(k.type!=="keyDown"||!k.control||dock?.view!==view)return;
       if(k.key.toLowerCase()==="w"){e.preventDefault();closeDock();layout();update()}
       if(k.key.toLowerCase()==="r"){e.preventDefault();w.reload()}
@@ -521,6 +553,10 @@ function askMedia(w:WebContents,details:Electron.MediaAccessPermissionRequest,ca
 function layout(preview?:number) {
   if(pendingMedia&&!eligible(pendingMedia.owner)){pendingMedia.done(false);return}
   const v = active?.view;
+  if(win.isFullScreen()&&v&&!settings&&!pendingMedia){
+    dock?.view.setVisible(false);
+    const [width,height]=win.getContentSize();v.setBounds({x:0,y:0,width,height});v.setVisible(true);return 0;
+  }
   const inset=88+(pendingMedia?124:0),top=dip(inset);
   const [width, y] = win.getContentSize();
   const rail=config.rail==="off"?0:config.rail==="auto"?(hovering?204:6):expanded?204:54;
@@ -551,11 +587,14 @@ function discard(t: Tab) {
   win.contentView.removeChildView(v);
   v.webContents.close({ waitForBeforeUnload: false });
 }
+function toggleFullscreen(){hideMenu(win);win.setFullScreen(!win.isFullScreen())}
 function keys(w: WebContents) {
   w.on("before-input-event", (e, k) => {
+    if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
     if(k.type==="keyDown"&&(k.key==="F12"||(k.control&&k.shift&&k.key.toLowerCase()==="i"))){
       e.preventDefault();if(!k.isAutoRepeat)devTools();return;
     }
+    if(k.type==="keyDown"&&win.isFullScreen()&&(k.key==="Escape"||k.control&&k.key.toLowerCase()==="l"))win.setFullScreen(false);
     if (k.type !== "keyDown" || !k.control) return;
     const key = k.key.toLowerCase();
     if(k.shift&&key==="t"){e.preventDefault();if(!k.isAutoRepeat)reopenTab();return}
@@ -834,13 +873,13 @@ async function lifecycle(t:Tab,freeze:boolean){
   }
 }
 const tabBudget=new core.TabBudget();
-function enforceTabLimit(memory:Map<number,number>,now:number){
+function enforceTabLimit(memory:Pick<typeof tabBudget,"processMb">,now:number){
   const rows:number[]=[];
   for(const t of tabs){
     const w=t.view?.webContents;
     if(!w||w.isDestroyed())continue;
-    const pid=w.getOSProcessId(),size=memory.get(pid);
-    if(pid<=0||size===undefined)continue;
+    const pid=w.getOSProcessId(),size=memory.processMb(pid);
+    if(pid<=0||size==null)continue;
     const mb=Math.round(size);
     const eligible=config.tabLimitOn&&mb>config.tabLimit&&!t.changing&&idle(t);
     rows.push(w.id,pid,mb,Number(eligible));
@@ -867,10 +906,9 @@ function maintainFilters(now:number){
   }
 }
 function tick() {
-  const metrics = app.getAppMetrics();
-  const size = (m: (typeof metrics)[number]) =>
-    (m.memory.privateBytes ?? m.memory.workingSetSize) / 1024;
-  electronMB = Math.round(metrics.reduce((n, m) => n + size(m), 0));
+  const pairs:number[]=[];
+  for(const {pid,memory} of app.getAppMetrics())pairs.push(pid,memory.privateBytes??memory.workingSetSize);
+  electronMB=tabBudget.measure(pairs);
   used = electronMB;
   try { used = applyLimit?.commit() ?? electronMB } catch {}
   const now = Date.now();
@@ -882,9 +920,7 @@ function tick() {
     if(action===2){if(idle(t))discard(t)}
     else if(action===1&&!t.frozen&&idle(t))void lifecycle(t,true);
   }
-  const memory=new Map<number,number>();
-  for(const m of metrics)memory.set(m.pid,(memory.get(m.pid)||0)+size(m));
-  let notice=enforceTabLimit(memory,now)?tr("Фонову вкладку вивантажено через ліміт ОЗП"):"";
+  let notice=enforceTabLimit(tabBudget,now)?tr("Фонову вкладку вивантажено через ліміт ОЗП"):"";
   const pressure=core.pressure(used,prefs.enabled,prefs.limit,config.game,phase===1,now>=next);
   if(pressure===-1){phase=next=0}
   else if(pressure>0){
@@ -913,7 +949,7 @@ function tick() {
         : tr("Наближення до ліміту ОЗП");
     } else {
       const candidates=tabs.filter(t=>!t.changing&&!!t.view&&idle(t));
-      const index=core.victim(candidates.map(t=>memory.get(t.view!.webContents.getOSProcessId())||0),candidates.map(t=>t.last));
+      const index=tabBudget.heaviest(candidates.map(t=>t.view!.webContents.getOSProcessId()),candidates.map(t=>t.last));
       const victim=candidates[index];
       if (victim) {
         discard(victim);
@@ -1002,6 +1038,8 @@ app.whenReady().then(async () => {
   initMenu(win);
   contextFor(win.webContents);
   win.on("resize",()=>layout());
+  win.on("enter-full-screen",()=>layout());
+  win.on("leave-full-screen",()=>layout());
   win.once("close", () => {
     closing=true; analytics.stop(); if(active)flush();
     pendingMedia?.done(false);
@@ -1026,6 +1064,12 @@ app.whenReady().then(async () => {
     const t = tabs.find((t) => t.id === x);
     const w = active.view?.webContents;
     switch (a) {
+      case "navigationIntent":
+        if(shield&&config.level>=2&&!active.view){
+          noSitesSince=Date.now();
+          prepareRules();
+        }
+        return;
       case "resizeDock":{
         if(!dock||settings||!Number.isFinite(x?.width))return;
         const size=layout(x.width);
@@ -1060,6 +1104,8 @@ app.whenReady().then(async () => {
         if(pendingMedia&&x?.id===pendingMedia.info.id)pendingMedia.done(x.allow===true);
         return;
       case "incognito":add("",false,true);return;
+      case "appMenu":appMenu();return;
+      case "tor":void openTor(win);return;
       case "game":
         config.game=!config.game;phase=next=0;
         reconcileFreeze();
@@ -1804,6 +1850,28 @@ app.whenReady().then(async () => {
         throw Error("Missing context action "+action+" "+detail+" "+await menu?.webContents.executeJavaScript("Array.from(document.querySelectorAll('button')).map(b=>b.dataset.action)"));
       };
       await new Promise(r=>setTimeout(r,300));
+      await win.webContents.executeJavaScript("document.querySelector('#appMenu').click()");
+      let testedMenu=false;
+      for(let i=0;i<50&&!testedMenu;i++){
+        await new Promise(r=>setTimeout(r,70));
+        const layer=win.contentView.children.at(-1);
+        if(!(layer instanceof WebContentsView)||!layer.webContents.getURL().endsWith("/context.html"))continue;
+        testedMenu=await layer.webContents.executeJavaScript(`(()=>{
+          const button=key=>document.querySelector('[data-action="'+key+'"]:enabled');
+          if(!['preferences','history','download','fullscreen','tor','privateTab','extensions'].every(button))return false;
+          button('preferences').click();return true;
+        })()`);
+      }
+      await new Promise(r=>setTimeout(r,150));
+      if(!testedMenu||!settings)throw Error("Main menu settings");
+      settings=false;layout();update();
+      const pressF11=()=>active.view!.webContents.emit("before-input-event",{preventDefault(){}} as Electron.Event,{type:"keyDown",key:"F11"} as Electron.Input);
+      pressF11();
+      await new Promise(r=>setTimeout(r,450));
+      if(!win.isFullScreen()||active.view!.getBounds().y!==0)throw Error("F11 entry");
+      pressF11();
+      await new Promise(r=>setTimeout(r,450));
+      if(win.isFullScreen()||active.view!.getBounds().y===0)throw Error("F11 exit");
       await testContext(win.webContents,180,62,"delete");
       if(await win.webContents.executeJavaScript("document.querySelector('#url').value"))throw Error("Address delete");
       await win.webContents.executeJavaScript("document.querySelector('#url').blur()");
@@ -2006,7 +2074,8 @@ app.whenReady().then(async () => {
       await loaded(old);
       await clickUI("document.querySelector('#tabLimitOn').click();document.querySelector('#tabLimit').value=512;document.querySelector('#tabLimit').dispatchEvent(new Event('change'))",4);
       if(!options().tabLimitOn||options().tabLimit!==512)throw Error("Tab limit settings");
-      const fakeMetrics=new Map([[active.view!.webContents.getOSProcessId(),700]]);
+      const fakeMetrics=new core.TabBudget();
+      fakeMetrics.measure([active.view!.webContents.getOSProcessId(),700*1024]);
       const startLimit=Date.now();
       if(enforceTabLimit(fakeMetrics,startLimit)||enforceTabLimit(fakeMetrics,startLimit+6000))throw Error("Active tab discarded");
       add();

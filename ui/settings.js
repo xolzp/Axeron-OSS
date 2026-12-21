@@ -26,6 +26,7 @@ for(const [key,title,icon] of categories){
   b.dataset.key=key;b.insertAdjacentHTML("afterbegin",vector(icon))
 }
 category(sessionStorage.getItem("category"));
+window.browserX.category(category);
 $("#openUpdates").onclick=()=>category("updates");
 $("#updateMode").add(new Option(tr("Під час кожного запуску"),"launch"));
 $("#updateMode").add(new Option(tr("Раз на 3 дні"),"threeDays"));
@@ -67,7 +68,7 @@ $("#controller").innerHTML=vector("game");
 $("#gameBadge").innerHTML=vector("game");
 for(const [key,path] of Object.entries({
   history:"M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2M12 6v6l4 2",
-  settings:"M10 2h4l.5 2.3 2 .9 2.1-1.1 2.8 3-1.2 2 .8 2 1 .3v2l-2 .6-.8 2 1.2 2-2.8 2.8-2.1-1-2 .8L14 22h-4l-.5-2.2-2-.8-2.1 1-2.8-2.8 1.2-2-.8-2-1-.3v-2l2-.6.8-2-1.2-2 2.8-2.8 2.1 1 2-.8z M15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0",
+  appMenu:"M3 5h18M3 12h18M3 19h18",
   back:"M20 12H4m7-7-7 7 7 7",forward:"M4 12h16m-7-7 7 7-7 7",reload:"M20 10a8 8 0 1 0-2 8M20 4v6h-6"
 }))$("header [data-a="+key+"]").innerHTML=vector(path);
 $("#ecoBadge").innerHTML=vector("M20 3C14 7 3 3 4 14a7 7 0 0 0 10 6c7-3 6-12 6-17M3 22 15 10");

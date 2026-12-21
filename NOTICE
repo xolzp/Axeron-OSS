@@ -1,6 +1,6 @@
-Axeron Browser 1.6.1, formerly Browser X
+Axeron Browser 1.6.2, formerly Browser X
 Copyright © 2026 Xolzp
-Source and build instructions https://github.com/xolzp/Axeron-OSS/tree/v1.6.1
+Source and build instructions https://github.com/xolzp/Axeron-OSS/tree/v1.6.2
 Project license GPL-3.0-only. See LICENSE and COPYRIGHT.
 
 The Windows release includes independent third-party components. Their
@@ -12,10 +12,9 @@ package-lock.json and native/Cargo.lock.
 Electron and Chromium provide the application runtime. Electron is MIT
 licensed. Chromium includes components under multiple licenses.
 
-Brave adblock-rust and Ghostery packages are used under MPL-2.0.
+Brave adblock-rust is used under MPL-2.0.
 Original unmodified source archives are identified in THIRD-PARTY.txt.
 https://github.com/brave/adblock-rust
-https://github.com/ghostery/adblocker
 https://www.mozilla.org/MPL/2.0/
 
 EasyList and EasyPrivacy are provided by their respective contributors.

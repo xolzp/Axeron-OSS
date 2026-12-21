@@ -4,6 +4,7 @@ use std::collections::HashMap;
 #[derive(Default)]
 #[napi]
 pub struct TabBudget {
+    processes: HashMap<u32, f64>,
     owners: HashMap<u32, u32>,
     sizes: HashMap<u32, u32>,
     since: HashMap<u32, f64>,
@@ -19,6 +20,33 @@ impl TabBudget {
     #[napi]
     pub fn mb(&self, id: u32) -> Option<u32> {
         self.sizes.get(&id).copied()
+    }
+
+    // Electron reports KiB. Keep fractional MiB for global victim ranking.
+    #[napi]
+    pub fn measure(&mut self, pairs: Vec<f64>) -> f64 {
+        self.processes.clear();
+        let mut total = 0.0;
+        for pair in pairs.chunks_exact(2) {
+            let size = pair[1] / 1024.0;
+            *self.processes.entry(pair[0] as u32).or_default() += size;
+            total += size;
+        }
+        total.round()
+    }
+
+    #[napi]
+    pub fn process_mb(&self, pid: u32) -> Option<f64> {
+        self.processes.get(&pid).copied()
+    }
+
+    #[napi]
+    pub fn heaviest(&self, pids: Vec<u32>, last: Vec<f64>) -> i32 {
+        let sizes = pids
+            .into_iter()
+            .map(|p| self.process_mb(p).unwrap_or_default())
+            .collect();
+        crate::policy::victim(sizes, last)
     }
 
     // Rows are [webContents id, process id, rounded MiB, eligible].

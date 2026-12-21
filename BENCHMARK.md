@@ -1,3 +1,31 @@
+# Local optimization build vs 1.6.1 and Chrome
+
+Windows x64 private working set, MiB, summed across each process tree. This approximates the Memory column in Task Manager. These are resident private pages, distinct from committed memory used by the Axeron limiter. The test does not trim working sets.
+
+| Sample | Axeron 1.6.1 | Local build | Chrome 159.0.8154.108 |
+|---|---:|---:|---:|
+| Idle at 10 seconds | 123 | 121 | 190 |
+| 20 tabs | 1247 | 1211 | 1150 |
+| 20 seconds after closing sites | 443 | 411 | 258 |
+| 45 seconds after closing sites | 226 | 200 | 222 |
+
+One sequential comparison on this PC using clean profiles, first 1.6.1, then Chrome, then the local build. All 20 tabs remained open. Both Axeron runs finished 20 loads. Chrome reported 20 document responses and 19 completed loads at sampling time. Both Axeron runs had two service workers at 20 seconds after closing sites and zero at 45 seconds. Site content, network speed, GPU caching and worker lifetimes vary. The figures are snapshots and do not establish a general ranking.
+
+The test uses a temporary instrumented copy of Axeron under Electron 45.8.2 with the global limit off, no automatic updates or analytics, and the built-in filter enabled. Chrome uses a separate temporary profile and a local DevTools connection. Chrome starts with about:blank and Axeron with its new tab UI. Each opens the same 20 public URLs in tests/compare.cjs at roughly 2.3 second intervals, then waits another 20 seconds. Browser automation, built-in filtering and background services differ.
+
+In three alternating pairs of fresh launches, the first navigation to the same local page with 500 paragraphs took 167, 159, 158 ms in 1.6.1 and 97, 94, 97 ms in the local build. Median time fell from 159 to 97 ms. This measures navigation through did-finish-load, including site renderer creation. It excludes app startup, DNS and external network delays. The test did not simulate typing in the address bar.
+
+After building on Windows x64, use PowerShell with the Rust toolchain on PATH. Running the first two browser tests contacts public websites. The local variant uses only a loopback test page.
+
+```powershell
+rustc --edition 2021 tests/working-set.rs -o working-set.exe
+node tests/compare.cjs axeron
+node tests/compare.cjs chrome
+node tests/compare.cjs axeron local
+```
+
+Set AX_CHROME to override the Chrome executable and AX_WS to override the helper path. The ignored release-compare-* directories contain temporary profiles or app copies and per-process samples. Keep these directories private.
+
 # Axeron 1.6.1 · Windows idle memory
 
 Three valid runs per version on one PC, Electron 45.8.2. Each cell shows the median in MiB across all browser processes. Private bytes measure private committed memory. Summed working sets include shared pages more than once. Windows Job commit is the group value used by the limiter. The three measures are different.

@@ -38,6 +38,14 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.2 · Browser menu, full screen and private Tor window
+
+Use **☰** at the right of the toolbar for tabs, history, downloads, extensions, profiles and settings. The sidebar stays available. Press **F11** to toggle full screen.
+
+**☰ → Private window with Tor** opens an isolated Axeron window with its own temporary session. First use directly downloads the [Tor Expert Bundle](https://www.torproject.org/download/tor/) for Windows x64 and verifies the archive and executable against pinned SHA-256 values. The window enables browsing after a Tor exit check. Only this window uses Tor. It blocks downloads, pop-ups and device permissions. Normal private tabs continue to use the regular network.
+
+Axeron uses Chromium and lacks the full fingerprinting and anonymity protections of [Tor Browser](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/). Use Tor Browser when anonymity is important. See [privacy details](PRIVACY.md) and [performance measurements](BENCHMARK.md).
+
 ### 1.6.1 · Lower memory use on the new tab page
 
 Axeron creates a site renderer when you navigate. It loads filter rules on demand and releases them after 15 seconds without a site or web panel. Automatic list refresh waits for an open site or panel. Rust tracks per-tab memory, excludes shared renderers and checks the five-second grace period before a background tab can be unloaded.
@@ -80,7 +88,7 @@ When an update is ready, a turquoise double-arrow icon appears beside the addres
 
 Axeron Browser keeps the Electron interface, web views, profile controls, extensions and updater. A native Rust module connects to the main process through Node-API. Windows memory accounting, background tab decisions, power policy, network filtering and local library storage now use Rust. End users do not need a Rust installation.
 
-The browser uses [Brave’s adblock-rust](https://github.com/brave/adblock-rust) for network rules and Ghostery for cosmetic filtering. It still uses EasyList and EasyPrivacy with automatic refresh. Electron handles request interception, navigation and downloads. Rust sanitizes file names and persists the non-private transfer list.
+The browser uses [Brave’s adblock-rust](https://github.com/brave/adblock-rust) to validate EasyList and EasyPrivacy, compile both lists, filter network requests and generate static hiding rules. Axeron ignores scriptlets and procedural actions. Electron handles request interception, navigation and downloads. Rust sanitizes file names and persists the non-private transfer list.
 
 On first launch, each profile imports its 1.2 history, bookmarks and download list into `browser-x.sqlite`. Existing JSON files are kept for rollback and mirrored on edits or clean shutdown. New profiles use SQLite directly. The encrypted vault, cookies and profile passwords retain their previous formats.
 
