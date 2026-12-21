@@ -30,7 +30,7 @@ import { once } from "node:events";
 import {Library} from "./library";
 import {Profiles,initVault,openVault,retryMinutes,newCredential} from "./personal";
 import {listing,storeHome} from "./webstore";
-import {filter,cosmetics,filterState,loadFilters,refreshFilters,sessionFilter,warmRules} from "./shield";
+import {filter,cosmetics,filterState,loadFilters,refreshFilters,sessionFilter,releaseRules,prepareRules} from "./shield";
 let downloading=false;
 function offerInstall(run:()=>Promise<boolean>){
   if(downloading||closing)return;
@@ -401,7 +401,7 @@ function update(message = "", focus = false) {
   if(visits)historySent=library.version;
   win.webContents.send("update", {
     fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,
-    tabMB:active.view?tabMemory.get(active.view.webContents.id):undefined,
+    tabMB:active.view?tabBudget.mb(active.view.webContents.id)??undefined:undefined,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
@@ -588,27 +588,6 @@ function createPage(isPrivate=false){
     sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:true
   }});
 }
-let spare:WebContentsView|undefined;
-let prepareTimer:NodeJS.Timeout|undefined;
-function releaseSpare(){
-  clearTimeout(prepareTimer);
-  const view=spare;spare=undefined;
-  if(view&&!view.webContents.isDestroyed())view.webContents.close({waitForBeforeUnload:false});
-}
-function canPrepare(){
-  return !closing&&!config.game&&!eco()&&(!prefs.enabled||used+256<prefs.limit*.8);
-}
-function prepareBlank(){
-  if(spare||!canPrepare())return;
-  clearTimeout(prepareTimer);
-  prepareTimer=setTimeout(()=>{
-    if(!canPrepare()||spare||active.private||active.url||settings)return;
-    spare=createPage();
-    spare.setVisible(false);
-    void spare.webContents.loadURL("about:blank").catch(()=>{});
-    prepareTimer=setTimeout(releaseSpare,30000);
-  },80);
-}
 function visit(t: Tab, url: string) {
   if (!online(url)) return;
   // Overlap connection setup with view creation only after navigation is requested.
@@ -618,9 +597,7 @@ function visit(t: Tab, url: string) {
   t.history=t.downloads=t.stats=false;
   t.url = url;
   if (!t.view) {
-    const ready=!t.private&&spare&&canPrepare()&&!spare.webContents.isDestroyed()&&!spare.webContents.isLoading()?spare:undefined;
-    if(ready){spare=undefined;clearTimeout(prepareTimer)}
-    const v=t.view=ready||createPage(t.private);
+    const v=t.view=createPage(t.private);
     if(t!==active)v.setVisible(false);
     attachSite(win,v);
     const w = v.webContents;
@@ -704,7 +681,6 @@ function select(t: Tab) {
   const opening=t.url&&!t.view;
   if(opening)visit(t,t.url);
   else layout();
-  if(!t.url&&!t.private&&!t.history&&!t.stats&&!t.downloads)prepareBlank();
   if (t.view) t.view.webContents.focus();
   else win.webContents.focus();
   if(!opening)update();
@@ -857,36 +833,38 @@ async function lifecycle(t:Tab,freeze:boolean){
     }
   }
 }
-const tabMemory=new Map<number,number>();
-const overSince=new Map<number,number>();
+const tabBudget=new core.TabBudget();
 function enforceTabLimit(memory:Map<number,number>,now:number){
-  const groups=new Map<number,Tab[]>();
-  tabMemory.clear();
+  const rows:number[]=[];
   for(const t of tabs){
     const w=t.view?.webContents;
     if(!w||w.isDestroyed())continue;
-    const pid=w.getOSProcessId();
-    if(pid<=0||!memory.has(pid))continue;
-    const group=groups.get(pid)||[];
-    group.push(t);groups.set(pid,group);
+    const pid=w.getOSProcessId(),size=memory.get(pid);
+    if(pid<=0||size===undefined)continue;
+    const mb=Math.round(size);
+    const eligible=config.tabLimitOn&&mb>config.tabLimit&&!t.changing&&idle(t);
+    rows.push(w.id,pid,mb,Number(eligible));
   }
-  let victim:Tab|undefined;
-  const tracked=new Set<number>();
-  for(const [pid,group] of groups){
-    if(group.length!==1||dock?.view.webContents.getOSProcessId()===pid)continue;
-    const t=group[0],mb=Math.round(memory.get(pid)!);
-    tabMemory.set(t.view!.webContents.id,mb);
-    if(!config.tabLimitOn||mb<=config.tabLimit||t.changing||!idle(t))continue;
-    tracked.add(t.id);
-    const since=overSince.get(t.id)??now;
-    overSince.set(t.id,since);
-    if(now-since>=5000&&!victim)victim=t;
-  }
-  for(const id of overSince.keys())if(!tracked.has(id))overSince.delete(id);
-  if(!victim)return false;
-  overSince.delete(victim.id);
+  const id=tabBudget.sample(rows,dock?.view.webContents.getOSProcessId()??0,config.tabLimitOn?config.tabLimit:0,now);
+  if(!id)return false;
+  const victim=tabs.find(t=>t.view?.webContents.id===id);
+  if(!victim||!idle(victim))return false;
   discard(victim);
   return true;
+}
+let noSitesSince=0,nextFilterCheck=0;
+function maintainFilters(now:number){
+  if(!dock&&!tabs.some(t=>t.view)){
+    noSitesSince||=now;
+    if(now-noSitesSince>=15000)releaseRules();
+    return;
+  }
+  noSitesSince=0;
+  if(smoke||stress||!shield||filterState.busy||now<nextFilterCheck)return;
+  if(now-filterState.checked>=86400000){
+    nextFilterCheck=now+3600000;
+    void refreshFilters();
+  }
 }
 function tick() {
   const metrics = app.getAppMetrics();
@@ -896,7 +874,6 @@ function tick() {
   used = electronMB;
   try { used = applyLimit?.commit() ?? electronMB } catch {}
   const now = Date.now();
-  if(spare&&!canPrepare())releaseSpare();
   reconcileFreeze();
   for(const t of tabs){
     if(!config.freeze)break;
@@ -1002,7 +979,11 @@ app.whenReady().then(async () => {
     s.setPermissionRequestHandler((w,p,cb,d)=>p==="media"?askMedia(w,d,cb):cb(false));
     s.setPermissionCheckHandler(()=>false);
     s.webRequest.onBeforeRequest({urls:["http://*/*","https://*/*","ws://*/*","wss://*/*"]},(d,cb)=>{
-      if(!shield||d.resourceType==="mainFrame"){cb({cancel:false});return}
+      if(!shield||d.resourceType==="mainFrame"){
+        cb({cancel:false});
+        if(shield&&config.level>=2&&!exempt(d.url,incognito))prepareRules();
+        return;
+      }
       let cancel=false;
       const source=d.webContents?.getURL()||d.referrer||"";
       if(exempt(source,incognito)){cb({cancel:false});return}
@@ -1024,7 +1005,6 @@ app.whenReady().then(async () => {
   win.once("close", () => {
     closing=true; analytics.stop(); if(active)flush();
     pendingMedia?.done(false);
-    releaseSpare();
     try{library.flushHistory()}catch{}
     closeDock();
     for (const t of tabs) {
@@ -1082,7 +1062,6 @@ app.whenReady().then(async () => {
       case "incognito":add("",false,true);return;
       case "game":
         config.game=!config.game;phase=next=0;
-        if(config.game)releaseSpare();
         reconcileFreeze();
         try{save("privacy",config)}catch{update(tr("Не вдалося зберегти"));return}
         break;
@@ -1127,11 +1106,9 @@ app.whenReady().then(async () => {
         if(typeof x.eco==="boolean")config.eco=x.eco;
         if(typeof x.autoEco==="boolean")config.autoEco=x.autoEco;
         if(Number.isInteger(x.threshold)&&x.threshold>=1&&x.threshold<=100)config.threshold=x.threshold;
-        if(eco())releaseSpare();
         if(typeof x.summary==="boolean")config.summary=x.summary;
         if(typeof x.game==="boolean"){
           config.game=x.game;phase=next=0;
-          if(config.game)releaseSpare();
         }
         reconcileFreeze();
         if(Array.isArray(x.hidden))config.hidden=x.hidden.filter((k:unknown)=>typeof k==="string").slice(0,40);
@@ -1294,7 +1271,6 @@ app.whenReady().then(async () => {
     update();
   });
   loadFilters(app.getPath("userData"));
-  if(shield&&config.level>=2)void warmRules().catch(()=>{});
   await Promise.race([
     library.restore(),
     new Promise<void>(resolve=>setTimeout(resolve,7000))
@@ -1310,11 +1286,7 @@ app.whenReady().then(async () => {
       if(updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
     },3600000);
     win.once("closed",()=>clearInterval(periodic));
-    const check=()=>{
-      if(shield&&!filterState.busy&&Date.now()-filterState.checked>=86400000)void refreshFilters();
-    };
-    const first=setTimeout(check,12000),hourly=setInterval(check,3600000);
-    win.once("closed",()=>{clearTimeout(first);clearInterval(hourly)});
+    nextFilterCheck=Date.now()+12000;
   }
   tick();
   const saver=setInterval(flush,2500);
@@ -1322,6 +1294,7 @@ app.whenReady().then(async () => {
   let skipTick=false;
   const timer = setInterval(()=>{
     reportUsage();
+    maintainFilters(Date.now());
     if(eco()&&!config.game&&(!prefs.enabled||used<prefs.limit*.75)&&!skipTick){
       skipTick=true;return;
     }
@@ -1839,7 +1812,7 @@ app.whenReady().then(async () => {
         saving({...config,autoEco:true},{onBattery:true,percent:26})||
         saving({...config,autoEco:true},{onBattery:false,percent:15}))throw Error("Battery settings");
       await clickUI("document.querySelector('#eco').click()",4);
-      if(!eco()||canPrepare())throw Error("Eco on");
+      if(!eco())throw Error("Eco on");
       await clickUI("document.querySelector('#eco').click()",4);
       for(const allow of [false,true]){
         const page=active.view!.webContents;

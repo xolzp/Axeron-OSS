@@ -1,3 +1,22 @@
+# Axeron 1.6.1 · Windows idle memory
+
+Three valid runs per version on one PC, Electron 45.8.2. Each cell shows the median in MiB across all browser processes. Private bytes measure private committed memory. Summed working sets include shared pages more than once. Windows Job commit is the group value used by the limiter. The three measures are different.
+
+| Sample | Private 1.6.0 | Private 1.6.1 | Job 1.6.0 | Job 1.6.1 | Working sets 1.6.0 | Working sets 1.6.1 |
+|---|---:|---:|---:|---:|---:|---:|
+| New tab, 5 s | 297 | 227 | 299 | 227 | 499 | 509 |
+| New tab, 20 s | 290 | 221 | 290 | 221 | 512 | 510 |
+| New tab, 40 s | 289 | 220 | 290 | 220 | 418 | 508 |
+| Local page, 3 s after load | 323 | 260 | 324 | 260 | 526 | 625 |
+| 6 s after close | 333 | 240 | 334 | 240 | 522 | 524 |
+| 36 s after close | 275 | 236 | 275 | 236 | 419 | 521 |
+
+First navigation to a local page with 500 paragraphs, measured from navigation request through did-finish-load, took 93 ms in 1.6.0 (93, 99, 93) and 162 ms in 1.6.1 (162, 154, 193). Preparing rules on demand adds work to the first navigation. No general web speed improvement is claimed.
+
+The new tab uses less private memory. Summed working sets increased at several points. Some runs overlapped other tests and packaging, which can affect shared memory, GPU allocations and timing. One 1.6.1 run with an extra site renderer was excluded and repeated with a UUID profile. Results are indicative, not a RAM guarantee.
+
+After building each version, run `node tests/idle.cjs 3` using the harness from 1.6.1. It instruments a temporary copy of the compiled app, uses isolated profiles, starts a loopback server and writes per-process samples to `release-idle-*/idle.jsonl`. The test mode skips automatic downloads, update checks and reporting. It does not measure a daily filter update, installed add-ons or restored sites.
+
 # Browser X 1.3.0 · Windows x64 comparison
 
 The two unpacked release builds ran on the same PC with the same Electron 45.8.2 runtime. We alternated 1.2.0 and 1.3.0 three times using a fresh temporary profile per run. The built-in `--bx-20` test opens 20 public URLs at 2.3 second intervals, waits 20 seconds, then tries an allocation above the Windows Job Object limit. It samples the process group about twice per second.

@@ -4,6 +4,28 @@ const fs=require("node:fs");
 const {join}=require("node:path");
 const core=require("../dist/browser_x.node");
 
+test("tab budget needs five continuous seconds and excludes shared, protected and dock renderers",()=>{
+  const budget=new core.TabBudget();
+  const a=[1,10,700,1],b=[2,20,600,1];
+  const tick=(ms,rows,dock=0,limit=512)=>budget.sample(rows,dock,limit,ms);
+  assert.equal(tick(0,a),0);
+  assert.equal(budget.mb(1),700);
+  assert.equal(tick(5000,[...a,2,10,700,1]),0);
+  assert.equal(budget.mb(1),null);
+  assert.equal(tick(5100,a),0);
+  assert.equal(tick(10100,a,10),0);
+  assert.equal(tick(10200,a),0);
+  assert.equal(tick(15200,[1,10,700,0]),0);
+  assert.equal(tick(15300,a),0);
+  assert.equal(tick(20300,a,0,0),0);
+  assert.equal(tick(20400,[...a,...b]),0);
+  assert.equal(tick(25399,[...a,...b]),0);
+  assert.equal(tick(25400,[...a,...b]),1);
+  assert.equal(tick(25401,b),2);
+  assert.equal(tick(26000,[]),0);
+  assert.equal(budget.mb(2),null);
+});
+
 test("link clicks respect tab disposition while login windows and POST keep their native context",()=>{
   const {SiteWindows}=require("../dist/popups");
   const owner=new (require("node:events").EventEmitter)();
@@ -63,6 +85,24 @@ test("adblock network rules, explicit exceptions, level restrictions and corrupt
   assert.equal(decode(data).network.check("https://ads.yahoo.com/test.js","https://example.org/","script","GET",true),1);
   data[100]^=1;
   assert.throws(()=>decode(data),/Damaged/);
+});
+
+test("filter snapshot is lazy, reloads after idle and falls back on corruption",t=>{
+  const root=fs.mkdtempSync(join(require("node:os").tmpdir(),"axeron-filter-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const shield=require("../dist/shield");
+  const file=join(root,"easy-v2.bin");
+  const stamp=Date.now(),header=Buffer.alloc(24);
+  [stamp,...require("../dist/versions.json")].forEach((n,i)=>header.writeDoubleLE(n,i*8));
+  fs.writeFileSync(file,Buffer.concat([header,fs.readFileSync(join(__dirname,"../dist/shield.bin"))]));
+  shield.loadFilters(root);
+  const blocked=()=>shield.filter("https://ads.yahoo.com/test.js","script","https://example.org/",2);
+  assert.equal(blocked(),true);
+  assert.equal(shield.filterState.checked,stamp);
+  shield.releaseRules();
+  fs.writeFileSync(file,header);
+  assert.equal(blocked(),true);
+  assert.equal(shield.filterState.checked,0);
 });
 
 test("download names, duplicates and Windows devices",()=>{

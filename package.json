@@ -1,6 +1,6 @@
 {
   "name": "axeron-browser",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Axeron Browser for Windows",
   "main": "dist/main.js",
   "scripts": {

@@ -1,21 +1,24 @@
-import {Request} from "@ghostery/adblocker";
-import {decode} from "./rules";
-import {readFileSync} from "node:fs";
+import type {Request} from "@ghostery/adblocker";
+import {readFileSync,openSync,readSync,closeSync} from "node:fs";
 import {join} from "node:path";
 import {blockedBy} from "./features";
 import {Worker} from "node:worker_threads";
-import {readFile,writeFile,rename} from "node:fs/promises";
-let engine:ReturnType<typeof decode>;
-let versions:number[]=JSON.parse(readFileSync(join(__dirname,"versions.json"),"utf8"));
+import {writeFile,rename} from "node:fs/promises";
+function decode(data:Buffer){return (require("./rules") as typeof import("./rules")).decode(data)}
+let engine:ReturnType<typeof decode>|undefined;
+const bundled:number[]=JSON.parse(readFileSync(join(__dirname,"versions.json"),"utf8"));
+let versions=bundled;
 export const filterState={busy:false,checked:0,failed:false};
 let cache="";
+let cached=false;
 export function loadFilters(root:string){
   cache=join(root,"easy-v2.bin");
   try{
-    const raw=readFileSync(cache);
+    const raw=Buffer.alloc(24),fd=openSync(cache,"r");
+    try{if(readSync(fd,raw)!==raw.length)return}finally{closeSync(fd)}
     const next=[raw.readDoubleLE(8),raw.readDoubleLE(16)];
     if(next.some((v,i)=>!Number.isSafeInteger(v)||v<versions[i]))return;
-    engine=decode(raw.subarray(24));
+    cached=true;
     versions=next;
     const time=raw.readDoubleLE(0);
     if(time<=Date.now()&&time>0)filterState.checked=time;
@@ -31,25 +34,31 @@ export async function refreshFilters(){
       worker.once("error",reject);
       worker.once("exit",()=>reject());
     });
-    const next=decode(Buffer.from(result.data));
     const time=Date.now(),header=Buffer.alloc(24);
     [time,...result.versions].forEach((n,i)=>header.writeDoubleLE(n,i*8));
     await writeFile(cache+".tmp",Buffer.concat([header,result.data]));
     await rename(cache+".tmp",cache);
     versions=result.versions;
-    engine=next;
+    cached=true;
+    // The worker already decoded and tested this snapshot. Reload on next use.
+    engine=undefined;
     filterState.checked=time;
     filterState.failed=false;
   }catch{filterState.failed=true}
   finally{filterState.busy=false}
 }
-function rules(){
-  return engine??=decode(readFileSync(join(__dirname,"shield.bin")));
+export function releaseRules(){engine=undefined}
+export function prepareRules(){
+  if(!engine)setImmediate(()=>{
+    try{rules()}catch{filterState.failed=true}
+  });
 }
-export async function warmRules(){
-  if(engine)return;
-  const data=await readFile(join(__dirname,"shield.bin"));
-  engine??=decode(data);
+function rules(){
+  if(!engine&&cached){
+    try{engine=decode(readFileSync(cache).subarray(24))}
+    catch{cached=false;versions=bundled;filterState.checked=0}
+  }
+  return engine??=decode(readFileSync(join(__dirname,"shield.bin")));
 }
 // Keep decisions in the session that made the request. A rule update invalidates them.
 export function sessionFilter(){
@@ -79,6 +88,7 @@ export function filter(url:string,type:Request["type"],sourceUrl:string,level:nu
   return blockedBy(url,type,sourceUrl,level);
 }
 export function cosmetics(url:string){
+  const {Request}=require("@ghostery/adblocker") as typeof import("@ghostery/adblocker");
   const {hostname,domain}=Request.fromRawDetails({url,type:"main_frame"});
   return rules().css.getCosmeticsFilters({url,hostname,domain,getInjectionRules:false,getExtendedRules:false}).styles;
 }

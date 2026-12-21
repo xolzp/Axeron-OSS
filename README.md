@@ -38,6 +38,12 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.1 · Lower memory use on the new tab page
+
+Axeron creates a site renderer when you navigate. It loads filter rules on demand and releases them after 15 seconds without a site or web panel. Automatic list refresh waits for an open site or panel. Rust tracks per-tab memory, excludes shared renderers and checks the five-second grace period before a background tab can be unloaded.
+
+See the [Windows measurements and test instructions](BENCHMARK.md) for memory use and first navigation timings.
+
 ### 1.6.0 · First run, local PINs and per-tab memory controls
 
 New users get a welcome screen before creating their profile. Existing installations retain their sign-in settings. Under **Settings → Performance**, an optional per-tab target ranges from 256 to 4096 MB. The starting value is 1024 MB and the control is off by default. Axeron unloads an eligible idle tab after its main renderer stays over the target for five seconds. The active tab, media sessions, downloads and tabs sharing a main renderer are protected from this rule. This is an estimate and a soft limit. Unsaved edits can be lost. The global Windows memory limit remains independent.

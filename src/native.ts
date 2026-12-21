@@ -7,6 +7,7 @@ export interface Database{
   appendVisits(json:string):void;
 }
 interface Core{
+  TabBudget:new()=>{mb(id:number):number|null;sample(rows:number[],dock:number,limit:number,now:number):number};
   apiVersion():number;
   compileNetwork(text:string):Buffer;
   Network:new(data:Buffer)=>{check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
