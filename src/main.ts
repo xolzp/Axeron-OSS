@@ -28,7 +28,7 @@ import { createJob } from "./job";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import {Library} from "./library";
-import {Profiles,initVault,openVault,retryMinutes} from "./personal";
+import {Profiles,initVault,openVault,retryMinutes,newCredential} from "./personal";
 import {listing,storeHome} from "./webstore";
 import {filter,cosmetics,filterState,loadFilters,refreshFilters,sessionFilter,warmRules} from "./shield";
 let downloading=false;
@@ -183,18 +183,17 @@ async function profileAction(action:string,x:string){
   const target=profiles.publicList.find(p=>p.id===x);
   if(action==="createProfile"){
     if(!x.trim())throw Error(tr("Перевірте назву профілю"));
-    const reply=await ask(win,{title:tr("Створіть пароль профілю"),detail:x+" · "+tr("Мінімум 8 символів. Відновити пароль неможливо."),mode:"new",ok:tr("Створити")});
-    if(reply?.startsWith("pass:")){await profiles.create(x,reply.slice(5));update(tr("Профіль створено"))}
+    const reply=newCredential(await ask(win,{title:tr("Спосіб входу"),detail:x,mode:"new",ok:tr("Створити")}));
+    if(reply!==null){await profiles.create(x,reply);update(tr("Профіль створено"))}
     return
   }
   if(!target)return;
   if(action==="changeProfilePassword"){
     if(!profiles.state.list.find(p=>p.id===x)?.hash){update(tr("Спочатку увійдіть у цей профіль і створіть пароль"));return}
-    const current=await ask(win,{title:tr("Змінити пароль")+" · "+target.name,detail:tr("Чинний пароль"),ok:tr("Далі"),mode:"password"});
+    const current=await ask(win,{title:tr("Спосіб входу")+" · "+target.name,detail:profiles.isPin(x)?"PIN":tr("Чинний пароль"),pin:profiles.isPin(x),ok:tr("Далі"),mode:"password"});
     if(!current?.startsWith("pass:"))return;
     const changed=await profiles.changePassword(target.id,current.slice(5),async()=>{
-      const next=await ask(win,{title:tr("Новий пароль")+" · "+target.name,detail:tr("Мінімум 8 символів. Відновити пароль неможливо."),ok:tr("Зберегти"),mode:"new"});
-      return next?.startsWith("pass:")?next.slice(5):null;
+      return newCredential(await ask(win,{title:tr("Спосіб входу")+" · "+target.name,detail:tr("Пароль від 8 символів або PIN із 4 цифр"),ok:tr("Зберегти"),mode:"new"}));
     });
     if(changed)update(tr("Пароль змінено"));
     return;
@@ -202,7 +201,7 @@ async function profileAction(action:string,x:string){
   if(target.id===profiles.state.current)return;
   if(action==="deleteProfile"){
     if(!profiles.state.list.find(p=>p.id===x)?.hash){update(tr("Спочатку увійдіть у цей профіль і створіть пароль"));return}
-    const reply=await ask(win,{title:tr("Видалити профіль")+" · "+target.name,detail:tr("Введіть пароль цього профілю. Дані буде переміщено до кошика."),ok:tr("Видалити"),mode:"password"});
+    const reply=await ask(win,{title:tr("Видалити профіль")+" · "+target.name,detail:tr("Введіть пароль цього профілю. Дані буде переміщено до кошика."),pin:profiles.isPin(x),ok:tr("Видалити"),mode:"password"});
     if(reply?.startsWith("pass:")){await profiles.remove(x,reply.slice(5));update(tr("Профіль видалено"))}
     return
   }
@@ -402,6 +401,7 @@ function update(message = "", focus = false) {
   if(visits)historySent=library.version;
   win.webContents.send("update", {
     fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,
+    tabMB:active.view?tabMemory.get(active.view.webContents.id):undefined,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
@@ -857,6 +857,37 @@ async function lifecycle(t:Tab,freeze:boolean){
     }
   }
 }
+const tabMemory=new Map<number,number>();
+const overSince=new Map<number,number>();
+function enforceTabLimit(memory:Map<number,number>,now:number){
+  const groups=new Map<number,Tab[]>();
+  tabMemory.clear();
+  for(const t of tabs){
+    const w=t.view?.webContents;
+    if(!w||w.isDestroyed())continue;
+    const pid=w.getOSProcessId();
+    if(pid<=0||!memory.has(pid))continue;
+    const group=groups.get(pid)||[];
+    group.push(t);groups.set(pid,group);
+  }
+  let victim:Tab|undefined;
+  const tracked=new Set<number>();
+  for(const [pid,group] of groups){
+    if(group.length!==1||dock?.view.webContents.getOSProcessId()===pid)continue;
+    const t=group[0],mb=Math.round(memory.get(pid)!);
+    tabMemory.set(t.view!.webContents.id,mb);
+    if(!config.tabLimitOn||mb<=config.tabLimit||t.changing||!idle(t))continue;
+    tracked.add(t.id);
+    const since=overSince.get(t.id)??now;
+    overSince.set(t.id,since);
+    if(now-since>=5000&&!victim)victim=t;
+  }
+  for(const id of overSince.keys())if(!tracked.has(id))overSince.delete(id);
+  if(!victim)return false;
+  overSince.delete(victim.id);
+  discard(victim);
+  return true;
+}
 function tick() {
   const metrics = app.getAppMetrics();
   const size = (m: (typeof metrics)[number]) =>
@@ -874,7 +905,9 @@ function tick() {
     if(action===2){if(idle(t))discard(t)}
     else if(action===1&&!t.frozen&&idle(t))void lifecycle(t,true);
   }
-  let notice = "";
+  const memory=new Map<number,number>();
+  for(const m of metrics)memory.set(m.pid,(memory.get(m.pid)||0)+size(m));
+  let notice=enforceTabLimit(memory,now)?tr("Фонову вкладку вивантажено через ліміт ОЗП"):"";
   const pressure=core.pressure(used,prefs.enabled,prefs.limit,config.game,phase===1,now>=next);
   if(pressure===-1){phase=next=0}
   else if(pressure>0){
@@ -902,8 +935,6 @@ function tick() {
         ? tr("Досягнуто ліміт ОЗП — оптимізовано пам’ять")
         : tr("Наближення до ліміту ОЗП");
     } else {
-      const memory=new Map<number,number>();
-      for(const m of metrics)memory.set(m.pid,(memory.get(m.pid)||0)+size(m));
       const candidates=tabs.filter(t=>!t.changing&&!!t.view&&idle(t));
       const index=core.victim(candidates.map(t=>memory.get(t.view!.webContents.getOSProcessId())||0),candidates.map(t=>t.last));
       const victim=candidates[index];
@@ -936,6 +967,11 @@ app.whenReady().then(async () => {
     configure();
   }
   if(!smoke&&!stress){
+    if(!startupProbe&&!existsSync(profiles.file)){
+      const accepted=await ask(win,{welcome:true,title:tr("Вітаємо в Axeron Browser"),ok:tr("Почати"),
+        detail:[tr("Закріплюйте сайти поруч із вкладкою в бічній панелі."),tr("Керуйте пам’яттю та ігровим режимом у розділі «Продуктивність»."),tr("Захист від реклами вже працює. Статистика використання добровільна."),tr("Далі створіть пароль або PIN для входу у свій профіль.")].join("\n")});
+      if(!accepted){app.quit();return}
+    }
     const auth=profiles.unlock(win,restart);
     if(startupProbe&&process.argv.includes("--bx-startup-check")){
       const prompt=BrowserWindow.getAllWindows().find(w=>w!==win)!;
@@ -1072,6 +1108,7 @@ app.whenReady().then(async () => {
         return;
       case "restartUpdate":void restartUpdate();return;
       case "contact":
+        if(x==="ideas"||x==="bugs")add("https://github.com/xolzp/Axeron-OSS/"+(x==="ideas"?"discussions":"issues/new"),false,!!active.private);
         if(x==="releases")add(releases,false,!!active.private);
         if(x==="mono")add("https://send.monobank.ua/jar/ABHBPZzEXz",false,!!active.private);
         if(x==="github")add("https://github.com/xolzp/Axeron-OSS",false,!!active.private);
@@ -1084,6 +1121,8 @@ app.whenReady().then(async () => {
           config.scale=x.scale;applyScale();
         }
         if(typeof x.freeze==="boolean")config.freeze=x.freeze;
+        if(typeof x.tabLimitOn==="boolean")config.tabLimitOn=x.tabLimitOn;
+        if(Number.isInteger(x.tabLimit)&&x.tabLimit>=256&&x.tabLimit<=4096&&x.tabLimit%128===0)config.tabLimit=x.tabLimit;
         if(Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=180)config.minutes=x.minutes;
         if(typeof x.eco==="boolean")config.eco=x.eco;
         if(typeof x.autoEco==="boolean")config.autoEco=x.autoEco;
@@ -1490,6 +1529,16 @@ app.whenReady().then(async () => {
       if (!addr || typeof addr === "string") throw Error("Local test failed");
       const target = address("127.0.0.1:" + addr.port);
       if(!baseCSS)throw Error("Shield styles not loaded");
+      const welcome=ask(win,{welcome:true,title:tr("Вітаємо в Axeron Browser"),detail:"1\n2\n3\n4",ok:tr("Почати")},true);
+      const intro=BrowserWindow.getAllWindows().find(w=>w!==win)!;
+      await intro.webContents.executeJavaScript(`new Promise((resolve,reject)=>{
+        let n=0;const timer=setInterval(()=>{
+          if(++n>100){clearInterval(timer);reject(Error("Welcome failed"));return}
+          if(document.querySelectorAll("p span").length!==4)return;
+          clearInterval(timer);resolve(true);setTimeout(()=>document.querySelector(".primary").click(),50)
+        },50)
+      })`);
+      if(await welcome!=="ok")throw Error("Welcome dismissed");
       const login=profiles.unlock(win,()=>{});
       const gate=BrowserWindow.getAllWindows().find(w=>w!==win)!;
       await gate.webContents.executeJavaScript(`new Promise((resolve,reject)=>{
@@ -1540,7 +1589,15 @@ app.whenReady().then(async () => {
       await flow;
       if(!await profiles.verify("default","temporary fixture 123"))throw Error("Changed unrelated profile");
       if(await profiles.verify(testID,"test fixture only 123")||!await profiles.verify(testID,"testNew8"))throw Error("Profile change failed");
-      for(const [step,kind] of ["passwords","cards","passwords","cards","passwords"].entries()){
+      await profiles.changePassword(testID,"testNew8",async()=>({pin:"0167"}));
+      if(!profiles.isPin(testID)||!await profiles.verify(testID,"0167"))throw Error("PIN verification");
+      await profiles.changePassword(testID,"0167",async()=>"testNew8");
+      await profiles.create("PIN test",{pin:"0462"});
+      const pinID=profiles.state.list.at(-1)!.id;
+      if(await profiles.verify(pinID,"1234")||await profiles.verify(pinID,"0462"))throw Error("PIN delay");
+      writeFileSync(join(profiles.folder(pinID),"pin-delay.json"),JSON.stringify({until:0,failures:1}));
+      await profiles.remove(pinID,"0462");
+      for(const [step,kind] of ["passwords","cards","passwords","cards","passwords","cards","passwords","cards"].entries()){
         const secure=await openVault(win,kind,true);
         const count=await secure.webContents.executeJavaScript(`(async()=>{
           async function waitFor(fn){
@@ -1550,7 +1607,16 @@ app.whenReady().then(async () => {
           const get=k=>document.getElementById(k);
           await waitFor(()=>!get("unlock").hidden);
           const step=${step};
-          if(step===2){
+          if(step===5||step===7){
+            get("change").click();
+            get("method").value=step===5?"pin":"password";
+            get("method").dispatchEvent(new Event("change"));
+            get("master").value=step===5?"newPass8":"0429";
+            get("newMaster").value=get("again").value=step===5?"0429":"newPass8";
+          }else if(step===6){
+            if(get("master").inputMode!=="numeric")throw Error("PIN field");
+            get("master").value="0429";
+          }else if(step===2){
             get("change").click();
             get("master").value="test-profile-fixture-only";
             get("newMaster").value=get("again").value="1234567";
@@ -1964,6 +2030,16 @@ app.whenReady().then(async () => {
       tick();
       if (old.view) throw Error("Sleep failed");
       select(old);
+      await loaded(old);
+      await clickUI("document.querySelector('#tabLimitOn').click();document.querySelector('#tabLimit').value=512;document.querySelector('#tabLimit').dispatchEvent(new Event('change'))",4);
+      if(!options().tabLimitOn||options().tabLimit!==512)throw Error("Tab limit settings");
+      const fakeMetrics=new Map([[active.view!.webContents.getOSProcessId(),700]]);
+      const startLimit=Date.now();
+      if(enforceTabLimit(fakeMetrics,startLimit)||enforceTabLimit(fakeMetrics,startLimit+6000))throw Error("Active tab discarded");
+      add();
+      if(enforceTabLimit(fakeMetrics,startLimit)||enforceTabLimit(fakeMetrics,startLimit+4999)||!enforceTabLimit(fakeMetrics,startLimit+5001)||old.view)throw Error("Background tab limit");
+      await clickUI("document.querySelector('#tabLimitOn').click()",4);
+      closeTab(active);select(old);
       await loaded(old);
       add();
       visit(active, target);

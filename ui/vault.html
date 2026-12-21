@@ -1,14 +1,18 @@
 <!doctype html><html lang="uk"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Axeron Browser • Локальне сховище</title><link rel="stylesheet" href="vault.css">
-<body>
+<link rel="stylesheet" href="controls.css"><body>
 <header>Axeron Browser <span> / Локальне сховище</span><button id="lock">Закрити</button></header>
 <h1 id="heading"></h1>
 <form id="unlock" hidden autocomplete="off">
 <p id="hint"></p>
+<label id="methodField" hidden>Спосіб входу
+  <select id="method"><option value="password">Пароль</option><option value="pin">PIN</option></select>
+  <small id="methodHint"></small>
+</label>
 <label><span id="masterLabel">Майстер-пароль</span><input id="master" type="password" autocomplete="new-password" required maxlength="512"></label>
-<label id="newField" hidden>Новий пароль<input id="newMaster" type="password" autocomplete="new-password" maxlength="512"></label>
-<label id="repeat">Повторіть пароль<input id="again" type="password" autocomplete="new-password"></label>
+<label id="newField" hidden><span id="newLabel">Новий пароль</span><input id="newMaster" type="password" autocomplete="new-password" maxlength="512"></label>
+<label id="repeat"><span id="repeatLabel">Повторіть пароль</span><input id="again" type="password" autocomplete="new-password"></label>
 <button class="primary" id="enter">Відкрити</button>
 <button type="button" id="change" hidden>Змінити пароль</button>
 </form>

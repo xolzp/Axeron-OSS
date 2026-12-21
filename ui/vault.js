@@ -8,10 +8,10 @@ function encode(a){
 }
 let envelope,key,salt,records,editing,busy=false;
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
-async function persist(next,newKey=key,newSalt=salt){
+async function persist(next,newKey=key,newSalt=salt,pin=!!envelope?.pin){
   const iv=random(12);
   const box=await crypto.subtle.encrypt({name:"AES-GCM",iv},newKey,enc.encode(JSON.stringify(next)));
-  const data={v:1,salt:encode(newSalt),iv:encode(iv),box:encode(new Uint8Array(box))};
+  const data={v:1,pin,salt:encode(newSalt),iv:encode(iv),box:encode(new Uint8Array(box))};
   await window.disk.save(data);
   envelope=data;key=newKey;salt=newSalt;records=next;
 }
@@ -42,6 +42,20 @@ function delay(until){
   countdown=setInterval(refresh,1000);refresh()
 }
 let changing=false;
+function methodChanged(){
+  const pin=el("method").value==="pin",current=envelope?!!envelope.pin:pin;
+  el("masterLabel").textContent=current?"PIN":tr(changing?"Чинний пароль":"Майстер-пароль");
+  el("newLabel").textContent=pin?tr("Новий PIN"):tr("Новий пароль");
+  el("repeatLabel").textContent=tr(pin?"Повторіть PIN":"Повторіть пароль");
+  el("methodHint").textContent=tr(pin?"4 цифри. PIN слабший за пароль і прив’язаний до цього облікового запису Windows.":"Мінімум 8 символів. Відновити пароль неможливо.");
+  for(const id of ["master","newMaster","again"]){
+    const input=el(id),numeric=id==="master"?current:pin;
+    if(id!=="master"||!envelope)input.value="";
+    input.inputMode=numeric?"numeric":"text";input.maxLength=numeric?4:512;
+    if(numeric)input.pattern="[0-9]{4}";else input.removeAttribute("pattern");
+  }
+}
+el("method").onchange=methodChanged;
 function unlockForm(change){
   changing=change;
   el("unlock").reset();
@@ -50,7 +64,9 @@ function unlockForm(change){
   el("masterLabel").textContent=tr(change?"Чинний пароль":"Майстер-пароль");
   el("newField").hidden=!change;
   el("repeat").hidden=!!envelope&&!change;
-  el("hint").textContent=change?tr("Спільний пароль для карток і паролів, мінімум 8 символів."):envelope?tr("Введіть пароль сховища цього профілю."):tr("Створіть спільний пароль для карток і паролів цього профілю. Щонайменше 8 символів. Відновити його неможливо.");
+  el("methodField").hidden=!!envelope&&!change;
+  el("hint").textContent=tr("Один спосіб входу для всього сховища цього профілю.");
+  methodChanged();
   el("enter").textContent=tr(change?"Зберегти":envelope?"Відкрити":"Створити сховище");
   el("unlock").hidden=false;el("master").focus();
 }
@@ -71,10 +87,11 @@ guard(async()=>{
 el("unlock").onsubmit=guard(async()=>{
   const pass=el("master").value;
   const next=changing?el("newMaster").value:pass;
-  if((!envelope||changing)&&([...next].length<8||next!==el("again").value)){
-    el("error").textContent=tr("Паролі мають збігатися й містити щонайменше 8 символів.");return
+  const pin=el("method").value==="pin";
+  if((!envelope||changing)&&((pin?!/^[0-9]{4}$/.test(next):[...next].length<8)||next!==el("again").value)){
+    el("error").textContent=tr(pin?"Введіть однаковий PIN із 4 цифр.":"Паролі мають збігатися й містити щонайменше 8 символів.");return
   }
-  el("unlock").reset();
+  for(const id of ["master","newMaster","again"])el(id).value="";
   if(envelope){
     const until=await window.disk.guard("begin");
     if(until){delay(until);return}
@@ -89,11 +106,11 @@ el("unlock").onsubmit=guard(async()=>{
     await window.disk.guard("success");
     if(changing){
       const fresh=random(16);
-      try{await persist(records,await derive(next,fresh),fresh)}
+      try{await persist(records,await derive(next,fresh),fresh,pin)}
       catch(err){records=key=null;throw err}
       el("success").hidden=false;
     }
-  }else await persist([]);
+  }else await persist([],key,salt,pin);
   el("unlock").hidden=true;el("inside").hidden=false;el("lock").textContent=tr("Заблокувати");render()
 });
 function render(){

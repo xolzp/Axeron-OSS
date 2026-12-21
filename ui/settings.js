@@ -49,6 +49,15 @@ for(const link of document.querySelectorAll("[data-contact]")){
 for(let n=85;n<=125;n+=5)$("#scale").add(new Option(n+"%",String(n)));
 $("#scale").onchange=e=>send("options",{scale:Number(e.target.value)});
 $("#freeze").onchange=e=>send("options",{freeze:e.target.checked});
+let slidingTab=false;
+function tabTarget(){
+  const el=$("#tabLimit");
+  $("#tabTarget").textContent=el.value+tr(" МБ");
+  el.style.setProperty("--fill",((el.value-256)/3840*100)+"%");
+}
+$("#tabLimitOn").onchange=e=>send("options",{tabLimitOn:e.target.checked});
+$("#tabLimit").oninput=()=>{slidingTab=true;tabTarget()};
+$("#tabLimit").onchange=e=>{slidingTab=false;send("options",{tabLimit:Number(e.target.value)})};
 $("#minutes").onchange=e=>{
   const minutes=Math.min(180,Math.max(1,Math.round(Number(e.target.value)||5)));
   e.target.value=minutes;
@@ -272,6 +281,10 @@ function settingsUI(d){
   popupUI(d);
   if(focusSite&&d.settings){focusSite=false;$("#sideURL").focus()}
   const cfg=d.config;
+  $("#tabLimitOn").checked=cfg.tabLimitOn;
+  $("#tabLimit").disabled=!cfg.tabLimitOn;
+  if(!slidingTab){$("#tabLimit").value=cfg.tabLimit;tabTarget()}
+  $("#tabMemory").textContent=tr("Активна вкладка")+" · "+(d.tabMB==null?"—":d.tabMB+tr(" МБ"));
   const state=d.release.status;
   $("#updateMode").value=d.updateMode;
   $("#usage").checked=d.usage;

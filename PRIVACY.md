@@ -1,12 +1,14 @@
 # Axeron Browser privacy policy
 
-Version 1.5.1 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.6.0 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
 Settings, profile metadata, bookmarks, history, download records, pinned sites, session URLs, site permissions, wallpaper and filter statistics are stored locally. Existing installations retain the Browser X data directory. Some older JSON files remain for rollback. Chromium also stores site data such as cookies, cache and local storage. No Axeron cloud account or history synchronization is required.
 
-A profile password controls entry through the application. It does not encrypt all profile files. The separate local vault encrypts its records using a master password and AES-GCM. The vault window blocks HTTP and HTTPS requests. An unlocked vault, a compromised computer or someone with the master password can expose records. Keep recovery words offline and never send secrets to support. There is no master password recovery.
+A profile credential controls entry through the application. It does not encrypt all profile files. The separate local vault uses AES-GCM with a key derived from the vault password or PIN. The vault window blocks HTTP and HTTPS requests. An unlocked vault, a compromised computer or someone with the vault credential can expose records. Keep recovery words offline and never send secrets to support. There is no credential recovery.
+
+Four-digit PINs are optional for the profile and the entire shared vault. PIN mode additionally protects the profile verifier or encrypted vault with Electron safeStorage on Windows. This is tied to the current Windows user and local encryption data. It does not protect against other software running as that user. PINs have far fewer possible values than long passwords. Use a strong password for sensitive records. Switch to passwords before moving data or reinstalling Windows. Incorrect profile PINs and incorrect vault credentials trigger local retry delays from 5 to 180 minutes.
 
 ## Optional usage statistics
 

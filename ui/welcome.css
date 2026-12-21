@@ -1,0 +1,14 @@
+#delay{color:#bb432c}
+#setup{margin-bottom:8px}
+.intro{background:#10171c;color:#f8fafa}
+.intro form{border:0;padding:32px;background:radial-gradient(ellipse at 92% 2%,#174741,transparent 48%),#10171c}
+.intro header{display:none}
+.intro #welcome img{width:68px;height:68px;border-radius:18px}
+.intro h1{font-size:29px;letter-spacing:-1px;margin:14px 0}
+.intro p{display:flex;flex-direction:column;gap:10px;color:#ebf6f7;margin:0 0 12px;counter-reset:item}
+.intro p span{display:flex;align-items:center;gap:14px;line-height:1.4;padding:14px;background:#ffffff09;border:1px solid #ffffff0d;border-radius:16px}
+.intro p span:before{counter-increment:item;content:counter(item);border-radius:10px;background:#61e7cb15;color:#61e7cb;font-weight:bold;text-align:center;flex:0 0 32px;line-height:32px}
+.intro button{background:#222c32;color:#e4ebee}
+.intro .primary{background:#61e7cb;color:#092926;min-width:150px}
+.intro button:hover{filter:brightness(1.1)}
+@media(prefers-reduced-motion:no-preference){.intro form{animation:arrive .24s ease-out}@keyframes arrive{from{opacity:.2;transform:translateY(8px)}}}

@@ -242,6 +242,7 @@
         </div>
         <p>Axeron Browser працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.</p>
         <button id="openUpdates">Оновлення</button>
+        <div class="support"><a href="https://github.com/xolzp/Axeron-OSS/discussions" data-contact="ideas">Ідеї та відгуки</a><a href="https://github.com/xolzp/Axeron-OSS/issues/new" data-contact="bugs">Повідомити про помилку</a></div>
         <div class="support"><strong>Підтримка</strong><a href="mailto:axeron.support@gmail.com" data-contact="mail">axeron.support@gmail.com</a></div>
         <div class="support"><strong>Відкритий код</strong><a href="https://github.com/xolzp/Axeron-OSS" data-contact="github">GitHub · Axeron-OSS ↗</a></div>
         <div class="support"><small>© 2026 Xolzp · Axeron™</small>
@@ -278,7 +279,7 @@
     <article>
       <h2>Продуктивність</h2>
       <label>Увімкнути ліміт ОЗП <input type="checkbox" id="enabled" /></label>
-      <p id="usage"></p>
+      <p id="globalUsage"></p>
       <meter id="ramMeter" min="0" max="2048" value="0"></meter>
       <input type="range" min="512" max="8192" step="256" id="limit" />
       <label>512 МБ <span>8192 МБ</span></label>
@@ -288,6 +289,13 @@
         межа може спричинити збій. Після вивантаження сторінки незбережені дані
         можуть зникнути.</small
       >
+    </article>
+    <article>
+      <h2><label>Ліміт ОЗП на вкладку<input type="checkbox" id="tabLimitOn"></label></h2>
+      <label for="tabLimit"><span id="tabMemory"></span><strong id="tabTarget"></strong></label>
+      <input type="range" min="256" max="4096" step="128" id="tabLimit" aria-label="Ліміт ОЗП на вкладку">
+      <label>256 МБ <span>4096 МБ</span></label>
+      <p>М’який ліміт. Після 5 секунд перевищення вивантажуються лише неактивні вкладки з окремим процесом. Незбережені зміни можуть зникнути.</p>
     </article>
     </div></div></div>
   </section>

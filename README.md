@@ -38,6 +38,12 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.0 · First run, local PINs and per-tab memory controls
+
+New users get a welcome screen before creating their profile. Existing installations retain their sign-in settings. Under **Settings → Performance**, an optional per-tab target ranges from 256 to 4096 MB. The starting value is 1024 MB and the control is off by default. Axeron unloads an eligible idle tab after its main renderer stays over the target for five seconds. The active tab, media sessions, downloads and tabs sharing a main renderer are protected from this rule. This is an estimate and a soft limit. Unsaved edits can be lost. The global Windows memory limit remains independent.
+
+Use [Discussions](https://github.com/xolzp/Axeron-OSS/discussions) for feedback and [Issues](https://github.com/xolzp/Axeron-OSS/issues/new) for reproducible bugs. Report vulnerabilities privately via [SECURITY.md](SECURITY.md).
+
 ### 1.5.1 · Link handling
 
 Ordinary web links that request a new tab open inside Axeron, including links from the sidebar and private tabs. Middle-click and Ctrl+click keep your current tab in front. Explicit popup windows and sign-in flows that need a separate window remain available under your popup permissions.
@@ -94,9 +100,9 @@ Axeron Browser opens sign-in windows with a connection to the original tab or si
 
 Under **Bank cards → + Crypto wallet**, you can store a name, network, public address and 12 or 24 recovery words. The encrypted record stays in the local profile vault. Axeron Browser checks the word count only. It cannot recover funds or verify the phrase. Anyone with access to the unlocked vault can reveal the phrase. Keep a separate offline backup and never share the words with support or websites.
 
-To change a profile password, open **Settings → Profiles → Change password** next to that account. Enter the current password for the selected profile, then enter and confirm the new one. The minimum length is eight characters.
+To change a profile credential, open **Settings → Profiles → Change password** next to that account. Enter the existing credential, choose a password of at least eight characters or a four-digit PIN, then confirm it.
 
-Each profile has a separate master password shared by its saved logins and cards. Change it from either manager. There is no password recovery. Vault encryption covers vault records. Browsing history, bookmarks and other profile files are outside that vault.
+Each profile has a separate vault credential shared by saved logins, cards and wallet records. Change it from either manager. PIN mode uses Windows account protection and is weaker than a strong password. Prefer a long, unique password for sensitive data. Switch back to password mode before moving the profile or reinstalling Windows. There is no credential recovery. Vault encryption covers vault records. Browsing history, bookmarks and other profile files are outside that vault.
 
 ## Build from source
 

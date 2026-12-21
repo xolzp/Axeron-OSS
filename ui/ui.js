@@ -268,7 +268,7 @@ let sliding = false,
 function usage() {
   const range=$("#limit");
   range.style.setProperty("--fill",((range.value-512)/7680*100)+"%");
-  $("#usage").textContent =
+  $("#globalUsage").textContent =
     tr("Зараз використано: ") + mb + tr(" МБ / Ліміт: ") + $("#limit").value + tr(" МБ");
 }
 $("#limit").oninput = () => {

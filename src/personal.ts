@@ -1,5 +1,5 @@
 import {tr,defaultProfileNames} from "./language";
-import {app,BrowserWindow,ipcMain,powerMonitor,session} from "electron";
+import {app,BrowserWindow,ipcMain,powerMonitor,session,safeStorage} from "electron";
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from "node:fs";
 import {randomUUID,randomBytes,scrypt,timingSafeEqual} from "node:crypto";
 import {shell} from "electron";
@@ -14,10 +14,23 @@ function atomic(file:string,data:unknown){
 async function derive(password:string,salt:string){
   return new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,32,{N:131072,r:8,p:1,maxmem:192*1024*1024},(e,key)=>e?reject(e):resolve(key)))
 }
-async function digest(pass:string){
-  if([...pass].length<8||pass.length>256)throw Error(tr("Мінімум 8 символів. Відновити пароль неможливо."));
+function protect(text:string){
+  if(process.platform!=="win32"||!safeStorage.isEncryptionAvailable())throw Error(tr("Потрібен захист Windows"));
+  return safeStorage.encryptString(text).toString("base64");
+}
+function unprotect(data:string){return safeStorage.decryptString(Buffer.from(data,"base64"))}
+type Credential=string|{pin:string};
+export function newCredential(reply:string|null):Credential|null{
+  if(reply?.startsWith("pin:"))return {pin:reply.slice(4)};
+  return reply?.startsWith("pass:")?reply.slice(5):null;
+}
+async function digest(value:Credential){
+  const pin=typeof value!=="string";
+  const pass=pin?value.pin:value;
+  if(pin?!/^[0-9]{4}$/.test(pass):[...pass].length<8||pass.length>256)throw Error(tr("Пароль від 8 символів або PIN із 4 цифр"));
   const salt=randomBytes(24).toString("hex");
-  return salt+":"+(await derive(pass,salt)).toString("hex")
+  const hash=salt+":"+(await derive(pass,salt)).toString("hex");
+  return pin?"pin:"+protect(hash):hash;
 }
 type Profile={name:string,id:string,hash?:string};
 const nameKey=(name:string)=>name.trim().normalize("NFKC").toLowerCase();
@@ -31,25 +44,48 @@ export class Profiles{
       id,name:items.some(p=>p.id!==id&&nameKey(p.name)===nameKey(name))?name+" · "+id.slice(0,8):name
     }));
   }
+  isPin(id:string){return !!this.state.list.find(p=>p.id===id)?.hash?.startsWith("pin:")}
+  private verifying=new Set<string>();
+  private pinDelay(id:string){
+    const file=join(this.folder(id),"pin-delay.json");
+    const state=existsSync(file)?JSON.parse(readFileSync(file,"utf8")):{until:0,failures:0};
+    return {file,state};
+  }
   async verify(id:string,pass:string){
-    const pair=this.state.list.find(p=>p.id===id)?.hash?.split(":");
+    const hash=this.state.list.find(p=>p.id===id)?.hash;
+    if(!hash||this.verifying.has(id))return false;
+    const pin=hash.startsWith("pin:");
+    const lock=pin?this.pinDelay(id):null;
+    if(lock&&lock.state.until>Date.now())return false;
+    const pair=(pin?unprotect(hash.slice(4)):hash).split(":");
     if(!pair||pair.length!==2)return false;
     const expected=Buffer.from(pair[1],"hex");
-    return expected.length===32&&timingSafeEqual(expected,await derive(pass,pair[0]))
+    this.verifying.add(id);
+    try{
+      const valid=expected.length===32&&timingSafeEqual(expected,await derive(pass,pair[0]));
+      if(lock){
+        mkdirSync(this.folder(id),{recursive:true});
+        atomic(lock.file,valid?{until:0,failures:0}:{until:Date.now()+60000*retryMinutes(lock.state.failures),failures:Math.min(6,lock.state.failures+1)});
+      }
+      return valid;
+    }finally{this.verifying.delete(id)}
   }
   async unlock(win:BrowserWindow,restart:(id:string)=>void){
     const id=this.state.current,item=this.state.list.find(p=>p.id===id)!;
     let failed=false;
     for(;;){
-      const reply=await ask(win,{title:item.hash?tr("Увійти у профіль"):tr("Створіть пароль профілю"),choices:this.publicList,selected:id,
-        detail:(failed?tr("Неправильний пароль")+"\n":"")+this.publicList.find(p=>p.id===id)!.name+(item.hash?"":"\n"+tr("Мінімум 8 символів. Відновити пароль неможливо.")),
+      const reply=await ask(win,{title:item.hash?tr("Увійти у профіль"):tr("Спосіб входу"),choices:this.publicList,selected:id,
+        detail:(failed?tr("Неправильний пароль")+"\n":"")+this.publicList.find(p=>p.id===id)!.name,
+        pin:this.isPin(id),until:this.isPin(id)?this.pinDelay(id).state.until:0,
         mode:item.hash?"password":"new",ok:tr("Відкрити")});
       if(!reply)return false;
       if(reply.startsWith("switch:")){restart(reply.slice(7));return false}
-      if(!reply.startsWith("pass:"))return false;
       if(!item.hash){
-        item.hash=await digest(reply.slice(5));atomic(this.file,this.state);return true
+        const value=newCredential(reply);
+        if(value===null)return false;
+        item.hash=await digest(value);atomic(this.file,this.state);return true
       }
+      if(!reply.startsWith("pass:"))return false;
       if(await this.verify(id,reply.slice(5)))return true;
       failed=true;
     }
@@ -67,7 +103,7 @@ export class Profiles{
     if(!/^[0-9a-f-]{36}$/.test(id)||!this.state.list.some(p=>p.id===id))throw Error(tr("Невідомий профіль"));
     return join(this.root,"BX-Profiles",id)
   }
-  async create(name:string,pass:string){
+  async create(name:string,pass:Credential){
     name=name.trim();
     const duplicate=()=>this.state.list.some(p=>nameKey(p.name)===nameKey(name))||
       (this.state.list.some(p=>p.id==="default")&&defaultProfileNames().some(n=>nameKey(n)===nameKey(name)));
@@ -95,7 +131,7 @@ export class Profiles{
     const next={...this.state,list:this.state.list.filter(p=>p.id!==id)};
     atomic(this.file,next);this.state=next
   }
-  async changePassword(id:string,current:string,requestNext:()=>Promise<string|null>){
+  async changePassword(id:string,current:string,requestNext:()=>Promise<Credential|null>){
     const before=this.state.list.find(p=>p.id===id);
     if(!before?.hash||!await this.verify(id,current))throw Error(tr("Неправильний пароль"));
     const next=await requestNext();
@@ -134,9 +170,15 @@ export function initVault(){
   });
   ipcMain.handle("vault-file",(event,data?:any)=>{
     if(!panel||panel.isDestroyed()||event.sender!==panel.webContents||event.senderFrame!==panel.webContents.mainFrame)throw Error("Denied");
-    if(data===undefined)return existsSync(file)?JSON.parse(readFileSync(file,"utf8")):null;
+    if(data===undefined){
+      if(!existsSync(file))return null;
+      const stored=JSON.parse(readFileSync(file,"utf8"));
+      if(stored.v===2)return {...JSON.parse(unprotect(stored.protected)),pin:true};
+      return stored;
+    }
     if(data.v!==1||![data.salt,data.iv,data.box].every(v=>typeof v==="string"&&/^[a-zA-Z0-9+/]+=*$/.test(v))||data.box.length>8000000)throw Error("Bad vault");
-    atomic(file,{v:1,salt:data.salt,iv:data.iv,box:data.box});
+    const sealed={v:1,salt:data.salt,iv:data.iv,box:data.box};
+    atomic(file,data.pin===true?{v:2,protected:protect(JSON.stringify(sealed))}:sealed);
     return true
   });
   for(const event of ["lock-screen","suspend"])powerMonitor.on(event as "suspend",()=>panel?.destroy())

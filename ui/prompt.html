@@ -1,10 +1,16 @@
 <!DOCTYPE html><html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self';script-src 'self';style-src 'self';form-action 'none';base-uri 'none'">
 <title>Axeron Browser</title><link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="prompt.css">
-<link rel="stylesheet" href="controls.css">
+<link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="welcome.css">
 <body><form autocomplete="off">
 <header><img src="mark.png" width="26" alt="">Axeron Browser</header>
+<section id="welcome" hidden><img src="mark.png" alt=""></section>
 <h1></h1><select hidden></select><p></p>
+<section id="setup" hidden>
+  <select id="method" aria-label="Спосіб входу"><option value="password">Пароль</option><option value="pin">PIN</option></select>
+  <small id="methodHint"></small>
+</section>
+<small id="delay"></small>
 <div hidden><input id="pass" type="password" maxlength="256" placeholder="Пароль" autocomplete="new-password">
 <input id="again" type="password" maxlength="256" placeholder="Повторіть пароль" autocomplete="new-password"></div>
 <footer><button type="button">Скасувати</button><button class="primary"></button></footer>
