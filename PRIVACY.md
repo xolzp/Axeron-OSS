@@ -2,11 +2,13 @@
 
 ## Optional Tor window
 
-Only the separate private Tor window uses the Tor client. First use or a missing or changed binary triggers a direct HTTPS request to dist.torproject.org for the Windows x64 Expert Bundle (16.0.4, Tor 0.4.9.18). That server sees your normal network address. The pinned version changes through Axeron updates. The verified client and license remain in the profile. The Tor client runs separately and connects to relays. Axeron checks check.torproject.org through its local SOCKS5 proxy before allowing browsing. Searches in this window use DuckDuckGo. Other tabs, browser updates and other browser services keep their normal connections.
+Only the separate private Tor window uses the Tor client. First use or a missing or changed binary triggers a direct HTTPS request to dist.torproject.org for the Windows x64 Expert Bundle (16.0.4, Tor 0.4.9.18). That server sees your normal network address. The pinned version changes through Axeron updates. The verified client and license remain in the profile. The Tor client runs separately and connects to relays.
+
+The start page is local. Axeron checks `https://check.torproject.org/api/ip` in the background through its local SOCKS5 proxy before enabling browsing. Navigation to the verification host is blocked in the Tor window. Searches in this window go to DuckDuckGo when submitted. Other tabs, browser updates and other browser services keep their normal connections.
 
 The Tor window uses a temporary Chromium partition and does not add visits to Axeron history. Closing the window stops its Tor client and requests cleanup of temporary state. A crash can leave temporary files. Do not rely on this for anonymity. Chromium fingerprinting, accounts, operating system activity and traffic correlation can expose identity. See the [Tor Project guidance](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/).
 
-Version 1.6.4 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.6.5 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 

@@ -1,10 +1,36 @@
-*{box-sizing:border-box}body{margin:0;background:#101015;color:#f4f4fa;font:15px "Segoe UI",sans-serif}
-form{height:62px;display:flex;align-items:center;gap:6px;background:#1c1b24;padding:10px}
-button,input{font:inherit;background:#292832;border:0;color:inherit;border-radius:12px;height:40px;padding:0 16px}
-button{cursor:pointer;transition:background .16s}form button{font-size:21px;width:40px;padding:0;background:transparent}
-button:hover{background:#464451}button:disabled,input:disabled{opacity:.45;cursor:default}
-strong{color:#c6afff;padding:0 10px}input{flex:1;min-width:0;outline-color:#ab8fff}
-main{margin:14vh auto 0;text-align:center;max-width:490px;padding:18px}
-b{font-size:54px;color:#bc9eff}h1{font-size:32px;letter-spacing:-1px;margin:8px auto 20px}
-p{line-height:1.6;color:#bcb9c9;margin:24px 0}output{color:#d4c4ff}
-body.ready main{display:none}body.ready strong{color:#79e0c8}
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d11;color:#f7f7fb;font:15px "Segoe UI Variable","Segoe UI",sans-serif}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg[hidden],nav,.browsing h1,.browsing output,.browsing .search>svg{display:none}
+main{min-height:100vh;display:grid;align-content:center;justify-items:center;padding:24px 36px 11vh;background:radial-gradient(ellipse 48% 48% at 50% 35%,#1b1727,transparent)}
+h1{display:flex;align-items:center;gap:.23em;font-size:clamp(32px,4vw,44px);line-height:1.1;letter-spacing:-.045em;margin:0 0 30px;font-weight:650}
+h1 svg{width:1em;height:1em;margin-right:.1em;stroke-width:1.45}
+h1 svg,h1 span,#home{color:#c1a6ff}
+h1 span{font-weight:400}
+form,.search,button,.browsing nav,output{display:flex;align-items:center}
+form{width:min(100%,620px)}
+.search{gap:14px;flex:1;min-width:0;background:#1d1c25;border:1px solid #373441;border-radius:32px;padding:8px 9px 8px 20px;transition:border-color .18s,box-shadow .18s}
+.search>svg{color:#a9a5b9}
+.search:focus-within{border-color:#a88ee4;box-shadow:0 0 0 4px #ac8aea12}
+input,button{background:none;color:inherit;font:inherit;border:0}
+input{flex:1;min-width:0;font-size:16px;outline:none;height:40px}
+input::placeholder{color:#aaa7b8}
+button{height:38px;min-width:38px;justify-content:center;gap:6px;border-radius:50%;cursor:pointer;transition:background .15s}
+button:hover{background:#ffffff12}
+button:disabled{opacity:.46;cursor:default}
+button:focus-visible{outline:2px solid #cfbaff}
+button[type=submit]{background:#c6adff;color:#1d1330}
+button[type=submit]:enabled:hover{background:#ddccff}
+output{gap:8px;margin-top:19px;color:#b2aebf;font-size:13px}
+output::before{content:"";width:7px;height:7px;border-radius:50%;background:#ba9aff}
+.ready output::before{background:#65dec0}
+.error output::before{background:#ff907f}
+.browsing main{display:block;min-height:0;padding:10px;background:#18171f}
+.browsing form{width:100%;gap:8px;height:42px}
+.browsing .search{padding:2px 4px 2px 14px;background:#26252f}
+.browsing input{font-size:15px;height:36px}
+.browsing button[type=submit]{height:34px;min-width:34px;background:none;color:#c6adff}
+.browsing button[type=submit]:hover{background:#ffffff12}
+#home{padding:0 12px;border-radius:20px;font-weight:600}
+.error .search{border-color:#ff907f}
+@media(prefers-reduced-motion:reduce){*{transition:none}}

@@ -1,3 +1,16 @@
+# Axeron 1.6.4 vs 1.6.3 and Chrome
+
+Median private working set in MiB across the Windows process tree, three fresh profiles per browser. The Axeron runs used instrumented copies of the released app bundles before the Tor home changes. The memory limit was off. Each round rotated the starting browser. The same 20 live sites opened 2.3 seconds apart, followed by a 20-second wait.
+
+| Sample | Axeron 1.6.3 | Axeron 1.6.4 | Chrome 159.0.8154.113 |
+|---|---:|---:|---:|
+| Idle at 10 seconds | 122 | 112 | 188 |
+| 20 tabs | 1122 | 1125 | 1169 |
+| 20 seconds after closing sites | 412 | 376 | 251 |
+| 45 seconds after closing sites | 203 | 171 | 214 |
+
+All runs kept 20 tabs open. In order by round, the 20-tab samples were 1087, 1122, 1242 MiB for 1.6.3, 1125, 1116, 1249 for 1.6.4 and 1130, 1175, 1169 for Chrome. One page was still pending at sampling in the first 1.6.3 run and the last two Chrome runs. Chrome recorded 19 successful document responses in the last run. All other runs recorded 20. The 3 MiB median difference between Axeron versions is small relative to run-to-run variation. These snapshots cannot establish a causal effect of the rendering fix or rule out a long-term leak.
+
 # Local optimization build vs 1.6.1 and Chrome
 
 Windows x64 private working set, MiB, summed across each process tree. This approximates the Memory column in Task Manager. These are resident private pages, distinct from committed memory used by the Axeron limiter. The test does not trim working sets.

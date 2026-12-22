@@ -13,7 +13,11 @@ app.whenReady().then(async()=>{
     if(path.basename(file)==="tor.exe"&&file.startsWith(dir+path.sep))torProcess=child;
     return child;
   };
-  const {openTor,route}=require("../dist/tor");
+  const {openTor,route,torPageAllowed}=require("../dist/tor");
+  for(const u of ["https://check.torproject.org/","http://CHECK.TORPROJECT.ORG.:80/test","https://check.torproject.org/api/ip","file:///C:/"]){
+    assert.equal(torPageAllowed(u),false);
+  }
+  assert(torPageAllowed("https://example.org/"));
   require("../dist/language").initLanguage();
   const s=session.fromPartition("tor-offline");
   await route(s,1);
@@ -34,6 +38,25 @@ app.whenReady().then(async()=>{
     if(!await win.webContents.executeJavaScript("document.querySelector('input').disabled"))break;
     if(/блок|blocked|bloqu|gesperrt/i.test(label))throw Error("Connection failed");
   }
+  const ui=script=>win.webContents.executeJavaScript(script);
+  const submit=value=>ui('document.querySelector("input").value='+JSON.stringify(value)+';document.querySelector("form").requestSubmit()');
+  await wait(1600);
+  assert.equal(win.contentView.children.length,0);
+  assert(await ui("document.querySelector('h1').offsetHeight>0 && document.activeElement===document.querySelector('input')"));
+  if(process.env.AX_TOR_PREVIEW)fs.writeFileSync(process.env.AX_TOR_PREVIEW,(await win.webContents.capturePage()).toPNG());
+  await submit("https://check.torproject.org/");await wait(300);
+  assert.equal(win.contentView.children.length,0);
+  assert(await ui("document.body.classList.contains('error')"));
+  console.log("Local search home, no automatic page, verification site blocked");
+  await submit("axeron browser");await wait(300);
+  const search=win.contentView.children.at(-1).webContents;
+  for(let i=0;i<100&&!search.isDestroyed()&&!search.getURL();i++)await wait(200);
+  assert.match(search.getURL(),/^https:\/\/(?:[a-z]+\.)?duckduckgo\.com\//);
+  await ui("document.querySelector('#home').click()");await wait(500);
+  assert(search.isDestroyed());
+  assert(await ui("!document.querySelector('input').value && document.querySelector('h1').offsetHeight>0"));
+  console.log("DuckDuckGo search and return home");
+  await submit("https://example.org/");await wait(300);
   const w=win.contentView.children.at(-1).webContents;
   assert(!w.session.isPersistent());
   assert.equal(w.getWebRTCIPHandlingPolicy(),"disable_non_proxied_udp");

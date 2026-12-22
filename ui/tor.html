@@ -1,12 +1,32 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
-<title>Axeron · Tor</title><link rel="stylesheet" href="tor.css"></head>
-<body><form>
-<button type="button" id="back" title="Назад">←</button><button type="button" id="forward" title="Вперед">→</button>
-<button type="button" id="reload" title="Оновити">↻</button>
-<strong>◉ Tor</strong><input disabled autocomplete="off" spellcheck="false" dir="ltr" placeholder="Пошук або адреса сайту">
-<button type="submit" title="Перейти">→</button></form>
-<main><b>◉</b><h1>Axeron · Tor</h1><output role="status">…</output>
-<p>Це приватне вікно Axeron через Tor. Воно не має всіх засобів захисту Tor Browser. Завантаження, спливаючі вікна та доступ до пристроїв вимкнено.</p>
-<button id="close">Закрити</button></main>
-<script src="tor.js"></script></body></html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Axeron · Tor</title>
+  <link rel="stylesheet" href="tor.css">
+</head>
+<body>
+  <svg hidden aria-hidden="true"><symbol id="onion" viewBox="0 0 24 24">
+    <path d="M12 2a10 10 0 0 0 0 20V2zm0 4a6 6 0 0 0 0 12m0-8a2 2 0 0 0 0 4M15 2.5a10 10 0 0 1 0 19M15 7a6 6 0 0 1 0 10"/>
+  </symbol></svg>
+  <main>
+    <h1><svg aria-hidden="true"><use href="#onion"/></svg>Axeron <span>Tor</span></h1>
+    <form role="search" autocomplete="off">
+      <nav>
+        <button type="button" id="back" title="Назад"><svg><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <button type="button" id="forward" title="Вперед"><svg><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <button type="button" id="reload" title="Оновити"><svg><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg></button>
+        <button type="button" id="home" title="На головну"><svg><use href="#onion"/></svg>Tor</button>
+      </nav>
+      <div class="search">
+        <svg aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input disabled autocomplete="off" spellcheck="false" dir="auto" placeholder="Пошук у DuckDuckGo або адреса сайту">
+        <button type="submit" title="Перейти" disabled><svg><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </form>
+    <output role="status">…</output>
+  </main>
+  <script src="tor.js"></script>
+</body>
+</html>

@@ -1,4 +1,8 @@
 {
+  "На головну": {"uk":"На головну","en":"Home","ru":"На главную","es":"Inicio","de":"Startseite"},
+  "Підключено до Tor": {"uk":"Підключено до Tor","en":"Connected to Tor","ru":"Подключено к Tor","es":"Conectado a Tor","de":"Mit Tor verbunden"},
+  "Сторінку заблоковано": {"uk":"Сторінку заблоковано","en":"Page blocked","ru":"Страница заблокирована","es":"Página bloqueada","de":"Seite blockiert"},
+  "Пошук у DuckDuckGo або адреса сайту": {"uk":"Пошук у DuckDuckGo або адреса сайту","en":"Search DuckDuckGo or enter an address","ru":"Поиск в DuckDuckGo или адрес сайта","es":"Buscar en DuckDuckGo o introducir una dirección","de":"Mit DuckDuckGo suchen oder Adresse eingeben"},
   "Помилка завантаження": {"uk":"Помилка завантаження","en":"Load failed","ru":"Ошибка загрузки","es":"Error de carga","de":"Fehler beim Laden"},
   "Вийти": {"uk":"Вийти","en":"Exit","ru":"Выход","es":"Salir","de":"Beenden"},
   "На весь екран": {"uk":"На весь екран","en":"Full screen","ru":"На весь экран","es":"Pantalla completa","de":"Vollbild"},

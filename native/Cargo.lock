@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "browser_x"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "adblock",
  "napi",

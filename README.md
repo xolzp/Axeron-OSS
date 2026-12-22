@@ -38,6 +38,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.5 · Private browsing from the sidebar
+
+Choose **Private window with Tor** next to the regular private browsing button. The local search page stays open while Axeron verifies the Tor connection in the background. Enter a URL or search DuckDuckGo once connected. Click **Tor** beside the address bar to close the current page and return to search in the same session. Close the window to end the session.
+
 ### 1.6.4 · New tab background fix
 
 Fixed a dark rectangle in the upper-left corner of the new tab page. Axeron keeps full color precision while retaining Chromium’s low-memory mode. Run `node tests/background.cjs` after building to check the background in three themes.

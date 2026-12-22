@@ -1,5 +1,6 @@
 import {contextBridge,ipcRenderer} from "electron";
-const {messages}=ipcRenderer.sendSync("bx-language");
+const {messages,lang}=ipcRenderer.sendSync("bx-language");
+window.addEventListener("DOMContentLoaded",()=>{document.documentElement.lang=lang});
 contextBridge.exposeInMainWorld("tor",{
   text:(key:string)=>messages[key]||key,
   send:(action:string,value:string)=>ipcRenderer.send("tor-command",action,value),

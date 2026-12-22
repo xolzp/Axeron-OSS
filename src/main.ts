@@ -1898,6 +1898,10 @@ app.whenReady().then(async () => {
         throw Error("Missing context action "+action+" "+detail+" "+await menu?.webContents.executeJavaScript("Array.from(document.querySelectorAll('button')).map(b=>b.dataset.action)"));
       };
       await new Promise(r=>setTimeout(r,300));
+      if(!await win.webContents.executeJavaScript(`['incognito','tor'].every(id=>
+        document.querySelector('#side-'+id)?.getBoundingClientRect().width>0 &&
+        document.querySelector('#featureList input[value="'+id+'"]')
+      )`))throw Error("Missing private browsing sidebar controls");
       await win.webContents.executeJavaScript("document.querySelector('#appMenu').click()");
       let testedMenu=false;
       for(let i=0;i<50&&!testedMenu;i++){

@@ -12,6 +12,13 @@ const archiveHash="a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702db
 const binaryHash="67a4e82af0ff88e04d0cda06d185ce9f140001f182d485295f6e0442925abf43";
 const digest=(data:Buffer)=>createHash("sha256").update(data).digest("hex");
 const check="https://check.torproject.org/api/ip";
+// The exit check is a background API request only. It must never become a page.
+export function torPageAllowed(raw:string){
+  try{
+    const url=new URL(raw);
+    return ["http:","https:"].includes(url.protocol)&&url.hostname.replace(/\.+$/,"")!=="check.torproject.org";
+  }catch{return false}
+}
 async function install(signal:AbortSignal,notify:()=>void){
   const base=join(app.getPath("userData"),"tor-"+version);
   await mkdir(base,{recursive:true});
@@ -82,21 +89,33 @@ export function openTor(owner:BrowserWindow){
   let verified=false,child:ChildProcess|undefined,dir="",page:WebContentsView|undefined;
   const online=(u:string)=>/^https?:\/\//i.test(u);
   const status=(key:string,suffix="")=>{
-    if(!win.isDestroyed())shell.send("tor-state",{label:tr(key)+suffix,verified,url:page?.webContents.getURL()||""});
+    const error=signal.aborted||key==="Помилка завантаження"||key==="Сторінку заблоковано";
+    if(!win.isDestroyed())shell.send("tor-state",{label:tr(key)+suffix,verified,browsing:!!page,error,url:page?.webContents.getURL()||""});
   };
-  const stop=()=>{
-    verified=false;abort.abort();
+  const closePage=()=>{
     if(page){
       const v=page;page=undefined;
       if(!win.isDestroyed())win.contentView.removeChildView(v);
       if(!v.webContents.isDestroyed())v.webContents.close({waitForBeforeUnload:false});
     }
+    htmlFullscreen=false;
+  };
+  const stop=()=>{
+    verified=false;abort.abort();
+    closePage();
     if(child&&!child.killed&&child.exitCode===null)child.kill();
     void s.closeAllConnections().catch(()=>{});
     void s.clearStorageData().catch(()=>{});
   };
   const fail=()=>{if(!signal.aborted){stop();status("Tor недоступний. Доступ заблоковано.")}};
-  s.webRequest.onBeforeRequest((d,cb)=>cb({cancel:signal.aborted||(!verified?d.url!==check:!online(d.url)&&!/^wss?:|^data:|^blob:|^about:blank/.test(d.url))}));
+  s.webRequest.onBeforeRequest((d,cb)=>{
+    const frame=d.resourceType==="mainFrame"||d.resourceType==="subFrame";
+    let allowed=false;
+    if(!verified)allowed=!frame&&d.url===check;
+    else if(frame&&online(d.url))allowed=torPageAllowed(d.url);
+    else if(d.resourceType!=="mainFrame")allowed=online(d.url)||/^(?:wss?:|data:|blob:|about:blank)/.test(d.url);
+    cb({cancel:signal.aborted||!allowed});
+  });
   const canExpand=(w:Electron.WebContents|null)=>verified&&!!w&&w===page?.webContents&&!w.isDestroyed()&&online(w.getURL());
   s.setPermissionRequestHandler((w,p,cb)=>cb(p==="fullscreen"&&canExpand(w)));
   s.setPermissionCheckHandler((w,p)=>p==="fullscreen"&&canExpand(w));
@@ -121,16 +140,27 @@ export function openTor(owner:BrowserWindow){
   const command=(event:Electron.IpcMainEvent,action:string,input:string)=>{
     if(event.sender!==shell||event.senderFrame!==shell.mainFrame)return;
     if(action==="close"){win.close();return}
-    if(!verified||!page)return;
+    if(!verified)return;
+    if(action==="home"){
+      closePage();shell.focus();status("Підключено до Tor");return;
+    }
+    if(action==="go"&&typeof input==="string"&&input.trim()){
+      const value=input.trim();
+      const url=online(value)?value:/^[\w.-]+\.[a-z]{2,}(?:[/:?#]|$)/i.test(value)?"https://"+value:"https://duckduckgo.com/?q="+encodeURIComponent(value);
+      if(!torPageAllowed(url)){status("Сторінку заблоковано");return}
+      const w=(page??createPage()).webContents;
+      status("Tor");
+      void w.loadURL(url).catch((err)=>{
+        if(page?.webContents!==w||err.code==="ERR_ABORTED")return;
+        closePage();shell.focus();status("Помилка завантаження");
+      });
+      w.focus();return;
+    }
+    if(!page)return;
     const w=page.webContents,h=w.navigationHistory;
     if(action==="back"&&h.canGoBack())h.goBack();
     if(action==="forward"&&h.canGoForward())h.goForward();
     if(action==="reload")w.reload();
-    if(action==="go"&&typeof input==="string"&&input.trim()){
-      const value=input.trim();
-      const url=online(value)?value:/^[\w.-]+\.[a-z]{2,}(?:[/:?#]|$)/i.test(value)?"https://"+value:"https://duckduckgo.com/?q="+encodeURIComponent(value);
-      void w.loadURL(url).catch(()=>status("Помилка завантаження"));w.focus();
-    }
   };
   ipcMain.on("tor-command",command);
   const end=()=>win.destroy();
@@ -162,6 +192,9 @@ export function openTor(owner:BrowserWindow){
       if(!result.ok||(await result.json() as {IsTor?:boolean}).IsTor!==true)throw Error("verification");
     }finally{clearTimeout(timer)}
     signal.throwIfAborted();
+    verified=true;status("Підключено до Tor");
+  })().catch(fail);
+  function createPage(){
     const view=page=new WebContentsView({webPreferences:{session:s,sandbox:true,contextIsolation:true,nodeIntegration:false,
       devTools:false,disableBlinkFeatures:"WebRTC,WebBluetooth,WebUSB,WebSerial,WebHID,ServiceWorker"}});
     const w=view.webContents;
@@ -169,14 +202,14 @@ export function openTor(owner:BrowserWindow){
     w.on("leave-html-full-screen",()=>{htmlFullscreen=false;layout()});
     w.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
     w.setWindowOpenHandler(()=>({action:"deny"}));
-    w.on("will-navigate",(e,url)=>{if(!online(url))e.preventDefault()});
-    w.on("will-redirect",(e,url)=>{if(!online(url))e.preventDefault()});
+    w.on("will-navigate",(e,url)=>{if(!torPageAllowed(url))e.preventDefault()});
+    w.on("will-redirect",(e,url)=>{if(!torPageAllowed(url))e.preventDefault()});
     w.on("did-navigate",()=>status("Tor"));
     w.on("did-navigate-in-page",()=>status("Tor"));
     w.on("render-process-gone",fail);
-    keys(w);verified=true;status("Tor");
+    keys(w);
     win.contentView.addChildView(view);layout();
-    void w.loadURL("https://check.torproject.org/").catch(()=>{if(!signal.aborted)status("Tor")});
-  })().catch(fail);
+    return view;
+  }
   return win;
 }
