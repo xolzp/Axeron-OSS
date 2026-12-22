@@ -4,6 +4,26 @@ const fs=require("node:fs");
 const {join}=require("node:path");
 const core=require("../dist/browser_x.node");
 
+test("batch process samples round sizes, expire missing PIDs and exclude shared renderers",()=>{
+  const b=new core.TabBudget();
+  b.measure([1,513*1024,2,600*1024,3,1024.5*1024]);
+  const rows=[11,1,0,1,12,2,0,1,13,2,0,1,14,3,0,0];
+  assert.equal(b.sampleMeasured(rows,0,512,0),0);
+  assert.equal(b.mb(14),1025);
+  assert.equal(b.mb(12),null);
+  assert.equal(b.sampleMeasured(rows,0,512,5000),11);
+  b.measure([]);
+  assert.equal(b.sampleMeasured(rows,0,512,11000),0);
+  assert.equal(b.mb(11),null);
+});
+test("batch lifecycle matches single-tab decisions",()=>{
+  const ages=[0,9999,10000,60000,120001,300000,900001,3000000];
+  for(const game of [false,true])for(const eco of [false,true]){
+    const expected=ages.flatMap((age,i)=>{const a=core.lifecyclePolicy(age,true,game,eco,5);return a?[i,a]:[]});
+    assert.deepEqual(core.lifecyclePlan(ages,game,eco,5),expected);
+  }
+});
+
 test("Rust process accounting aggregates duplicate PIDs and expires stale samples",()=>{
   const b=new core.TabBudget();
   assert.equal(b.measure([1,512,2,1024,1,768]),2);

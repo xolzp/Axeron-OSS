@@ -1,3 +1,24 @@
+# Axeron 1.6.6 vs 1.6.5 and Chrome
+
+Median private working set in MiB, summed across the Windows process tree. We used tests/compare.cjs with tests/working-set.rs on one PC. Each browser had three fresh profiles. Axeron ran instrumented copies of the 1.6.5 release and 1.6.6 build with the RAM limiter off. Chrome used a blank page at idle. Axeron used its new tab page. No forced working set trimming was used.
+
+| Sample | Axeron 1.6.5 | Axeron 1.6.6 | Chrome 159.0.8154.113 |
+|---|---:|---:|---:|
+| Idle at 10 seconds | 114 | 112 | 189 |
+| 20 live sites | 1108 | 1096 | 1211 |
+| 20 seconds after closing sites | 407 | 203 | 397 |
+| 45 seconds after closing sites | 205 | 197 | 208 |
+
+The 20 sites opened 2.3 seconds apart with a further 20-second wait. All runs had 20 successful document responses. Chrome had 17 completed loads in its final run, all other samples had 20. Site content and process counts varied. These are local snapshots, not a general speed ranking.
+
+| Browser | 20 tabs by round | 20 s after closing | 45 s after closing |
+|---|---|---|---|
+| 1.6.5 | 1108 / 1150 / 1103 | 377 / 447 / 407 | 170 / 234 / 205 |
+| 1.6.6 | 1085 / 1243 / 1096 | 213 / 203 / 173 | 212 / 197 / 166 |
+| Chrome | 1211 / 1399 / 1015 | 397 / 473 / 236 | 208 / 267 / 198 |
+
+At 20 seconds after closing, the two website service workers remained running in all three 1.6.5 samples and zero in 1.6.6. By 45 seconds both versions had zero. The median difference fell from 204 MiB to 8 MiB. The most consistent gain was earlier reclamation. The test did not measure the individual contribution of the Rust changes.
+
 # Axeron 1.6.4 vs 1.6.3 and Chrome
 
 Median private working set in MiB across the Windows process tree, three fresh profiles per browser. The Axeron runs used instrumented copies of the released app bundles before the Tor home changes. The memory limit was off. Each round rotated the starting browser. The same 20 live sites opened 2.3 seconds apart, followed by a 20-second wait.

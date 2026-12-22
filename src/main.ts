@@ -24,6 +24,7 @@ import {
   WebContents,
 } from "electron";
 import { join } from "node:path";
+import {scheduleIdleCleanup} from "./idle-cleanup";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { createJob } from "./job";
 import { createServer } from "node:http";
@@ -868,6 +869,9 @@ function closeTab(t: Tab,batch=false) {
     else add();
   }
   discard(t);
+  if(!t.private&&!dock&&!tabs.some(tab=>tab.view)){
+    scheduleIdleCleanup(session.fromPartition(partition),()=>!win.isDestroyed()&&!dock&&!tabs.some(tab=>tab.view)&&!downloads.jobs.size);
+  }
   if(t.private&&!tabs.some(a=>a.private)){
     const retired=session.fromPartition(privatePartition);
     privateExceptions.clear();
@@ -918,18 +922,17 @@ async function lifecycle(t:Tab,freeze:boolean){
   }
 }
 const tabBudget=new core.TabBudget();
-function enforceTabLimit(memory:Pick<typeof tabBudget,"processMb">,now:number){
+function enforceTabLimit(memory:typeof tabBudget,now:number){
   const rows:number[]=[];
   for(const t of tabs){
     const w=t.view?.webContents;
     if(!w||w.isDestroyed())continue;
-    const pid=w.getOSProcessId(),size=memory.processMb(pid);
-    if(pid<=0||size==null)continue;
-    const mb=Math.round(size);
-    const eligible=config.tabLimitOn&&mb>config.tabLimit&&!t.changing&&idle(t);
-    rows.push(w.id,pid,mb,Number(eligible));
+    const pid=w.getOSProcessId();
+    if(pid<=0)continue;
+    const eligible=config.tabLimitOn&&!t.changing&&idle(t);
+    rows.push(w.id,pid,0,Number(eligible));
   }
-  const id=tabBudget.sample(rows,dock?.view.webContents.getOSProcessId()??0,config.tabLimitOn?config.tabLimit:0,now);
+  const id=memory.sampleMeasured(rows,dock?.view.webContents.getOSProcessId()??0,config.tabLimitOn?config.tabLimit:0,now);
   if(!id)return false;
   const victim=tabs.find(t=>t.view?.webContents.id===id);
   if(!victim||!idle(victim))return false;
@@ -958,10 +961,9 @@ function tick() {
   try { used = applyLimit?.commit() ?? electronMB } catch {}
   const now = Date.now();
   reconcileFreeze();
-  for(const t of tabs){
-    if(!config.freeze)break;
-    if(t.changing||t===active||!t.view)continue;
-    const action=policy(t,now);
+  const plan=config.freeze&&tabs.length>1?core.lifecyclePlan(tabs.map(t=>t.changing||t===active||!t.view?0:now-t.last),config.game,eco(),config.minutes):[];
+  for(let i=0;i<plan.length;i+=2){
+    const t=tabs[plan[i]],action=plan[i+1];
     if(action===2){if(idle(t))discard(t)}
     else if(action===1&&!t.frozen&&idle(t))void lifecycle(t,true);
   }

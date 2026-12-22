@@ -20,6 +20,19 @@ pub fn game_target(enabled: bool, limit: u32) -> u32 {
     }
 }
 
+// Return indices and actions only for tabs that need attention.
+#[napi]
+pub fn lifecycle_plan(ages: Vec<f64>, game: bool, eco: bool, minutes: u32) -> Vec<u32> {
+    let mut plan = Vec::new();
+    for (i, age) in ages.into_iter().enumerate() {
+        let action = lifecycle_policy(age, true, game, eco, minutes);
+        if action != 0 {
+            plan.extend([i as u32, action]);
+        }
+    }
+    plan
+}
+
 // 0 = keep, 1 = freeze, 2 = discard. Electron checks eligibility immediately before applying.
 #[napi]
 pub fn lifecycle_policy(age: f64, enabled: bool, game: bool, eco: bool, minutes: u32) -> u32 {

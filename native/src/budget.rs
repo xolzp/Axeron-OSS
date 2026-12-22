@@ -49,6 +49,18 @@ impl TabBudget {
         crate::policy::victim(sizes, last)
     }
 
+    // Resolve the last process snapshot in a single JS/native call per tick.
+    #[napi]
+    pub fn sample_measured(&mut self, mut rows: Vec<u32>, dock: u32, limit: u32, now: f64) -> u32 {
+        for row in rows.chunks_exact_mut(4) {
+            match self.process_mb(row[1]) {
+                Some(size) => row[2] = size.round() as u32,
+                None => row[1] = 0,
+            }
+        }
+        self.sample(rows, dock, limit, now)
+    }
+
     // Rows are [webContents id, process id, rounded MiB, eligible].
     // Zero denotes a shared process or no victim. Keep allocations across ticks.
     #[napi]

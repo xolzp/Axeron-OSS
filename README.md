@@ -38,6 +38,12 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.6 · Memory after closing tabs
+
+Eight seconds after the last regular site closes, Axeron checks whether any pages or downloads still need the session. If the session is idle, it requests an early stop for the same HTTP and HTTPS service workers that were running at close. This can interrupt background work such as a pending sync. Registrations and local data stay in place. Extension workers are excluded. Chromium can restart a worker on a later visit or event.
+
+Rust now processes tab memory samples and freeze or discard decisions in batches. See [measurements](BENCHMARK.md). After building, run `npx --no-install electron tests/idle-cleanup.cjs` to check that reopening a page protects the worker and that site storage survives cleanup.
+
 ### 1.6.5 · Private browsing from the sidebar
 
 Choose **Private window with Tor** next to the regular private browsing button. The local search page stays open while Axeron verifies the Tor connection in the background. Enter a URL or search DuckDuckGo once connected. Click **Tor** beside the address bar to close the current page and return to search in the same session. Close the window to end the session.

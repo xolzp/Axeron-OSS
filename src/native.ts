@@ -10,6 +10,7 @@ interface Core{
   TabBudget:new()=>{
     measure(pairs:number[]):number;
     processMb(pid:number):number|null;
+    sampleMeasured(rows:number[],dock:number,limit:number,now:number):number;
     heaviest(pids:number[],last:number[]):number;
     mb(id:number):number|null;
     sample(rows:number[],dock:number,limit:number,now:number):number;
@@ -25,6 +26,7 @@ interface Core{
   saving(manual:boolean,auto:boolean,onBattery:boolean,percent:number,threshold:number):boolean;
   gameTarget(enabled:boolean,limit:number):number;
   lifecyclePolicy(age:number,enabled:boolean,game:boolean,eco:boolean,minutes:number):number;
+  lifecyclePlan(ages:number[],game:boolean,eco:boolean,minutes:number):number[];
   pressure(used:number,enabled:boolean,limit:number,game:boolean,collecting:boolean,due:boolean):number;
   victim(sizes:number[],last:number[]):number;
   block(host:string,path:string,kind:string,level:number,external:boolean):boolean;
