@@ -97,8 +97,9 @@ export function openTor(owner:BrowserWindow){
   };
   const fail=()=>{if(!signal.aborted){stop();status("Tor недоступний. Доступ заблоковано.")}};
   s.webRequest.onBeforeRequest((d,cb)=>cb({cancel:signal.aborted||(!verified?d.url!==check:!online(d.url)&&!/^wss?:|^data:|^blob:|^about:blank/.test(d.url))}));
-  s.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
-  s.setPermissionCheckHandler(()=>false);
+  const canExpand=(w:Electron.WebContents|null)=>verified&&!!w&&w===page?.webContents&&!w.isDestroyed()&&online(w.getURL());
+  s.setPermissionRequestHandler((w,p,cb)=>cb(p==="fullscreen"&&canExpand(w)));
+  s.setPermissionCheckHandler((w,p)=>p==="fullscreen"&&canExpand(w));
   s.on("will-download",e=>e.preventDefault());
   const layout=()=>{
     const [width,height]=win.getContentSize();
@@ -108,10 +109,11 @@ export function openTor(owner:BrowserWindow){
   win.on("resize",layout);
   win.on("enter-full-screen",layout);
   win.on("leave-full-screen",layout);
+  let htmlFullscreen=false;
   const keys=(w:Electron.WebContents)=>w.on("before-input-event",(e,k)=>{
     if(k.type!=="keyDown"||k.isAutoRepeat)return;
     if(k.key==="F11"){e.preventDefault();win.setFullScreen(!win.isFullScreen())}
-    if(k.key==="Escape"&&win.isFullScreen())win.setFullScreen(false);
+    if(k.key==="Escape"&&!htmlFullscreen&&win.isFullScreen())win.setFullScreen(false);
     if(k.control&&k.key.toLowerCase()==="l"){e.preventDefault();win.setFullScreen(false);shell.focus();shell.send("tor-focus")}
     if(k.control&&k.key.toLowerCase()==="w"){e.preventDefault();win.close()}
   });
@@ -163,6 +165,8 @@ export function openTor(owner:BrowserWindow){
     const view=page=new WebContentsView({webPreferences:{session:s,sandbox:true,contextIsolation:true,nodeIntegration:false,
       devTools:false,disableBlinkFeatures:"WebRTC,WebBluetooth,WebUSB,WebSerial,WebHID,ServiceWorker"}});
     const w=view.webContents;
+    w.on("enter-html-full-screen",()=>{htmlFullscreen=true;layout()});
+    w.on("leave-html-full-screen",()=>{htmlFullscreen=false;layout()});
     w.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
     w.setWindowOpenHandler(()=>({action:"deny"}));
     w.on("will-navigate",(e,url)=>{if(!online(url))e.preventDefault()});

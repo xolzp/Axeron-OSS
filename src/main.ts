@@ -470,8 +470,34 @@ function update(message = "", focus = false) {
   });
 }
 let dock:{view:WebContentsView,site:string,url:string,incognito:boolean}|undefined;
+let fullscreenView:WebContentsView|undefined;
+let manualFullscreen=false;
+function stopVideoFullscreen(view?:WebContentsView){
+  if(!view||fullscreenView!==view)return;
+  fullscreenView=undefined;
+  const w=view.webContents;
+  if(!w.isDestroyed())void w.executeJavaScript("if(document.fullscreenElement)document.exitFullscreen()").catch(()=>{});
+  if(!manualFullscreen&&!closing&&!win.isDestroyed())win.setFullScreen(false);
+}
+function watchFullscreen(view:WebContentsView){
+  const w=view.webContents;
+  const leave=()=>{
+    if(fullscreenView!==view)return;
+    fullscreenView=undefined;
+    if(!closing&&!win.isDestroyed())layout();
+  };
+  w.on("enter-html-full-screen",()=>{
+    fullscreenView=view;
+    hideMenu(win);
+    layout();
+  });
+  w.on("leave-html-full-screen",leave);
+  w.on("render-process-gone",()=>stopVideoFullscreen(view));
+  w.once("destroyed",()=>stopVideoFullscreen(view));
+}
 function closeDock(){
   if(!dock)return;
+  stopVideoFullscreen(dock.view);
   const w=dock.view.webContents;
   win.contentView.removeChildView(dock.view);
   dock=undefined;
@@ -487,6 +513,7 @@ function openDock(site:string){
       partition:incognito?privatePartition:partition,sandbox:true,contextIsolation:true,nodeIntegration:false
     }});
     dock={view,site,url:site,incognito};
+    watchFullscreen(view);
     contextFor(view.webContents,view);
     view.setBorderRadius(14);
     attachSite(win,view);
@@ -553,6 +580,14 @@ function askMedia(w:WebContents,details:Electron.MediaAccessPermissionRequest,ca
 function layout(preview?:number) {
   if(pendingMedia&&!eligible(pendingMedia.owner)){pendingMedia.done(false);return}
   const v = active?.view;
+  if(fullscreenView&&fullscreenView===dock?.view&&win.isFullScreen()&&!settings&&!pendingMedia){
+    const [width,height]=win.getContentSize();
+    v?.setVisible(false);
+    fullscreenView.setBorderRadius(0);
+    fullscreenView.setBounds({x:0,y:0,width,height});
+    fullscreenView.setVisible(true);
+    return 0;
+  }
   if(win.isFullScreen()&&v&&!settings&&!pendingMedia){
     dock?.view.setVisible(false);
     const [width,height]=win.getContentSize();v.setBounds({x:0,y:0,width,height});v.setVisible(true);return 0;
@@ -567,6 +602,7 @@ function layout(preview?:number) {
   const size=dock&&!settings?Math.max(276,Math.min(Math.floor((width-left-160)*100/config.scale),Math.round(requested))):0;
   const edge=dip(rail+size);
   if(dock){
+    dock.view.setBorderRadius(14);
     dock.view.setVisible(!settings);
     if(size){
       dock.view.setBounds({x:dip(rail+5),y:dip(inset+44),width:dip(rail+size-10)-dip(rail+5),height:Math.max(1,y-dip(inset+50))});
@@ -587,14 +623,19 @@ function discard(t: Tab) {
   win.contentView.removeChildView(v);
   v.webContents.close({ waitForBeforeUnload: false });
 }
-function toggleFullscreen(){hideMenu(win);win.setFullScreen(!win.isFullScreen())}
+function toggleFullscreen(){
+  hideMenu(win);
+  manualFullscreen=!win.isFullScreen();
+  if(fullscreenView&&!manualFullscreen)stopVideoFullscreen(fullscreenView);
+  win.setFullScreen(manualFullscreen);
+}
 function keys(w: WebContents) {
   w.on("before-input-event", (e, k) => {
     if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
     if(k.type==="keyDown"&&(k.key==="F12"||(k.control&&k.shift&&k.key.toLowerCase()==="i"))){
       e.preventDefault();if(!k.isAutoRepeat)devTools();return;
     }
-    if(k.type==="keyDown"&&win.isFullScreen()&&(k.key==="Escape"||k.control&&k.key.toLowerCase()==="l"))win.setFullScreen(false);
+    if(k.type==="keyDown"&&win.isFullScreen()&&((k.key==="Escape"&&!fullscreenView)||k.control&&k.key.toLowerCase()==="l"))win.setFullScreen(false);
     if (k.type !== "keyDown" || !k.control) return;
     const key = k.key.toLowerCase();
     if(k.shift&&key==="t"){e.preventDefault();if(!k.isAutoRepeat)reopenTab();return}
@@ -637,6 +678,7 @@ function visit(t: Tab, url: string) {
   t.url = url;
   if (!t.view) {
     const v=t.view=createPage(t.private);
+    watchFullscreen(v);
     if(t!==active)v.setVisible(false);
     attachSite(win,v);
     const w = v.webContents;
@@ -711,6 +753,7 @@ function visit(t: Tab, url: string) {
 function select(t: Tab) {
   hideMenu(win);
   if (active&&active!==t) {
+    stopVideoFullscreen(fullscreenView);
     active.last = Date.now();
     active.view?.setVisible(false);
   }
@@ -1012,8 +1055,11 @@ app.whenReady().then(async () => {
   pages.setPermissionCheckHandler(() => false);
   configureSession=(s,incognito)=>{
     const check=sessionFilter();
-    s.setPermissionRequestHandler((w,p,cb,d)=>p==="media"?askMedia(w,d,cb):cb(false));
-    s.setPermissionCheckHandler(()=>false);
+    // Chromium still requires a user gesture and the frame's fullscreen policy.
+    const canExpand=(w:WebContents|null)=>!!w&&eligible(w)&&!pendingMedia&&online(w.getURL())&&
+      (w===active.view?.webContents?active.view.getVisible():!!dock?.view.getVisible());
+    s.setPermissionRequestHandler((w,p,cb,d)=>p==="media"?askMedia(w,d,cb):cb(p==="fullscreen"&&canExpand(w)));
+    s.setPermissionCheckHandler((w,p)=>p==="fullscreen"&&canExpand(w));
     s.webRequest.onBeforeRequest({urls:["http://*/*","https://*/*","ws://*/*","wss://*/*"]},(d,cb)=>{
       if(!shield||d.resourceType==="mainFrame"){
         cb({cancel:false});
@@ -1039,7 +1085,7 @@ app.whenReady().then(async () => {
   contextFor(win.webContents);
   win.on("resize",()=>layout());
   win.on("enter-full-screen",()=>layout());
-  win.on("leave-full-screen",()=>layout());
+  win.on("leave-full-screen",()=>{manualFullscreen=false;layout()});
   win.once("close", () => {
     closing=true; analytics.stop(); if(active)flush();
     pendingMedia?.done(false);

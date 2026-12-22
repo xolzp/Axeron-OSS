@@ -38,6 +38,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.3 · Full-screen video
+
+Use the player's full-screen button in a tab, embedded player, private window or sidebar. Press **Esc** to return to the page. If you entered browser full screen with **F11** first, leaving the video keeps the browser in full screen. Closing a full-screen video tab restores the previous window layout.
+
 ### 1.6.2 · Browser menu, full screen and private Tor window
 
 Use **☰** at the right of the toolbar for tabs, history, downloads, extensions, profiles and settings. The sidebar stays available. Press **F11** to toggle full screen.
