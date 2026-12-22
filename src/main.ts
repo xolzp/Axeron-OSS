@@ -123,6 +123,8 @@ let historySent=-1;
 app.setName("Axeron Browser");
 // Reduce Chromium's resource cache budgets while retaining GPU acceleration.
 app.commandLine.appendSwitch("enable-low-end-device-mode");
+// Keep full color precision across raster tiles and solid-color backgrounds.
+app.commandLine.appendSwitch("disable-rgba-4444-textures");
 app.commandLine.appendSwitch("js-flags","--optimize-for-size");
 // Keep the old Windows profile root and single-instance lock for existing installations.
 const legacyRoot=join(app.getPath("appData"),"Browser X");
