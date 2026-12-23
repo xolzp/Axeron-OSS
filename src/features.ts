@@ -12,10 +12,10 @@ export function save(name:string,data:unknown){
   const dest=file(name);
   writeFileSync(dest+".tmp",JSON.stringify(data));renameSync(dest+".tmp",dest)
 }
-export type Options={dockWidth?:number,rail:"on"|"off"|"auto",level:number,restore:boolean,summary:boolean,game:boolean,hidden:string[],sites:string[],eco:boolean,autoEco:boolean,threshold:number};
+export type Options={dockWidth?:number,rail:"on"|"off"|"auto",level:number,restore:boolean,minimal:boolean,game:boolean,hidden:string[],sites:string[],eco:boolean,autoEco:boolean,threshold:number};
 export function options(){
   const defaults={scale:100,freeze:true,minutes:5,tabLimitOn:false,tabLimit:1024};
-  const base:Options={rail:"on",level:2,restore:true,summary:true,game:false,hidden:[],sites:[],eco:false,autoEco:false,threshold:25};
+  const base:Options={rail:"on",level:2,restore:true,minimal:false,game:false,hidden:[],sites:[],eco:false,autoEco:false,threshold:25};
   const settings={...base,...defaults,...read<Partial<Options & typeof defaults>>("privacy",{})};
   if(!Number.isInteger(settings.scale)||settings.scale<85||settings.scale>125)settings.scale=100;
   if(!Number.isInteger(settings.minutes)||settings.minutes<1||settings.minutes>180)settings.minutes=5;

@@ -1,5 +1,11 @@
 # Axeron Browser privacy policy
 
+## Your choices
+
+Xolzp Code Labs (XCL) maintains Axeron. Usage statistics are off unless you agree in a profile. If enabled, Axeron sends a random installation ID and browser version through Cloudflare every ten minutes. No browsing history is included. You can leave all four installation options off. For security, check for updates manually if you turn off automatic checks.
+
+The installer and first-run screen offer independent choices for GitHub updates, filter downloads, website icons and a usage consent prompt. Choices apply to this Windows account across installed and portable editions. Settings are stored in %APPDATA%\Axeron Privacy. A new interactive setup renews profile consent. Silent upgrades preserve saved preferences. With no saved setup choices, Axeron displays this policy before checking for updates. Under Settings → Privacy you can change automatic connections and turn statistics on or off for the current profile. Requests already in progress may finish. The local blocking counters in Settings → Statistics are separate.
+
 ## Optional Tor window
 
 Only the separate private Tor window uses the Tor client. First use or a missing or changed binary triggers a direct HTTPS request to dist.torproject.org for the Windows x64 Expert Bundle (16.0.4, Tor 0.4.9.18). That server sees your normal network address. The pinned version changes through Axeron updates. The verified client and license remain in the profile. The Tor client runs separately and connects to relays.
@@ -8,7 +14,7 @@ The start page is local. Axeron checks `https://check.torproject.org/api/ip` in 
 
 The Tor window uses a temporary Chromium partition and does not add visits to Axeron history. Closing the window stops its Tor client and requests cleanup of temporary state. A crash can leave temporary files. Do not rely on this for anonymity. Chromium fingerprinting, accounts, operating system activity and traffic correlation can expose identity. See the [Tor Project guidance](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/).
 
-Version 1.6.6 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.6.7 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
@@ -32,8 +38,10 @@ The download site requests a public online count from Cloudflare and public rele
 
 - Sites, embedded resources and the selected search engine receive the requests you make, including search terms, IP address and browser information. Links to community and donation services open the respective providers.
 - Website icons can be loaded from bookmark, tab and sidebar sites, including default shortcuts. This may contact a site before you visit it. You can remove shortcuts.
-- GitHub receives release checks on every launch by default or every three days. The browser stores the chosen schedule, last successful check time and attempted version locally across profiles. At startup, verified updates install automatically. In an open session, updates can download in the background and wait for a restart.
-- When protection is enabled, the browser checks EasyList and EasyPrivacy for updated filter lists. Network and cosmetic matching run locally. You can change protection settings and configure site exceptions.
+- When automatic updates are enabled, GitHub receives release checks on every launch by default or every three days. The browser stores the chosen schedule, last successful check time and attempted version locally across profiles. At startup, verified updates install automatically. In an open session, updates can download in the background and wait for a restart.
+- If enabled, automatic filter updates contact easylist.to while protection is active. Bundled filtering remains available offline. Network and cosmetic matching run locally. You can change protection settings and configure site exceptions.
+- Disabling icon requests turns off requests from the browser interface. Open sites and extensions may still load their own images or make connections. Session restore loads previously open pages. Disable it separately in Settings if you want to start with a blank tab.
+- Service policies include https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement and https://www.cloudflare.com/privacypolicy/ and https://policies.google.com/privacy and https://duckduckgo.com/privacy and https://www.torproject.org/about/privacy/ .
 - Installing an extension can contact Google or the selected download site. Extensions may read or transmit data according to their permissions. Review their publishers and remove unused extensions.
 - Camera and microphone requests require permission. Only grant access to sites you trust. Third-party services apply their own policies.
 

@@ -13,7 +13,7 @@ header{box-shadow:0 1px var(--rule)}
 .tab button+button{color:var(--muted);padding:6px 9px}
 .tab button:first-child:hover{background:transparent}
 #side{background:var(--panel);border-color:var(--rule);gap:4px;scrollbar-width:none}
-#side button[hidden],#gameBadge[hidden],#summaryDock[hidden],#pages [hidden]{display:none!important}
+#side button[hidden],#gameBadge[hidden],#pages [hidden]{display:none!important}
 #side button{padding:9px;color:var(--muted);border-radius:11px}
 #side button:hover{color:var(--fg);background:var(--rule)}
 #side #side-shield.on{background:var(--field);color:var(--fg)}
@@ -26,14 +26,29 @@ header{box-shadow:0 1px var(--rule)}
 #railSites i,#siteList i{display:grid;place-items:center;width:20px;height:20px;flex:none}
 #railSites img,#siteList img{width:20px;height:20px;object-fit:contain;border-radius:5px}
 #railSites button.current{background:var(--bg);box-shadow:inset 0 0 0 1px var(--rule)}
-#summaryDock{position:relative;flex-shrink:0;width:min(704px,calc(100% - 40px));margin:12px auto clamp(14px,3vh,36px)}
-#home #summaryDock #summary{width:100%;margin:0;border-radius:22px}
-#hideSummary{position:absolute;top:9px;right:10px;width:30px;height:30px;color:#efefef;padding:0;font-size:19px}
-#hideSummary:hover{background:#ffffff26}
 #shortcuts form{border-radius:22px;box-shadow:0 6px 24px #00000008;border-color:var(--rule)}
 #links .mark,#links #plus{border-color:var(--rule);box-shadow:0 2px 5px #00000007}
 #shortcuts .brand{font-weight:650}
 #shortcuts .brand b{font-weight:770}
+/* The middle row stays centered as shortcuts wrap below it. */
+#home #shortcuts{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);padding:0 20px;align-items:start;justify-items:center}
+#shortcuts .brand{grid-row:1;align-self:end;margin:0 auto 24px}
+#home #shortcuts form{grid-row:2;width:100%;margin:0 auto;border-radius:32px;padding:8px 10px 8px 22px;min-height:54px}
+#shortcuts form button{border-radius:50%;width:36px;height:36px;flex:none}
+#shortcuts #links{grid-row:3;margin:0 auto;padding:24px 10px 20px}
+#home #privateInfo{grid-row:1;align-self:end;margin-bottom:20px}
+.private #home .brand{display:none}
+#home.minimal{background:var(--bg)}
+#home.minimal :is(#links,#customize,#wall){display:none}
+#home.minimal .brand,#home.minimal .brand b{color:var(--fg);text-shadow:none}
+#home.minimal .brand{font-size:clamp(30px,4vw,42px);letter-spacing:-.045em}
+#home.minimal .brand img{width:44px;height:44px;object-fit:contain;box-shadow:none}
+#home.minimal #shortcuts form{background:var(--panel);color:var(--fg);border:1px solid var(--rule);box-shadow:none}
+#home.minimal #shortcuts form:focus-within{border-color:var(--muted);outline-color:var(--muted)}
+#home.minimal input::placeholder{color:var(--muted)}
+#home.minimal #shortcuts form button{background:var(--fg);color:var(--bg)}
+#home.minimal #shortcuts form button:hover{opacity:.8}
+@media(max-height:400px){#home #shortcuts{grid-template-rows:auto auto auto;padding-block:18px}#shortcuts .brand{margin-bottom:10px}}
 /* Settings */
 #settings{width:min(1020px,calc(100% - 54px));padding:30px 0 56px}
 .settingsTop{display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--rule)}
@@ -46,7 +61,7 @@ header{box-shadow:0 1px var(--rule)}
 #categories button[aria-pressed=true]{color:var(--fg);background:var(--field);font-weight:650}
 #categories button:hover{color:var(--fg)}
 #pages>div:not([hidden]){animation:enter .2s ease-out}
-#settings article,#metrics article,#files article{background:var(--bg);border:1px solid var(--rule);box-shadow:0 4px 14px #00000005;border-radius:20px;padding:24px;margin:0 0 16px}
+#settings article,#files article{background:var(--bg);border:1px solid var(--rule);box-shadow:0 4px 14px #00000005;border-radius:20px;padding:24px;margin:0 0 16px}
 #settings h2{font-size:17px;font-weight:630;letter-spacing:-.25px}
 #settings select,#settings input:not([type=checkbox],[type=range],[type=color]){min-width:0;border-radius:11px}
 #settings select,#settings #engineForm input{background:var(--panel);border:1px solid var(--rule)}
@@ -89,5 +104,5 @@ header{box-shadow:0 1px var(--rule)}
 #ramMeter::-webkit-meter-optimum-value{background:var(--teal);transition:width .3s}
 #usage{margin-bottom:4px}
 @media(max-width:960px){#settings{width:calc(100% - 32px)}.settingsLayout{display:block}#categories{display:flex;overflow:auto;position:static;margin-bottom:16px;scrollbar-width:thin;padding-bottom:5px}#categories button{white-space:nowrap;padding:9px}#settings article{padding:18px}}
-@media(max-height:650px){#categories{position:static}#summaryDock{margin-block:5px 12px}#hideSummary{top:2px}}
+@media(max-height:650px){#categories{position:static}}
 @media(prefers-reduced-motion:reduce){#pages>div:not([hidden]){animation:none}}

@@ -6,6 +6,8 @@ import {openTor} from "./tor";
 import {latest,releases,UpdateInfo} from "./updates";
 import {UpdatePolicy} from "./update-policy";
 import {Analytics} from "./analytics";
+import {Privacy} from "./privacy";
+import {privacyWindow} from "./privacy-window";
 import {startupUpdate} from "./startup-update";
 import {install,stage,Package} from "./installer";
 import {initMenu,showMenu,hideMenu,invalidateMenu,cleanLink,tabMenu,attachSite} from "./context";
@@ -178,7 +180,8 @@ app.on("second-instance",()=>{
 });
 app.on("activate",foreground);
 const profiles=new Profiles();
-const analytics=new Analytics(profiles.root,app.getPath("userData"),app.getVersion());
+const privacy=new Privacy(join(app.getPath("appData"),"Axeron Privacy"));
+let analytics:Analytics;
 function reportUsage(){
   void analytics.poll(app.isPackaged&&!smoke&&!stress&&!startupProbe&&!closing&&!!active&&!active.private);
 }
@@ -195,7 +198,7 @@ function restart(id:string){
   app.relaunch(portable&&app.isPackaged?{execPath:portable,args:[]}:{});app.quit()
 }
 function snapshot(){
-  const regular=tabs.filter(t=>!t.private&&!t.downloads&&!t.stats&&!t.history&&online(t.url));
+  const regular=tabs.filter(t=>!t.private&&!t.downloads&&!t.history&&online(t.url));
   return {items:regular.map(t=>({url:t.url,title:t.title,pinned:!!t.pinned,muted:!!t.muted})),index:Math.max(0,regular.indexOf(active))}
 }
 function flush(){
@@ -328,7 +331,7 @@ type Tab = {
   favicon?:string;
   frozen?:boolean;
   changing?:boolean;
-  history?:boolean;private?:boolean;downloads?:boolean;stats?:boolean;
+  history?:boolean;private?:boolean;downloads?:boolean;
   id: number;
   title: string;
   url: string;
@@ -434,13 +437,13 @@ function update(message = "", focus = false) {
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
-    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,
+    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,network:privacy.choices,
     tabMB:active.view?tabBudget.mb(active.view.webContents.id)??undefined:undefined,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
     dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
     expanded,hovering,config,total:active.private?privateBlocked:total,incognito:!!active.private,
-    downloadsTab:!!active.downloads,statsTab:!!active.stats,
+    downloadsTab:!!active.downloads,
     transfers:active.downloads?downloads.rows.map(({path,...row})=>row):[],running:downloads.jobs.size,
     profiles:{current:profiles.state.current,list:profiles.publicList},shield,cosmetic:!!baseCSS,
     filterState,exceptions:[...exceptions],siteOff:exempt(active.url,active.private),
@@ -677,7 +680,7 @@ function visit(t: Tab, url: string) {
   if(!t.view&&!t.private&&url.startsWith("https://")){
     try{session.fromPartition(partition).preconnect({url:new URL(url).origin,numSockets:1})}catch{}
   }
-  t.history=t.downloads=t.stats=false;
+  t.history=t.downloads=false;
   t.url = url;
   if (!t.view) {
     const v=t.view=createPage(t.private);
@@ -776,10 +779,10 @@ function openHistory(){
   if(tab)select(tab);else add("",true)
 }
 let configureSession:(s:Electron.Session,incognito:boolean)=>void;
-function internal(key:"downloads"|"stats"){
+function internal(key:"downloads"){
   const prev=tabs.find(t=>t[key]);
   if(prev){select(prev);return}
-  const tab={id:++seq,url:"",title:tr(key==="stats"?"Статистика":"Завантаження"),last:Date.now(),[key]:true};
+  const tab={id:++seq,url:"",title:tr("Завантаження"),last:Date.now(),[key]:true};
   tabs.push(tab);select(tab)
 }
 function add(url = "",history=false,incognito=false,background=false) {
@@ -799,10 +802,10 @@ function add(url = "",history=false,incognito=false,background=false) {
   if(background&&online(url))visit(t,url);
   else select(t);
 }
-type SavedTab=Pick<Tab,"url"|"title"|"history"|"downloads"|"stats"|"muted"|"pinned"|"private">;
+type SavedTab=Pick<Tab,"url"|"title"|"history"|"downloads"|"muted"|"pinned"|"private">;
 const recent:{tab:SavedTab,index:number}[]=[];
-function describe({url,title,history,downloads,stats,muted,pinned,private:incognito}:Tab):SavedTab{
-  return {url,title,history,downloads,stats,muted,pinned,private:incognito};
+function describe({url,title,history,downloads,muted,pinned,private:incognito}:Tab):SavedTab{
+  return {url,title,history,downloads,muted,pinned,private:incognito};
 }
 function pinCount(){return tabs.filter(tab=>tab.pinned).length}
 function insertTab(tab:SavedTab,index:number){
@@ -947,7 +950,7 @@ function maintainFilters(now:number){
     return;
   }
   noSitesSince=0;
-  if(smoke||stress||!shield||filterState.busy||now<nextFilterCheck)return;
+  if(smoke||stress||!privacy.choices.filters||!shield||filterState.busy||now<nextFilterCheck)return;
   if(now-filterState.checked>=86400000){
     nextFilterCheck=now+3600000;
     void refreshFilters();
@@ -1018,7 +1021,20 @@ app.whenReady().then(async () => {
     backgroundColor:prefs.theme==="light"?"#ffffff":"#0b0b0d",icon:join(__dirname,"../icon.ico"),show:false,
     webPreferences:{preload:join(__dirname,"preload.js"),backgroundThrottling:!smoke,sandbox:true,contextIsolation:true,nodeIntegration:false}});
   win.removeMenu();
-  if(app.isPackaged&&process.platform==="win32"&&!smoke&&!stress&&!startupProbe&&
+  if(app.isPackaged&&!smoke&&!stress&&!startupProbe){
+    try{
+      if(!privacy.load()){
+        const choices=await privacyWindow();
+        if(!choices){app.quit();return}
+        privacy.initialize(choices);
+      }
+    }catch{
+      dialog.showErrorBox("Axeron Browser","Could not load or save privacy settings. Check write access to %APPDATA% and run setup again.");
+      app.quit();return;
+    }
+  }
+  analytics=new Analytics(profiles.root,app.getPath("userData"),app.getVersion(),fetch,privacy.revision);
+  if(privacy.choices.updates&&app.isPackaged&&process.platform==="win32"&&!smoke&&!stress&&!startupProbe&&
      release.status!=="failed"&&updatePolicy.due()){
     try{
       release=await startupUpdate(updatePolicy,profiles.root,()=>applyLimit?.(0));
@@ -1041,7 +1057,7 @@ app.whenReady().then(async () => {
       setTimeout(()=>{if(!prompt.isDestroyed())prompt.destroy()},45000)
     }
     if(!await auth){app.quit();return}
-    if(!startupProbe&&app.isPackaged&&!analytics.decided){
+    if(privacy.choices.ask&&!startupProbe&&app.isPackaged&&!analytics.decided){
       const answer=await ask(win,{title:tr("Допомогти покращити Axeron?"),
         detail:tr("Раз на 10 хвилин надсилати через Cloudflare випадковий ID встановлення та версію для підрахунку активних копій. Без історії та адрес сайтів. Дані зберігаються 30 днів. Можна вимкнути в розділі «Приватність»."),
         ok:tr("Дозволити")});
@@ -1161,7 +1177,7 @@ app.whenReady().then(async () => {
         reconcileFreeze();
         try{save("privacy",config)}catch{update(tr("Не вдалося зберегти"));return}
         break;
-      case "downloads":case "stats":internal(a);return;
+      case "downloads":internal(a);return;
       case "hover":hovering=!!x;layout();break;
       case "popupRule":
         if(x?.incognito!==!!active.private)return;
@@ -1169,6 +1185,16 @@ app.whenReady().then(async () => {
         catch{update(tr("Не вдалося зберегти"));return}
         update();return;
       case "checkRelease":void checkRelease();return;
+      case "network":
+        if(["updates","filters","icons"].includes(x?.key)&&typeof x.value==="boolean"){
+          try{
+            const choices={...privacy.choices,[x.key]:x.value};
+            if(smoke||stress||startupProbe||!app.isPackaged)privacy.choices=choices;
+            else privacy.save(choices);
+            update();
+          }catch{update(tr("Не вдалося зберегти"))}
+        }
+        return;
       case "usage":
         if(typeof x==="boolean"&&!active.private){
           const saved=analytics.choose(x);
@@ -1202,7 +1228,7 @@ app.whenReady().then(async () => {
         if(typeof x.eco==="boolean")config.eco=x.eco;
         if(typeof x.autoEco==="boolean")config.autoEco=x.autoEco;
         if(Number.isInteger(x.threshold)&&x.threshold>=1&&x.threshold<=100)config.threshold=x.threshold;
-        if(typeof x.summary==="boolean")config.summary=x.summary;
+        if(typeof x.minimal==="boolean")config.minimal=x.minimal;
         if(typeof x.game==="boolean"){
           config.game=x.game;phase=next=0;
         }
@@ -1246,7 +1272,7 @@ app.whenReady().then(async () => {
         void ask(win,{title:tr("Очистити історію"),detail:tr("Видалити всі записи історії Axeron Browser?"),ok:tr("Видалити")}).then(reply=>{if(reply){library.history([]);update()}}).catch(()=>update(tr("Не вдалося зберегти")));return;
       case "language":
         try{changeLanguage(x)}catch{update(tr("Не вдалося зберегти мову"));return}
-        for(const tab of tabs)if(!tab.url)tab.title=tr(tab.private?"Інкогніто":tab.stats?"Статистика":tab.downloads?"Завантаження":tab.history?"Історія":"Нова вкладка");
+        for(const tab of tabs)if(!tab.url)tab.title=tr(tab.private?"Інкогніто":tab.downloads?"Завантаження":tab.history?"Історія":"Нова вкладка");
         historySent=-1;
         win.webContents.once("did-finish-load",()=>{applyScale();layout();update()});
         win.webContents.reload();
@@ -1379,7 +1405,7 @@ app.whenReady().then(async () => {
   reportUsage();
   if(!smoke&&!stress){
     const periodic=setInterval(()=>{
-      if(updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
+      if(privacy.choices.updates&&updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
     },3600000);
     win.once("closed",()=>clearInterval(periodic));
     nextFilterCheck=Date.now()+12000;
@@ -1506,7 +1532,7 @@ app.whenReady().then(async () => {
         if(read("vault-delay",{until:0}).until<=Date.now())throw Error("Missing vault delay after restart");
         if(!exceptions.has("127.0.0.1"))throw Error("Site exception not restored");
         if(process.argv.includes("--bx-filter-test")&&!filterState.checked)throw Error("Filter cache not restored");
-        if(config.summary||!config.hidden.includes("history")||config.sites.length!==2||!config.sites[0].endsWith("/side-test")||config.game)throw Error("Customization persistence failed");
+        if(!config.minimal||!config.hidden.includes("history")||config.sites.length!==2||!config.sites[0].endsWith("/side-test")||config.game)throw Error("Customization persistence failed");
         if(!await wallpaper())throw Error("Wallpaper persistence failed");
         await win.webContents.executeJavaScript("document.querySelector('#customize').click();document.querySelector('#removeWall').click();document.querySelector('#saveWall').onclick()");
         if(await wallpaper())throw Error("Wallpaper reset failed");
@@ -1565,10 +1591,11 @@ app.whenReady().then(async () => {
         get("shade").value="35";get("shade").oninput();
         await get("saveWall").onclick();
         await get("wall").decode();
-        const gap=innerHeight-get("summary").getBoundingClientRect().bottom;
+        const area=get("home").getBoundingClientRect(),bar=document.querySelector("#shortcuts form").getBoundingClientRect();
+        const gap=Math.abs(area.y+area.height/2-bar.y-bar.height/2);
         return [get("wall").naturalWidth,get("wall").style.filter,gap]
       })()`);
-      if(appearance[0]!==600||appearance[1]!=="brightness(65%)"||appearance[2]<0||appearance[2]>45)throw Error("Wallpaper layout "+JSON.stringify(appearance));
+      if(appearance[0]!==600||appearance[1]!=="brightness(65%)"||appearance[2]<0||appearance[2]>2)throw Error("Wallpaper layout "+JSON.stringify(appearance));
       applyLimit(8192);
       applyLimit(0);
       await win.webContents.executeJavaScript("window.browserX.send('new')");
@@ -2031,8 +2058,8 @@ app.whenReady().then(async () => {
         await clickUI("document.querySelector('[data-key=look]').click();document.querySelector('#scale').value='"+scale+"';document.querySelector('#scale').dispatchEvent(new Event('change'))",4);
         if(Math.abs(win.webContents.getZoomFactor()-scale/100)>.001||old.view!.getBounds().y!==Math.round(88*scale/100)||old.view!.webContents.getZoomFactor()!==1||options().scale!==scale)throw Error("Interface zoom "+scale);
       }
-      await clickUI("document.querySelector('[data-key=look]').click();document.querySelector('#showSummary').click()",4);
-      if(config.summary||!await win.webContents.executeJavaScript("document.querySelector('#summaryDock').hidden"))throw Error("Summary hide");
+      await clickUI("document.querySelector('[data-key=look]').click();document.querySelector('#minimal').click()",4);
+      if(!config.minimal||!await win.webContents.executeJavaScript("document.querySelector('#home.minimal') && !document.querySelector('#summaryDock') && !!document.querySelector('[data-page=statistics] #totals')"))throw Error("Minimal home");
       await clickUI("document.querySelector('[data-key=performance]').click();document.querySelector('#gamingMode').click()",4);
       if(!settings||!await win.webContents.executeJavaScript("document.getElementById('gaming').getBoundingClientRect().height>0"))throw Error("Performance page");
       if(process.env.BX_CAPTURE){

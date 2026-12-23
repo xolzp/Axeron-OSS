@@ -73,10 +73,7 @@
       /><button title="Перейти">→</button>
     </form>
     <div id="links"></div>
-    <p id="stats"></p>
     </div>
-    <div id="summaryDock"><button id="summary" data-a="stats"></button>
-      <button title="Сховати статистику" id="hideSummary">×</button></div>
   </main>
   <dialog id="wallDialog" aria-labelledby="wallTitle">
     <div class="line"><h2 id="wallTitle">Фон нової вкладки</h2><button id="wallClose" title="Закрити">×</button></div>
@@ -89,10 +86,7 @@
     <p id="wallError" role="alert"></p>
     <div class="line"><button id="removeWall">Без зображення</button><button id="saveWall">Зберегти</button></div>
   </dialog>
-  <section id="metrics" hidden><h1>Статистика</h1><div id="totals"></div>
-    <p>Оцінка на одне блокування — 30 КБ і 50 мс. Реальні значення залежать від сайту.</p>
-    <article><h2>Рівень захисту</h2><select id="metricLevel"></select><p id="ruleNote"></p><button data-a="settings">Налаштування</button></article>
-  </section>
+
   <section id="transfers" hidden>
     <div class="line"><h1>Завантаження</h1><button id="clearTransfers">Очистити список</button></div>
     <p>Очищення списку не видаляє файли з диска.</p><div id="files"></div>
@@ -114,7 +108,7 @@
     <article><h2>Запуск браузера</h2>
       <p><label>Відновлювати вкладки після перезапуску<input id="restore" type="checkbox"></label></p>
     </article>
-    <article><h2>Інструменти</h2><div class="line"><button data-a="downloads">Завантаження</button><button data-a="stats">Статистика</button><button data-a="devtools">DevTools для сайту · F12</button></div></article>
+    <article><h2>Інструменти</h2><div class="line"><button data-a="downloads">Завантаження</button><button data-a="devtools">DevTools для сайту · F12</button></div></article>
     </div>
     <div data-page="sidebar" hidden>
     <article><h2>Бічне меню</h2>
@@ -136,7 +130,16 @@
       <small>Кожен профіль має власні сайти, закладки, історію та сховище. Перемикання перезапускає браузер.</small>
     </article>
     </div>
+  <div data-page="statistics" hidden><h2>Статистика</h2><div id="totals"></div>
+    <p>Оцінка на одне блокування — 30 КБ і 50 мс. Реальні значення залежать від сайту.</p>
+    <article><h2>Рівень захисту</h2><select id="metricLevel"></select><p id="ruleNote"></p></article>
+  </div>
     <div data-page="privacy" hidden>
+    <article><h2>Фонові з’єднання</h2><p>Для всіх профілів цього користувача Windows</p>
+      <label>Автооновлення через GitHub<input id="autoApp" type="checkbox"></label>
+      <label>Автооновлення фільтрів EasyList та EasyPrivacy<input id="autoLists" type="checkbox"></label>
+      <label>Завантажувати значки із сайтів<input id="autoIcons" type="checkbox"></label>
+    </article>
     <article id="torSetup"><h2>Інкогніто з Tor</h2>
       <p>Перший запуск завантажує Tor з torproject.org. Лише окреме вікно Tor використовує цю мережу.</p>
       <p>Це приватне вікно Axeron через Tor. Воно не має всіх засобів захисту Tor Browser. Завантаження, спливаючі вікна та доступ до пристроїв вимкнено.</p>
@@ -188,7 +191,7 @@
       /></label>
     </article>
     <article><h2>Нова вкладка</h2>
-      <label>Показувати панель статистики<input id="showSummary" type="checkbox"></label>
+      <label>Мінімалістична нова вкладка<input id="minimal" type="checkbox"></label>
       <button id="changeWall">Фон нової вкладки</button>
     </article></div>
     <div data-page="search" hidden>
@@ -243,7 +246,7 @@
     <div data-page="about" hidden>
       <article class="aboutCard">
         <div class="identity"><img src="mark.png" alt="" width="54" height="54">
-          <div><h2>Axeron Browser</h2><small id="versions"></small></div>
+          <div><h2>Axeron Browser</h2><small>Xolzp Code Labs (XCL)</small><br><small id="versions"></small></div>
         </div>
         <p>Axeron Browser працює на основі Chromium, блокує рекламу та стеження. Відкривайте улюблені сайти в бічній панелі й керуйте споживанням пам’яті.</p>
         <button id="openUpdates">Оновлення</button>

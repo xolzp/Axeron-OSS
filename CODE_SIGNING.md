@@ -18,4 +18,6 @@ The updater verifies an Ed25519 signature over update.json with the public key i
 
 ## SignPath readiness
 
-Before applying, confirm multifactor authentication on all relevant accounts, project eligibility, review roles, build provenance, binary metadata and the [current terms](https://signpath.org/terms). If approved, sign eligible project binaries before hashing final artifacts and update this policy to identify the actual certificate publisher. Do not submit third-party binaries as original work.
+Xolzp Code Labs (XCL) is the project team name. The maintainer has applied to SignPath Foundation. Approval is pending. The Windows workflow builds unsigned artifacts from source with locked dependencies and records their version and SHA-256. Current releases are locally packaged and reviewed by Xolzp.
+
+Before enabling SignPath, verify MFA for everyone with repository or signing access, obtain the approved project and policy identifiers, and confirm which Axeron artifacts are eligible. Require verified build provenance, matching product metadata and manual approval for each signing request. Exclude upstream binaries from individual signing. Apply the approved attribution on the homepage and download page only once signing is active. Verify Authenticode and timestamp on final files before creating the updater manifest. See the [current terms](https://signpath.org/terms).

@@ -16,6 +16,12 @@ async function run(){
     prefs.theme=theme;config.scale=scale;applyScale();update();layout();
     await wait(600);
     const image=await w.capturePage();
+    const offset=await w.executeJavaScript(`(()=>{
+      const rect=id=>document.querySelector(id).getBoundingClientRect();
+      const a=rect("#home"), b=rect("#shortcuts form");
+      return Math.max(Math.abs(a.x+a.width/2-b.x-b.width/2),Math.abs(a.y+a.height/2-b.y-b.height/2));
+    })()`);
+    if(offset>2)throw Error("Search offset "+offset);
     const {width,height}=image.getSize(),bytes=image.toBitmap();
     const pixel=(x,y)=>bytes.readUInt32LE((y*width+x)*4).toString(16);
     const css=await w.executeJavaScript("getComputedStyle(document.body).backgroundColor");
@@ -28,6 +34,12 @@ async function run(){
     if(colors.size!==1||!colors.has(expected))failed=true;
   }
   if(failed)throw Error("Uneven background");
+  config.minimal=true;update();await wait(500);
+  if(!await w.executeJavaScript(`!!document.querySelector("#home.minimal") &&
+    !document.querySelector("#summaryDock,#side-stats") &&
+    !document.querySelector("#links").offsetWidth && document.querySelector("#shortcuts input").offsetWidth>0 &&
+    document.querySelector("[data-page=statistics] #totals").children.length===3`))throw Error("Minimal layout");
+  fs.writeFileSync("minimal.png",(await w.capturePage()).toPNG());
   log("OK");win.close();
 }
 const hook="if(stress){await ("+run.toString()+")().catch(e=>{require('fs').appendFileSync('result.txt',String(e.stack));require('electron').app.exit(1)});return}\n";

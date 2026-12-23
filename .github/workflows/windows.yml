@@ -32,10 +32,15 @@ jobs:
           rustup override set 1.100.1-x86_64-pc-windows-gnu
       - run: npm.cmd ci
       - run: npm.cmd run dist
-      - run: node --test tests/native.cjs tests/updates.cjs tests/analytics.cjs
+      - run: node --test tests/native.cjs tests/updates.cjs tests/analytics.cjs tests/privacy.cjs
+      - name: Verify Windows product metadata and record hashes
+        shell: pwsh
+        run: ./scripts/verify-build.ps1 -BuildDir portable
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: axeron-windows-unsigned
-          path: portable/Axeron-Browser*.exe
+          path: |
+            portable/Axeron-Browser*.exe
+            portable/build-evidence.json
           if-no-files-found: error
           retention-days: 7

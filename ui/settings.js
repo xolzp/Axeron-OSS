@@ -5,6 +5,7 @@ const categories=[
  ["performance","Продуктивність","game"],
  ["search","Пошукова система","M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z"],
  ["privacy","Приватність","shield"],
+ ["statistics","Статистика","M4 20V9m8 11V4m8 16v-7"],
  ["profiles","Профілі","profiles"],
  ["extensions","Розширення","extensions"],
  ["updates","Оновлення","M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5"],
@@ -92,10 +93,8 @@ function mediaUI(m){
 }
 $("#gameBadge").onclick=()=>send("game");
 $("#gamingMode").onchange=e=>send("options",{game:e.target.checked});
-$("#showSummary").onchange=e=>send("options",{summary:e.target.checked});
-$("#hideSummary").onclick=()=>send("options",{summary:false});
+$("#minimal").onchange=e=>send("options",{minimal:e.target.checked});
 $("#changeWall").onclick=()=>$("#customize").click();
-$("#metrics [data-a=settings]").addEventListener("click",()=>category("privacy"));
 const railSites=document.createElement("div");
 const grip=$("#dockGrip"),panel=$("#dock");
 window.browserX.dockWidth(width=>{
@@ -254,13 +253,17 @@ $("#addSite").onsubmit=e=>{
     input.value=""
   }catch{input.setCustomValidity(tr("Введіть адресу HTTP або HTTPS без логіна та пароля"));input.reportValidity()}
 };
+let allowIcons=false;
+const netFields={autoApp:"updates",autoLists:"filters",autoIcons:"icons"};
+for(const [id,key] of Object.entries(netFields))$("#"+id).onchange=e=>send("network",{key,value:e.target.checked});
 function siteIcon(href, favicon){
   const u=href?new URL(href):null,box=document.createElement("i");
   box.innerHTML=vector("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20");
-  if(u?.protocol==="https:"){
+  if(allowIcons&&u?.protocol==="https:"){
     const image=new Image();image.alt="";image.referrerPolicy="no-referrer";
     image.onload=()=>box.replaceChildren(image);image.src=favicon||u.origin+"/favicon.ico"
   }
+  if(!allowIcons&&u)box.textContent=u.hostname.replace(/^www\./,"").slice(0,1).toUpperCase();
   return box
 }
 function settingsUI(d){
@@ -287,6 +290,8 @@ function settingsUI(d){
   if(!slidingTab){$("#tabLimit").value=cfg.tabLimit;tabTarget()}
   $("#tabMemory").textContent=tr("Активна вкладка")+" · "+(d.tabMB==null?"—":d.tabMB+tr(" МБ"));
   const state=d.release.status;
+  for(const [id,key] of Object.entries(netFields))$("#"+id).checked=d.network[key];
+  $("#updateMode").disabled=!d.network.updates;
   $("#updateMode").value=d.updateMode;
   $("#usage").checked=d.usage;
   $("#usage").disabled=d.incognito;
@@ -304,7 +309,7 @@ function settingsUI(d){
   $("#minutes").disabled=!cfg.freeze;
   $("#gaming p").hidden=$("#energy p").hidden=!cfg.freeze;
   if(document.activeElement!==$("#minutes"))$("#minutes").value=cfg.minutes;
-  $("#showSummary").checked=cfg.summary;
+  $("#minimal").checked=cfg.minimal;
   $("#gamingMode").checked=cfg.game;
   $("#gameBadge").hidden=!cfg.game;
   $("#side-game").classList.toggle("playing",cfg.game);
@@ -324,7 +329,7 @@ function settingsUI(d){
     lastHidden=hidden
   }
   currentSites=cfg.sites;
-  const key=JSON.stringify(currentSites);
+  const key=JSON.stringify([currentSites,allowIcons]);
   if(key!==lastSites){
     lastSites=key;
     railSites.replaceChildren();$("#siteList").replaceChildren();

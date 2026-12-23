@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+fs.writeFileSync("dist/privacy-setup.txt",fs.readFileSync("PRIVACY.md","utf8").replace(/\r?\n/g,"\r\n"),"utf16le");
 const path = require("node:path");
 const {execFileSync} = require("node:child_process");
 const licenses = new Map();

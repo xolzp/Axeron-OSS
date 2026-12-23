@@ -38,6 +38,14 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.7 · Setup privacy and a centered new tab
+
+Axeron Browser is maintained by **Xolzp Code Labs (XCL)**. The installer shows the [privacy policy](PRIVACY.md) and lets you disable automatic app updates, filter updates and website icon requests. Usage reporting requires separate profile consent. A portable copy or silent upgrade without saved setup preferences asks before the first update check. Both editions share these preferences for your Windows account.
+
+Find blocking counters under **Settings → Statistics**. Use **Settings → Appearance → Minimal new tab** for a plain background and centered search without shortcut tiles. Normal browsing and your search engine stay unchanged.
+
+To uninstall, open Windows Settings → Apps → Installed apps → Axeron Browser → Uninstall. For a portable copy, close it and delete the portable EXE. Local profile data and privacy preferences are retained.
+
 ### 1.6.6 · Memory after closing tabs
 
 Eight seconds after the last regular site closes, Axeron checks whether any pages or downloads still need the session. If the session is idle, it requests an early stop for the same HTTP and HTTPS service workers that were running at close. This can interrupt background work such as a pending sync. Registrations and local data stay in place. Extension workers are excluded. Chromium can restart a worker on a later visit or event.

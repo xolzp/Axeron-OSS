@@ -11,8 +11,8 @@ export class Analytics{
   private request?:AbortController;
   enabled=false;
   decided=false;
-  constructor(root:string,profile:string,private version:string,private send:typeof fetch=fetch){
-    this.choice=join(profile,"usage-consent.json");
+  constructor(root:string,profile:string,private version:string,private send:typeof fetch=fetch,revision=""){
+    this.choice=join(profile,revision?"usage-consent-"+revision+".json":"usage-consent.json");
     this.identifier=join(root,"usage-id");
     try{
       const value=JSON.parse(readFileSync(this.choice,"utf8"));

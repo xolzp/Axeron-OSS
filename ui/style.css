@@ -176,10 +176,6 @@ p,
 span {
   color: var(--muted);
 }
-#stats {
-  margin: 38px;
-  font-size: 13px;
-}
 section {
   text-align: left;
   padding: 22px 0;
@@ -313,13 +309,11 @@ html.peek #side span{opacity:1}
 #privateInfo{margin:15px auto;max-width:460px}
 .private #privateBtn,.private .selected{background:#234942;color:white}
 .private #side-incognito{background:#234942;color:white}
-#summary:not([hidden]),#totals{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:22px 18px;text-align:left;background:#202629;color:#fff;gap:12px;border-radius:20px;box-shadow:0 9px 28px #14181d12}
-#summary{margin-bottom:30px}
-#summary:hover{transform:translateY(-2px)}
-#summary strong,#totals strong{display:block;color:white;font-size:clamp(18px,2.2vw,26px);font-variant-numeric:tabular-nums;margin-bottom:6px}
-#summary span:first-child strong,#totals span:first-child strong{color:#ff946b}
-#summary span:nth-child(2) strong,#totals span:nth-child(2) strong{color:#97c9fe}
-#summary small,#totals small{color:#e5e9ef}
+#totals{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:22px 18px;text-align:left;background:#202629;color:#fff;gap:12px;border-radius:20px;box-shadow:0 9px 28px #14181d12}
+#totals strong{display:block;color:white;font-size:clamp(18px,2.2vw,26px);font-variant-numeric:tabular-nums;margin-bottom:6px}
+#totals span:first-child strong{color:#ff946b}
+#totals span:nth-child(2) strong{color:#97c9fe}
+#totals small{color:#e5e9ef}
 #files strong{overflow-wrap:anywhere}
 progress{width:100%;margin-bottom:15px}
 #side button{flex-shrink:0}
@@ -327,9 +321,8 @@ progress{width:100%;margin-bottom:15px}
 #side{scrollbar-width:thin}
 #side:not(:hover){scrollbar-width:none}
 #level,#metricLevel{margin:10px 0}
-#stats{margin:24px}
 main{padding-top:clamp(25px,12vh,170px)}
-@media(max-width:840px){#summary:not([hidden]),#totals{padding:15px;gap:8px}.row{gap:2px}.row>button{padding:4px}.row form{min-width:54px}}
+@media(max-width:840px){#totals{padding:15px;gap:8px}.row{gap:2px}.row>button{padding:4px}.row form{min-width:54px}}
 #home:not([hidden]){display:flex;flex-direction:column;isolation:isolate;position:relative;width:100%;height:calc(100dvh - 88px);padding:0;overflow:hidden}
 #home #wall{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;border-radius:0;pointer-events:none}
 #customize{position:absolute;right:18px;top:16px;width:40px;height:40px;border-radius:13px;background:var(--panel);display:grid;place-items:center;padding:0;z-index:1}
@@ -343,13 +336,6 @@ main{padding-top:clamp(25px,12vh,170px)}
 #home.photo .brand img{box-shadow:0 3px 16px #0003}
 #home.photo #links button:hover{background:#252a31}
 #home.photo #links .more{background:#333}
-#home #stats{display:none}
-#home #summary:not([hidden]){width:min(704px,calc(100% - 40px));margin:12px auto clamp(14px,3vh,36px);padding:20px 26px 24px;row-gap:16px;flex-shrink:0;grid-template-columns:1.35fr 1fr 1fr;border:1px solid #ffffff21}
-#home.photo #summary:not([hidden]){background:#191e24b5;backdrop-filter:blur(14px)}
-#summary .metricHeading{grid-column:1/-1;color:#e2e3e6;font-size:12px;font-weight:600;letter-spacing:1.1px;text-transform:uppercase}
-#summary span:nth-child(2) strong{color:#ff926a}
-#summary span:nth-child(3) strong{color:#a6bafa}
-#summary small{font-size:13px}
 #wallDialog{max-height:92vh;overflow:auto}
 #wallDialog h2{margin:0}
 #preview{margin:14px auto;aspect-ratio:16/8;max-height:29vh;background:var(--field);border-radius:13px;overflow:hidden}
@@ -358,4 +344,4 @@ main{padding-top:clamp(25px,12vh,170px)}
 #browse,#shade{width:100%}
 #shade{padding:6px 0;cursor:pointer}
 #wallError{color:#e05348}
-@media(max-height:670px){#shortcuts{padding-top:22px}#home .brand{font-size:26px}#home .brand img{width:35px}#shortcuts form{margin-block:14px;padding:5px}#home #summary:not([hidden]){margin-block:6px 12px;padding:12px 18px;row-gap:5px}#home #summary small{font-size:11px}#links .mark,#links #plus{width:48px;height:48px}}
+@media(max-height:670px){#shortcuts{padding-top:22px}#home .brand{font-size:26px}#home .brand img{width:35px}#shortcuts form{margin-block:14px;padding:5px}#links .mark,#links #plus{width:48px;height:48px}}

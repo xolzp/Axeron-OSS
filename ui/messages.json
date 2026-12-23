@@ -1,4 +1,10 @@
 {
+  "Мінімалістична нова вкладка":{"uk":"Мінімалістична нова вкладка","en":"Minimal new tab","ru":"Минималистичная новая вкладка","es":"Nueva pestaña minimalista","de":"Minimalistischer neuer Tab"},
+  "Фонові з’єднання":{"uk":"Фонові з’єднання","en":"Background connections","ru":"Фоновые подключения","es":"Conexiones en segundo plano","de":"Hintergrundverbindungen"},
+  "Для всіх профілів цього користувача Windows":{"uk":"Для всіх профілів цього користувача Windows","en":"Applies to all profiles for this Windows user","ru":"Для всех профилей этого пользователя Windows","es":"Para todos los perfiles de este usuario de Windows","de":"Für alle Profile dieses Windows-Benutzers"},
+  "Автооновлення через GitHub":{"uk":"Автооновлення через GitHub","en":"Automatic updates via GitHub","ru":"Автообновления через GitHub","es":"Actualizaciones automáticas desde GitHub","de":"Automatische Updates über GitHub"},
+  "Автооновлення фільтрів EasyList та EasyPrivacy":{"uk":"Автооновлення фільтрів EasyList та EasyPrivacy","en":"Automatically update EasyList and EasyPrivacy","ru":"Автообновление EasyList и EasyPrivacy","es":"Actualizar EasyList y EasyPrivacy automáticamente","de":"EasyList und EasyPrivacy automatisch aktualisieren"},
+  "Завантажувати значки із сайтів":{"uk":"Завантажувати значки із сайтів","en":"Load icons from websites","ru":"Загружать значки с сайтов","es":"Cargar iconos de sitios web","de":"Symbole von Websites laden"},
   "На головну": {"uk":"На головну","en":"Home","ru":"На главную","es":"Inicio","de":"Startseite"},
   "Підключено до Tor": {"uk":"Підключено до Tor","en":"Connected to Tor","ru":"Подключено к Tor","es":"Conectado a Tor","de":"Mit Tor verbunden"},
   "Сторінку заблоковано": {"uk":"Сторінку заблоковано","en":"Page blocked","ru":"Страница заблокирована","es":"Página bloqueada","de":"Seite blockiert"},

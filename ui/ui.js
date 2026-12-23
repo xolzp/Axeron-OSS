@@ -36,7 +36,6 @@ const sideItems=[
   ["incognito",tr("Інкогніто"),"M2 12h20M6 12l2-8 4 1 4-1 2 8M10 17h4 M10 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
   ["tor",tr("Інкогніто з Tor"),"M12 2a10 10 0 0 0 0 20V2zm0 4a6 6 0 0 0 0 12m0-8a2 2 0 0 0 0 4M15 2.5a10 10 0 0 1 0 19M15 7a6 6 0 0 1 0 10"],
   ["downloads",tr("Завантаження"),"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"],
-  ["stats",tr("Статистика"),"M4 20V9m8 11V4m8 16v-7"],
   ["history",tr("Історія"),"M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l4 2"],
   ["shield",tr("Захист"),"M12 3l8 3v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6"],
   ["passwords",tr("Паролі"),"M14 3a6 6 0 1 1-3 11L5 20H2v-4l6-6a6 6 0 0 1 6-7z M16 7l1 1"],
@@ -79,9 +78,6 @@ function amount(bytes){
 function counters(box,count){
   if(box.dataset.count===String(count))return;
   box.dataset.count=count;box.replaceChildren();
-  if(box.id==="summary"){
-    const heading=document.createElement("span");heading.className="metricHeading";heading.textContent=tr("Статистика");box.append(heading)
-  }
   for(const [value,label] of [[format(count),"Заблоковано реклами й трекерів"],["≈ "+amount(count*30000),"Заощаджено трафіку"],["≈ "+format(count/1200)+" "+tr("хв"),"Заощаджено часу"]]){
     const cell=document.createElement("span"),big=document.createElement("strong"),caption=document.createElement("small");
     big.textContent=value;caption.textContent=tr(label);cell.append(big,caption);box.append(cell)
@@ -96,13 +92,12 @@ function panels(d){
   root.classList.toggle("peek",d.hovering);
   root.classList.toggle("private",d.incognito);
   $("#privateInfo").hidden=!d.incognito;
-  $("#summary").hidden=$("#summaryDock").hidden=d.incognito||!d.config.summary;
+  $("#home").classList.toggle("minimal",d.config.minimal&&!d.incognito);
   $("#rail").value=d.config.rail;$("#restore").checked=d.config.restore;
   $("#level").value=$("#metricLevel").value=d.config.level;
   $("#ruleNote").textContent=!d.shield?tr("Захист вимкнено"):tr(["","Основні рекламні мережі","Рекламні мережі та трекери","Додаткові трекери й адреси реклами","Додатково блокує сторонню телеметрію"][d.config.level]);
-  $("#metrics").hidden=d.settings||!d.statsTab;
   $("#transfers").hidden=d.settings||!d.downloadsTab;
-  counters($("#summary"),d.total);counters($("#totals"),d.total);
+  counters($("#totals"),d.total);
   $("#side-downloads").classList.toggle("busy",d.running>0);
   if(!d.downloadsTab)return;
   const key=JSON.stringify(d.transfers);
@@ -182,8 +177,8 @@ $("#editForm").onsubmit=e=>{
     site.reportValidity();
   }
 };
-function renderMarks(marks){
-  const key=JSON.stringify(marks);
+function renderMarks(marks,icons){
+  const key=JSON.stringify([marks,icons]);
   if(key===previous)return;
   previous=key;
   const links=$("#links");
@@ -231,8 +226,9 @@ function renderMarks(marks){
       b.innerHTML='<svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>';
     };
     fallback();
+    if(!icons)b.textContent=u.hostname.replace(/^www\./,"").slice(0,1).toUpperCase();
     img.onload=()=>b.replaceChildren(img);
-    if(u.protocol==="https:"){
+    if(icons&&u.protocol==="https:"){
       img.loading="eager";
       img.src=u.origin+"/favicon.ico";
     }
@@ -428,6 +424,7 @@ function enableTabMouse(tab){
   tab.ondragend=endMove;
 }
 window.browserX.listen((d) => {
+  allowIcons=d.network.icons;
   personalUI(d);
   libraryUI(d);
   p = d.prefs;
@@ -454,19 +451,17 @@ window.browserX.listen((d) => {
       ? tr("Ліміт Windows активний • Commit усієї групи • Electron оцінює ") + d.electronMB + tr(" МБ")
       : tr("Ліміт вимкнено");
   $("#ram").textContent = mb + tr(" МБ");
-  $("#stats").textContent =
-    tr("ОЗП  ·  ") + mb + tr(" МБ     /     Заблоковано запитів  ·  ") + d.blocked;
   $("#settings").hidden = !d.settings;
   url = d.tabs.find((t) => t.id === d.id).url;
   settingsUI(d);
   if((url||d.settings||d.historyTab)&&editor.open)editor.close();
-  renderMarks(d.bookmarks);
+  renderMarks(d.bookmarks,d.network.icons&&!d.config.minimal&&!d.incognito);
   const saved=d.bookmarks.includes(url);
   $("#star").disabled=!url;
   $("#star").textContent=saved?"★":"☆";
   $("#star").title=(saved?tr("Видалити закладку"):tr("Додати закладку"))+" (Ctrl+D)";
   $("#star").classList.toggle("saved",saved);
-  $("#home").hidden = d.settings || !!url || d.historyTab || d.downloadsTab || d.statsTab;
+  $("#home").hidden = d.settings || !!url || d.historyTab || d.downloadsTab;
   fullAddress=d.fullURL;
   if(document.activeElement!==$("#url"))$("#url").value=displayedAddress();
   if (d.focus) {
@@ -510,7 +505,7 @@ window.browserX.listen((d) => {
       choose.title=(t.pinned?"📌 ":"")+(t.muted?"🔇 ":"")+t.title+(t.url?"\n"+t.url:"");
       choose.setAttribute("aria-label",choose.title);
       choose.lastElementChild.textContent=(t.frozen?"❄ ":t.sleep?"☾ ":"")+t.title;
-      const iconKey=t.incognito?"private":!t.url?"home":t.sleep?"sleep":t.favicon||new URL(t.url).origin;
+      const iconKey=!allowIcons&&!t.incognito&&t.url?"offline":t.incognito?"private":!t.url?"home":t.sleep?"sleep":t.favicon||new URL(t.url).origin;
       if(tab.dataset.icon!==iconKey){
         tab.dataset.icon=iconKey;
         let icon=document.createElement("i");
