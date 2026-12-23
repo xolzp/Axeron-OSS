@@ -34,6 +34,7 @@ export class SiteWindows{
       if(site(key)===key&&key&&(val==="allow"||val==="block"))this.regular.set(key,val);
     }
   }
+  clearRegular(){save("popup-sites",{});this.regular.clear()}
   clearPrivate(){this.temporary.clear()}
   busy(w:WebContents){return this.children.has(w)}
   info(incognito:boolean,...views:(WebContents|undefined)[]){

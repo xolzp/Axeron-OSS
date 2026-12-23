@@ -49,6 +49,47 @@ impl TabBudget {
         crate::policy::victim(sizes, last)
     }
 
+    // Single pass over [tab id, pid, last active ms]. A shared renderer
+    // cannot be reclaimed by unloading one tab, so skip ambiguous owners.
+    #[napi]
+    pub fn reclaim_target(&self, rows: Vec<f64>) -> u32 {
+        let mut best: Option<(u32, f64, f64)> = None;
+        for row in rows.chunks_exact(3) {
+            let pid = row[1] as u32;
+            if self.owners.get(&pid).copied().unwrap_or(0) == 0 {
+                continue;
+            }
+            let Some(size) = self.process_mb(pid) else { continue };
+            if best.is_none_or(|(_, mb, last)| size > mb || (size == mb && row[2] < last)) {
+                best = Some((row[0] as u32, size, row[2]));
+            }
+        }
+        best.map_or(0, |(id, _, _)| id)
+    }
+
+    // Convert Electron's flat process snapshot into totals and sorted
+    // [pid, MiB, CPU %] rows. Deduplicate by PID before summing.
+    #[napi]
+    pub fn task_report(&self, samples: Vec<f64>) -> Vec<f64> {
+        let mut processes = HashMap::new();
+        for row in samples.chunks_exact(3) {
+            let pid = row[0] as u32;
+            if pid > 0 {
+                processes.insert(pid, (row[1] / 1024.0, row[2]));
+            }
+        }
+        let mut rows: Vec<_> = processes.into_iter().collect();
+        rows.sort_unstable_by(|(a, (x, _)), (b, (y, _))| y.total_cmp(x).then(a.cmp(b)));
+        let mut report = vec![0.0, 0.0];
+        for (pid, (mb, cpu)) in rows {
+            report[0] += mb;
+            report[1] += cpu;
+            report.extend([pid as f64, mb.round(), cpu]);
+        }
+        report[0] = report[0].round();
+        report
+    }
+
     // Resolve the last process snapshot in a single JS/native call per tick.
     #[napi]
     pub fn sample_measured(&mut self, mut rows: Vec<u32>, dock: u32, limit: u32, now: f64) -> u32 {

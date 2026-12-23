@@ -186,3 +186,22 @@ test("1.2 JSON profile migration, edits, restart and clearing without re-import"
   fs.writeFileSync(join(root,"history.json"),'[{"time":1,"url":"https://stale.test","title":"stale"}]');
   run();
 });
+
+test("task report counts each PID once, orders by memory and rounds after summation",()=>{
+  const b=new core.TabBudget();
+  assert.deepEqual(b.taskReport([]),[0,0]);
+  assert.deepEqual(b.taskReport([1,1024,4,2,2560,3,1,1024,4]),[4,7,2,3,3,1,1,4]);
+});
+test("reclaim targets skip shared, dock and missing processes and prefer oldest ties",()=>{
+  const b=new core.TabBudget();
+  b.measure([1,2048,2,2048,3,4096,4,8192]);
+  b.sampleMeasured([10,1,0,1,20,2,0,1,30,3,0,1,31,3,0,1,40,4,0,1],4,0,0);
+  assert.equal(b.reclaimTarget([30,3,0,40,4,0,50,5,0]),0);
+  assert.equal(b.reclaimTarget([10,1,300,20,2,100,30,3,0]),20);
+});
+test("browser shortcuts use physical keys across layouts with legacy fallback",()=>{
+  const {physical}=require("../dist/shortcuts");
+  for(const [key,code,expected] of [["ц","KeyW","w"],["Е","KeyT","t"],["і","KeyS","s"],["Tab","Tab","tab"],["R",undefined,"r"]]){
+    assert.equal(physical({key,code}),expected);
+  }
+});

@@ -74,6 +74,11 @@ export class Downloads{
       this.rows=this.rows.filter(r=>this.jobs.has(r.id));this.persist()
     }
   }
+  clearRegular(){
+    const next=this.rows.filter(r=>r.private||this.jobs.has(r.id));
+    saveCollection("downloads",next.filter(r=>!r.private));
+    this.rows=next;
+  }
   forgetPrivate(){
     for(const row of this.rows)if(row.private&&this.jobs.has(row.id))this.retired.add(row.id);
     this.rows=this.rows.filter(r=>!r.private||this.jobs.has(r.id))

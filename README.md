@@ -38,6 +38,14 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.8 · Task manager, tab protection and browsing data
+
+- Press **Shift+Esc** to see CPU and memory by process, switch tabs and unload eligible background tabs. Shared processes count once in browser totals.
+- Axeron protects edited form fields against automatic tab unloading and asks before closing. For embedded or custom editors, right-click the tab to keep the tab or site loaded. Save your work before reloading or navigating away.
+- Find 17 commands in **Settings → Keyboard shortcuts**. Letter shortcuts now follow physical keys across layouts.
+- Press **Ctrl+Shift+Delete** to choose what to clear in the regular profile. The time range applies only to browsing history. Other selected categories cover all time. Downloaded files stay on disk.
+- Rust handles process summaries and tab selection under memory pressure. The interface skips unchanged tab lists.
+
 ### 1.6.7 · Setup privacy and a centered new tab
 
 Axeron Browser is maintained by **Xolzp Code Labs (XCL)**. The installer shows the [privacy policy](PRIVACY.md) and lets you disable automatic app updates, filter updates and website icon requests. Usage reporting requires separate profile consent. A portable copy or silent upgrade without saved setup preferences asks before the first update check. Both editions share these preferences for your Windows account.

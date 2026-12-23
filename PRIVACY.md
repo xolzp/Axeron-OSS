@@ -14,7 +14,7 @@ The start page is local. Axeron checks `https://check.torproject.org/api/ip` in 
 
 The Tor window uses a temporary Chromium partition and does not add visits to Axeron history. Closing the window stops its Tor client and requests cleanup of temporary state. A crash can leave temporary files. Do not rely on this for anonymity. Chromium fingerprinting, accounts, operating system activity and traffic correlation can expose identity. See the [Tor Project guidance](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/).
 
-Version 1.6.7 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.6.8 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
@@ -46,6 +46,8 @@ The download site requests a public online count from Cloudflare and public rele
 - Camera and microphone requests require permission. Only grant access to sites you trust. Third-party services apply their own policies.
 
 ## Private tabs and removal
+
+Tab protection keeps a temporary flag when you edit a supported field in the main document. The protection feature does not read or store the field contents. Sites you manually protect in regular browsing are saved by hostname in your profile.
 
 Private tabs use an in-memory web session and are excluded from normal browsing history and session restore. Private browsing does not hide traffic from websites or network operators. Downloaded files and deliberately saved items may remain. Downloaded files require separate deletion.
 

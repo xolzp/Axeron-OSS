@@ -1,3 +1,4 @@
+import {physical} from "./shortcuts";
 import {app,BrowserWindow,ipcMain,session,WebContentsView,Session} from "electron";
 import {randomUUID,createHash} from "node:crypto";
 import {mkdir,mkdtemp,readFile,writeFile,rm,rename} from "node:fs/promises";
@@ -133,8 +134,8 @@ export function openTor(owner:BrowserWindow){
     if(k.type!=="keyDown"||k.isAutoRepeat)return;
     if(k.key==="F11"){e.preventDefault();win.setFullScreen(!win.isFullScreen())}
     if(k.key==="Escape"&&!htmlFullscreen&&win.isFullScreen())win.setFullScreen(false);
-    if(k.control&&k.key.toLowerCase()==="l"){e.preventDefault();win.setFullScreen(false);shell.focus();shell.send("tor-focus")}
-    if(k.control&&k.key.toLowerCase()==="w"){e.preventDefault();win.close()}
+    if(k.control&&physical(k)==="l"){e.preventDefault();win.setFullScreen(false);shell.focus();shell.send("tor-focus")}
+    if(k.control&&physical(k)==="w"){e.preventDefault();win.close()}
   });
   keys(shell);
   const command=(event:Electron.IpcMainEvent,action:string,input:string)=>{

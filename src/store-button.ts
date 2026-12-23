@@ -15,3 +15,19 @@ if(process.isMainFrame&&location.origin==="https://chromewebstore.google.com"){
     document.body.append(host);
   });
 }
+
+ // Never inspect, collect or persist field values. Keep the flag until a
+ // new document commits, including when a SPA cancels a form submission.
+if(process.isMainFrame){
+  const edited=(e:Event)=>{
+    if(!e.isTrusted)return;
+    const el=e.composedPath()[0];
+    if(!(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement||
+        el instanceof HTMLSelectElement||(el instanceof HTMLElement&&el.isContentEditable)))return;
+    ipcRenderer.send("draft-edited");
+    window.removeEventListener("input",edited,true);
+    window.removeEventListener("change",edited,true);
+  };
+  window.addEventListener("input",edited,true);
+  window.addEventListener("change",edited,true);
+}

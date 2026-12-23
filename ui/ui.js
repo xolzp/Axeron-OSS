@@ -9,6 +9,7 @@ const button = (parent, text, fn) => {
 };
 let p,
   last = "",
+  tabRows = [],
   url = "",
   timer;
 $("#tabs").addEventListener("wheel",e=>{
@@ -424,6 +425,9 @@ function enableTabMouse(tab){
   tab.ondragend=endMove;
 }
 window.browserX.listen((d) => {
+  const tabsChanged=!!d.tabs;
+  if(tabsChanged)tabRows=d.tabs;
+  else d={...d,tabs:tabRows};
   allowIcons=d.network.icons;
   personalUI(d);
   libraryUI(d);
@@ -469,8 +473,8 @@ window.browserX.listen((d) => {
     $("#url").select();
   }
   for (const k of ["back", "forward"]) $("[data-a=" + k + "]").disabled = !d[k];
-  const key = JSON.stringify([d.tabs, d.id]);
-  if (last !== key) {
+  const key = d.id+"-"+allowIcons;
+  if (tabsChanged || last !== key) {
     last = key;
     const strip=$("#tabs");
     const existing=new Map([...strip.children].map(el=>[Number(el.dataset.id),el]));
@@ -499,12 +503,12 @@ window.browserX.listen((d) => {
       tab.classList.toggle("muted",t.muted);
       const choose=tab.firstElementChild;
       choose.setAttribute("aria-pressed",String(t.id===d.id));
-      const stamp=JSON.stringify(t);
+      const stamp=JSON.stringify(t)+allowIcons;
       if(tab.rendered===stamp)continue;
       tab.rendered=stamp;
-      choose.title=(t.pinned?"📌 ":"")+(t.muted?"🔇 ":"")+t.title+(t.url?"\n"+t.url:"");
+      choose.title=(t.protected?tr("Захищено")+" · ":"")+(t.pinned?"📌 ":"")+(t.muted?"🔇 ":"")+t.title+(t.url?"\n"+t.url:"");
       choose.setAttribute("aria-label",choose.title);
-      choose.lastElementChild.textContent=(t.frozen?"❄ ":t.sleep?"☾ ":"")+t.title;
+      choose.lastElementChild.textContent=(t.protected?"◆ ":"")+(t.frozen?"❄ ":t.sleep?"☾ ":"")+t.title;
       const iconKey=!allowIcons&&!t.incognito&&t.url?"offline":t.incognito?"private":!t.url?"home":t.sleep?"sleep":t.favicon||new URL(t.url).origin;
       if(tab.dataset.icon!==iconKey){
         tab.dataset.icon=iconKey;

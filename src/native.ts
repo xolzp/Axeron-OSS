@@ -8,6 +8,8 @@ export interface Database{
 }
 interface Core{
   TabBudget:new()=>{
+    reclaimTarget(rows:number[]):number;
+    taskReport(samples:number[]):number[];
     measure(pairs:number[]):number;
     processMb(pid:number):number|null;
     sampleMeasured(rows:number[],dock:number,limit:number,now:number):number;

@@ -1,3 +1,4 @@
+import {physical} from "./shortcuts";
 import {core} from "./native";
 import {collection,saveCollection} from "./storage";
 import {ask} from "./prompt";
@@ -98,6 +99,7 @@ function appMenu(){
     {key:"extensions",text:"Розширення",run:()=>page("extensions")},
     {key:"fullscreen",text:win.isFullScreen()?"Вийти з повноекранного режиму":"На весь екран",hot:"F11",run:toggleFullscreen},
     {key:"print",text:"Друк",enabled:!!w&&!settings,run:()=>{if(w&&!w.isDestroyed())w.print()}},
+    {key:"tasks",text:"Диспетчер завдань",hot:"Shift+Esc",run:()=>openPanel("tasks")},
     {key:"tools",text:"DevTools",hot:"F12",enabled:!!w,run:devTools},
     null,
     {key:"profile",text:"Профілі",run:()=>page("profiles")},
@@ -193,6 +195,7 @@ const eco=()=>saving(config,power);
 let hovering=false,total=read("stats",0 as number),privateBlocked=0,privatePartition="";
 let saved="",savedTotal=total,closing=false;
 function restart(id:string){
+  allowExit=true;
   profiles.choose(id);
   const portable=process.env.PORTABLE_EXECUTABLE_FILE;
   app.relaunch(portable&&app.isPackaged?{execPath:portable,args:[]}:{});app.quit()
@@ -330,6 +333,7 @@ type Tab = {
   muted?:boolean;
   favicon?:string;
   frozen?:boolean;
+  dirty?:boolean;keep?:boolean;
   changing?:boolean;
   history?:boolean;private?:boolean;downloads?:boolean;
   id: number;
@@ -421,14 +425,30 @@ async function checkRelease(){
 async function restartUpdate(){
   if(closing||release.status!=="ready"||!pendingPackage)return;
   if(downloads.jobs.size){update(tr("Дочекайтеся завершення завантажень"));return}
+  if(tabs.some(t=>t.dirty)&&!await confirmDrafts())return;
   release.status="installing";update();
   try{
     try{applyLimit?.(0)}catch{}
     await install(pendingPackage);
+    allowExit=true;
     win.close();
     for(const other of BrowserWindow.getAllWindows())other.destroy();
     app.quit()
   }catch{configure();release.status="failed";update()}
+}
+function tabRow(t:Tab){
+  return {id:t.id,title:t.title,url:t.url,pinned:!!t.pinned,muted:!!t.muted,
+    frozen:!!t.frozen,incognito:t.private,favicon:t.favicon,sleep:!!t.url&&!t.view,protected:guarded(t)};
+}
+let sentTabs:ReturnType<typeof tabRow>[]=[];
+function changedTabs(){
+  if(sentTabs.length===tabs.length&&tabs.every((t,i)=>{
+    const r=sentTabs[i];
+    return r.id===t.id&&r.title===t.title&&r.url===t.url&&r.pinned===!!t.pinned&&r.muted===!!t.muted&&
+      r.frozen===!!t.frozen&&r.incognito===t.private&&r.favicon===t.favicon&&
+      r.sleep===(!!t.url&&!t.view)&&r.protected===guarded(t);
+  }))return;
+  return sentTabs=tabs.map(tabRow);
 }
 function update(message = "", focus = false) {
   if (closing||!active || win.isDestroyed()) return;
@@ -451,16 +471,7 @@ function update(message = "", focus = false) {
     engines:library.engines,addons:library.addons,historyTab:!!active.history,visits,
     bookmarks,
     gameTarget:gameTarget(),
-    tabs: tabs.map(({ id, title, url, view,private:incognito,frozen,favicon,pinned,muted }) => ({
-      pinned:!!pinned,muted:!!muted,
-      favicon,
-      frozen:!!frozen,
-      incognito,
-      id,
-      title,
-      url,
-      sleep: !!url && !view,
-    })),
+    tabs:changedTabs(),
     id: active.id,
     settings,
     prefs,
@@ -540,9 +551,13 @@ function openDock(site:string){
     });
     w.on("before-input-event",(e,k)=>{
       if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
-      if(k.type!=="keyDown"||!k.control||dock?.view!==view)return;
-      if(k.key.toLowerCase()==="w"){e.preventDefault();closeDock();layout();update()}
-      if(k.key.toLowerCase()==="r"){e.preventDefault();w.reload()}
+      if(k.type!=="keyDown"||dock?.view!==view||k.alt||k.meta)return;
+      if(k.shift&&((!k.control&&k.key==="Escape")||(k.control&&k.key==="Delete"))){
+        e.preventDefault();openPanel(k.control?"cleanup":"tasks");return
+      }
+      if(!k.control||k.shift)return;
+      if(physical(k)==="w"){e.preventDefault();closeDock();layout();update()}
+      if(physical(k)==="r"){e.preventDefault();w.reload()}
     });
     w.on("render-process-gone",()=>{if(dock?.view===view){closeDock();layout();update(tr("Не вдалося завантажити сторінку"))}});
     void w.loadURL(site).catch(()=>{if(dock?.view===view)update(tr("Не вдалося завантажити сторінку"))});
@@ -635,15 +650,84 @@ function toggleFullscreen(){
   if(fullscreenView&&!manualFullscreen)stopVideoFullscreen(fullscreenView);
   win.setFullScreen(manualFullscreen);
 }
+function guarded(t:Tab){
+  return !!(t.dirty||t.keep||(!t.private&&keepSites.size&&keepSites.has(hostname(t.url))));
+}
+const keepSites=new Set(read<string[]>("keep-sites",[]));
+function openPanel(key:string){
+  settings=true;layout();update();win.webContents.focus();win.webContents.send("category",key);
+}
+let allowExit=false;
+function confirmDrafts(){
+  return ask(win,{title:tr("Незбережені зміни"),detail:tr("Введений текст може зникнути. Закрити все одно?"),ok:tr("Закрити")});
+}
+function sendTasks(){
+  if(!settings||closing||win.isDestroyed())return;
+  const samples:number[]=[], names=new Map<number,string>();
+  for(const m of metrics){
+    samples.push(m.pid,m.memory.privateBytes??m.memory.workingSetSize,m.cpu.percentCPUUsage);
+    names.set(m.pid,m.name||m.type);
+  }
+  const report=tabBudget.taskReport(samples);
+  const processes=[];
+  for(let i=2;i<report.length;i+=3){
+    processes.push({pid:report[i],mb:report[i+1],cpu:report[i+2],name:names.get(report[i])});
+  }
+  const rows=tabs.filter(t=>!!t.private===!!active.private).map(t=>{
+    const w=t.view?.webContents;
+    return {id:t.id,title:t.title,pid:w&&!w.isDestroyed()?w.getOSProcessId():0,
+      state:tr(t.dirty?"Незбережені зміни":guarded(t)?"Захищено":t===active?"Активна вкладка":
+        t.frozen?"Заморожено":!w&&t.url?"Вивантажено":!w?"Внутрішня":w.isCurrentlyAudible()?"Аудіо":"Фонова"),
+      unload:!t.changing&&idle(t),keep:t.keep,site:!t.private&&keepSites.has(hostname(t.url)),web:!!t.url};
+  });
+  win.webContents.send("tasks",{mb:report[0],cpu:report[1],processes,rows,private:!!active.private});
+}
+let cleaning=false;
+async function clearBrowsing(x:{hours:number,keys:string[]}){
+  if(cleaning||!settings||!x||![0,1,24,168].includes(x.hours)||!Array.isArray(x.keys)||!x.keys.length)return;
+  const labels:Record<string,string>={history:"Історія",recent:"Нещодавно закриті",downloads:"Історія завантажень",
+    cookies:"Cookies",cache:"Кеш",storage:"Дані сайтів",rules:"Правила спливних вікон"};
+  if(!x.keys.every(k=>typeof k==="string"&&Object.hasOwn(labels,k)))return;
+  const has=(k:string)=>x.keys.includes(k);
+  cleaning=true;
+  try{
+    const detail=x.keys.map(k=>tr(labels[k])+(k==="history"&&x.hours?" ("+x.hours+" "+tr("год")+")":"")).join(" · ");
+    if(!await ask(win,{title:tr("Очистити дані"),detail,ok:tr("Видалити")}))return;
+    const s=session.fromPartition(partition);
+    if(has("history")){
+      const cutoff=Date.now()-x.hours*3600000;
+      library.history(x.hours?library.visits.filter(v=>v.time<cutoff):[]);
+      historySent=-1;
+    }
+    if(has("recent"))recent.length=0;
+    if(has("downloads"))downloads.clearRegular();
+    if(has("rules"))siteWindows.clearRegular();
+    const dataTypes:NonNullable<Electron.ClearDataOptions["dataTypes"]>=[];
+    if(has("cookies"))dataTypes.push("cookies");
+    if(has("cache"))dataTypes.push("cache");
+    if(has("storage"))dataTypes.push("fileSystems","indexedDB","localStorage","serviceWorkers","webSQL","backgroundFetch");
+    if(dataTypes.length)await s.clearData({dataTypes});
+    if(has("storage"))await s.clearStorageData({storages:["cachestorage"]});
+    update(tr("Дані очищено"));
+  }catch{update(tr("Не всі дані вдалося очистити"))}
+  finally{cleaning=false}
+}
+
 function keys(w: WebContents) {
   w.on("before-input-event", (e, k) => {
     if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
-    if(k.type==="keyDown"&&(k.key==="F12"||(k.control&&k.shift&&k.key.toLowerCase()==="i"))){
+    if(k.type!=="keyDown"||k.alt||k.meta||k.isComposing)return;
+    if(k.shift&&((!k.control&&k.key==="Escape")||(k.control&&k.key==="Delete"))){
+      e.preventDefault();if(!k.isAutoRepeat)openPanel(k.control?"cleanup":"tasks");return
+    }
+    if(k.type==="keyDown"&&(k.key==="F12"||(k.control&&k.shift&&physical(k)==="i"))){
       e.preventDefault();if(!k.isAutoRepeat)devTools();return;
     }
-    if(k.type==="keyDown"&&win.isFullScreen()&&((k.key==="Escape"&&!fullscreenView)||k.control&&k.key.toLowerCase()==="l"))win.setFullScreen(false);
+    if(k.type==="keyDown"&&win.isFullScreen()&&((k.key==="Escape"&&!fullscreenView)||k.control&&physical(k)==="l"))win.setFullScreen(false);
     if (k.type !== "keyDown" || !k.control) return;
-    const key = k.key.toLowerCase();
+    const key = physical(k);
+    if(k.shift&&!["t","n","tab"].includes(key))return;
+    if(k.isAutoRepeat&&["w","t","n","r"].includes(key)){e.preventDefault();return}
     if(k.shift&&key==="t"){e.preventDefault();if(!k.isAutoRepeat)reopenTab();return}
     if(k.shift&&key==="n"){e.preventDefault();add("",false,true);return}
     if(key==="j"){e.preventDefault();internal("downloads");return}
@@ -688,6 +772,10 @@ function visit(t: Tab, url: string) {
     if(t!==active)v.setVisible(false);
     attachSite(win,v);
     const w = v.webContents;
+    w.on("ipc-message",(event,channel)=>{
+      if(channel!=="draft-edited"||t.view!==v||t.dirty||event.senderFrame!==w.mainFrame)return;
+      t.dirty=true;reconcileFreeze();update();
+    });
     w.setAudioMuted(!!t.muted);
     keys(w);
     contextFor(w,v);
@@ -711,7 +799,7 @@ function visit(t: Tab, url: string) {
       if(t.private||t.view!==v||!online(w.getURL()))return;
       try{library.record(w.getURL(),w.getTitle())}catch{update(tr("Не вдалося записати історію"))}
     }
-    w.on("did-navigate",()=>{if(t.view===v)t.favicon=undefined;sync(true);record()});
+    w.on("did-navigate",()=>{if(t.view===v){t.dirty=false;t.favicon=undefined}sync(true);record()});
     w.on("page-favicon-updated",(_,urls)=>{
       if(t.private||t.view!==v)return;
       const icon=urls.find(raw=>{
@@ -835,6 +923,14 @@ function menuForTab(t:Tab,x:number){
   const valid=(fn:()=>void)=>()=>{if(tabs.includes(t))fn()};
   const side=config.sites.includes(t.url);
   tabMenu(win,x,prefs,[
+    ...(t.url?[{key:"protect",text:t.keep?"Зняти захист вкладки":"Не вивантажувати вкладку",run:valid(()=>{t.keep=!t.keep;reconcileFreeze();update()})}]:[]),
+    ...(t.url&&!t.private?[{key:"protectSite",text:keepSites.has(hostname(t.url))?"Зняти захист сайту":"Не вивантажувати сайт",run:valid(()=>{
+      const host=hostname(t.url);if(!host)return;
+      const next=new Set(keepSites);
+      if(next.has(host))next.delete(host);else next.add(host);
+      try{save("keep-sites",[...next]);keepSites.clear();for(const h of next)keepSites.add(h);reconcileFreeze();update()}
+      catch{update(tr("Не вдалося зберегти"))}
+    })}]:[]),
     {key:"duplicate",text:"Дублювати вкладку",run:valid(()=>insertTab({...describe(t),pinned:false},tabs.indexOf(t)+1))},
     {key:"pinTab",text:t.pinned?"Відкріпити вкладку":"Закріпити вкладку",run:valid(()=>togglePin(t))},
     {key:t.muted?"sound":"mute",text:t.muted?"Увімкнути звук":"Вимкнути звук",run:valid(()=>toggleMute(t))},
@@ -845,8 +941,9 @@ function menuForTab(t:Tab,x:number){
     {key:"closeTab",text:"Закрити вкладку",hot:t===active?"Ctrl + W":"",run:valid(()=>closeTab(t))},
     {key:"others",text:"Закрити інші вкладки",enabled:others().length>0,run:valid(()=>{
       select(t);
-      for(const tab of others().reverse())closeTab(tab,true);
-      update();
+      const group=others().reverse();
+      const close=()=>{for(const tab of group)closeTab(tab,true,true);update()};
+      if(group.some(t=>t.dirty))void confirmDrafts().then(ok=>{if(ok)close()});else close();
     })},
     null,
     {key:"restoreTab",text:"Відновити закриту вкладку",hot:"Ctrl + Shift + T",enabled:!!recent.length,run:reopenTab}
@@ -859,7 +956,11 @@ function pinSite(raw:string,remove:boolean){
   save("privacy",{...config,sites});config.sites=sites;
   if(remove&&dock?.site===url){closeDock();layout()}
 }
-function closeTab(t: Tab,batch=false) {
+function closeTab(t: Tab,batch=false,confirmed=false) {
+  if(t.dirty&&!confirmed){
+    void confirmDrafts().then(ok=>{if(ok&&!closing)closeTab(t,batch,true)});
+    return;
+  }
   const i = tabs.indexOf(t);
   if(i<0)return;
   if(!t.private){
@@ -892,7 +993,7 @@ let phase = 0,
 function gameTarget(){return core.gameTarget(prefs.enabled,prefs.limit)}
 function idle(t:Tab){
   const w=t.view?.webContents;
-  return t!==active&&!!w&&!w.isDestroyed()&&!siteWindows.busy(w)&&!mediaUsers.has(w)&&!w.isCurrentlyAudible()&&!w.isLoading()&&!w.isDevToolsOpened()&&!downloads.busy(w.id);
+  return t!==active&&!guarded(t)&&!!w&&!w.isDestroyed()&&!siteWindows.busy(w)&&!mediaUsers.has(w)&&!w.isCurrentlyAudible()&&!w.isLoading()&&!w.isDevToolsOpened()&&!downloads.busy(w.id);
 }
 function policy(t:Tab,now:number){
   return core.lifecyclePolicy(now-t.last,config.freeze,config.game,eco(),config.minutes)
@@ -956,9 +1057,11 @@ function maintainFilters(now:number){
     void refreshFilters();
   }
 }
+let metrics:Electron.ProcessMetric[]=[];
 function tick() {
   const pairs:number[]=[];
-  for(const {pid,memory} of app.getAppMetrics())pairs.push(pid,memory.privateBytes??memory.workingSetSize);
+  metrics=app.getAppMetrics();
+  for(const {pid,memory} of metrics)pairs.push(pid,memory.privateBytes??memory.workingSetSize);
   electronMB=tabBudget.measure(pairs);
   used = electronMB;
   try { used = applyLimit?.commit() ?? electronMB } catch {}
@@ -998,9 +1101,10 @@ function tick() {
         ? tr("Досягнуто ліміт ОЗП — оптимізовано пам’ять")
         : tr("Наближення до ліміту ОЗП");
     } else {
-      const candidates=tabs.filter(t=>!t.changing&&!!t.view&&idle(t));
-      const index=tabBudget.heaviest(candidates.map(t=>t.view!.webContents.getOSProcessId()),candidates.map(t=>t.last));
-      const victim=candidates[index];
+      const candidates:number[]=[];
+      for(const t of tabs)if(!t.changing&&idle(t))candidates.push(t.id,t.view!.webContents.getOSProcessId(),t.last);
+      const target=tabBudget.reclaimTarget(candidates);
+      const victim=target?tabs.find(t=>t.id===target):undefined;
       if (victim) {
         discard(victim);
           next = now + 1000;
@@ -1100,13 +1204,21 @@ app.whenReady().then(async () => {
   configureSession(pages,false);
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("did-finish-load",()=>{sentTabs=[]});
   keys(win.webContents);
   initMenu(win);
   contextFor(win.webContents);
   win.on("resize",()=>layout());
   win.on("enter-full-screen",()=>layout());
   win.on("leave-full-screen",()=>{manualFullscreen=false;layout()});
-  win.once("close", () => {
+  win.on("close", event => {
+    if(!allowExit&&tabs.some(t=>t.dirty)){
+      event.preventDefault();
+      void confirmDrafts().then(ok=>{
+        if(ok&&!win.isDestroyed()){allowExit=true;win.close()}
+      });
+      return;
+    }
     closing=true; analytics.stop(); if(active)flush();
     pendingMedia?.done(false);
     try{library.flushHistory()}catch{}
@@ -1267,9 +1379,15 @@ app.whenReady().then(async () => {
         const {url,incognito}=dock;
         closeDock();add(url,false,incognito);return;
       }
+      case "tasks":openPanel("tasks");return;
+      case "taskReport":sendTasks();return;
+      case "taskUnload":
+        if(settings&&t&&!!t.private===!!active.private&&!t.changing&&idle(t)){discard(t);update()}
+        sendTasks();return;
+      case "clearBrowsing":void clearBrowsing(x);return;
       case "transfer":downloads.command(x.action,x.id);break;
       case "clearHistory":
-        void ask(win,{title:tr("Очистити історію"),detail:tr("Видалити всі записи історії Axeron Browser?"),ok:tr("Видалити")}).then(reply=>{if(reply){library.history([]);update()}}).catch(()=>update(tr("Не вдалося зберегти")));return;
+        void ask(win,{title:tr("Очистити історію"),detail:tr("Видалити історію та список закритих вкладок?"),ok:tr("Видалити")}).then(reply=>{if(reply){library.history([]);recent.length=0;update()}}).catch(()=>update(tr("Не вдалося зберегти")));return;
       case "language":
         try{changeLanguage(x)}catch{update(tr("Не вдалося зберегти мову"));return}
         for(const tab of tabs)if(!tab.url)tab.title=tr(tab.private?"Інкогніто":tab.downloads?"Завантаження":tab.history?"Історія":"Нова вкладка");
@@ -1515,6 +1633,15 @@ app.whenReady().then(async () => {
         writeFileSync(join(process.cwd(),"speed.json"),JSON.stringify({result,repeat:median(result.slice(1)),switchMs:median(switches),assets}));
         server.close();win.close();return;
       }
+      const answerPrompt=async(accept:boolean)=>{
+        for(let i=0;i<100;i++){
+          await new Promise(r=>setTimeout(r,50));
+          const prompt=BrowserWindow.getAllWindows().find(w=>w!==win&&w.webContents.getURL().endsWith("/prompt.html"));
+          if(!prompt||prompt.webContents.isLoading())continue;
+          if(await prompt.webContents.executeJavaScript("(()=>{if(!document.querySelector('p').textContent)return false;setTimeout(()=>document.querySelector('"+(accept?".primary":"button")+"').click(),10);return true})()"))return;
+        }
+        throw Error("No confirmation prompt");
+      };
       const wallpaper=()=>win.webContents.executeJavaScript("document.querySelector('#home').classList.contains('photo')");
       if(process.argv.includes("--bx-alt")){
         if(siteWindows.info(false).rules.length)throw Error("Popup profile isolation");
@@ -1543,6 +1670,14 @@ app.whenReady().then(async () => {
         const ok=await win.webContents.executeJavaScript(`document.querySelectorAll('.mark')[2]?.title==='https://www.youtube.com/' && document.querySelector('#engine').selectedIndex===4`);
         if(!ok||!library.visits.length||!library.addons[0]?.id||!library.addons[0].pinned||!await win.webContents.executeJavaScript("!!document.querySelector('#pins button')"))throw Error("Restart failed");
         if(!(await pages.cookies.get({name:"bx-test-cookie"})).length||!existsSync(join(app.getPath("userData"),"local-vault.json")))throw Error("Original profile missing");
+        openPanel("cleanup");
+        recent.push({tab:describe(active),index:0});
+        const ancient={title:"past",time:1,url:"https://example.org/past"};
+        library.history([...library.visits,ancient]);
+        const action=clearBrowsing({hours:1,keys:["history","recent","cache","cookies","storage","rules","downloads"]});
+        await answerPrompt(true);await action;
+        if(recent.length||library.visits.length!==1||library.visits[0]?.time!==1||siteWindows.info(false).rules.length)throw Error("Cleanup range");
+        if(downloads.rows.length||(await pages.cookies.get({name:"bx-test-cookie"})).length)throw Error("Cleanup data");
         library.remove(library.addons[0].path);
         writeFileSync(join(process.cwd(),"test-result.txt"),"OK restart: bookmarks, history, search, extension");
         win.close();return;
@@ -2277,6 +2412,31 @@ app.whenReady().then(async () => {
       for(const type of ["keyDown","keyUp"] as const)win.webContents.sendInputEvent({type,keyCode:"T",modifiers:["control","shift"]});
       await new Promise(r=>setTimeout(r,400));
       if(Number(tabs.length)!==2||active===sourceTab||active.url!==duplicate.url)throw Error("Ctrl Shift T");
+      // Exercise the actual isolated preload, including trusted input.
+      const testPage=sourceTab.view!.webContents;
+      select(sourceTab);
+      await testPage.executeJavaScript("document.body.appendChild(document.createElement('textarea')).focus()");
+      await testPage.insertText("draft-168");
+      await new Promise(r=>setTimeout(r,180));
+      if(!sourceTab.dirty)throw Error("Draft not detected");
+      add();sourceTab.last=0;tick();
+      if(!sourceTab.view||idle(sourceTab)||JSON.stringify(snapshot()).includes("draft-168"))throw Error("Draft guard");
+      const shortcut=(key:string,code:string,control=true,shift=true)=>win.webContents.emit("before-input-event",{preventDefault(){}} as Electron.Event,{type:"keyDown",key,code,control,shift} as Electron.Input);
+      shortcut("Escape","Escape",false);
+      await new Promise(r=>setTimeout(r,300));
+      sendTasks();
+      await new Promise(r=>setTimeout(r,200));
+      if(!await win.webContents.executeJavaScript("!document.querySelector('[data-page=tasks]').hidden&&document.querySelectorAll('#taskRows>div').length>=2&&document.querySelector('#processes tbody tr')!==null&&document.querySelectorAll('#keyList kbd').length>=17"))throw Error("Task manager");
+      shortcut("Delete","Delete");
+      await new Promise(r=>setTimeout(r,200));
+      if(!await win.webContents.executeJavaScript("!document.querySelector('[data-page=cleanup]').hidden&&document.querySelector('#wipeNow').disabled"))throw Error("Cleanup shortcuts");
+      closeTab(sourceTab);
+      await answerPrompt(false);
+      await new Promise(r=>setTimeout(r,180));
+      if(!tabs.includes(sourceTab)||!sourceTab.dirty)throw Error("Draft close cancelled");
+      shortcut("ц","KeyW",true,false);
+      if(tabs.length!==2)throw Error("Physical shortcut");
+      sourceTab.dirty=false;
       server.close();
       writeFileSync(
         join(process.cwd(), "test-result.txt"),

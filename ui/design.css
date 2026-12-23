@@ -106,3 +106,25 @@ header{box-shadow:0 1px var(--rule)}
 @media(max-width:960px){#settings{width:calc(100% - 32px)}.settingsLayout{display:block}#categories{display:flex;overflow:auto;position:static;margin-bottom:16px;scrollbar-width:thin;padding-bottom:5px}#categories button{white-space:nowrap;padding:9px}#settings article{padding:18px}}
 @media(max-height:650px){#categories{position:static}}
 @media(prefers-reduced-motion:reduce){#pages>div:not([hidden]){animation:none}}
+
+@media(min-width:961px){#categories{max-height:calc(100vh - 132px);overflow:auto;scrollbar-width:thin}}
+#keyList>div,#taskRows>div{padding:12px 0;border-bottom:1px solid var(--rule);display:flex;gap:10px;align-items:center;justify-content:space-between}
+#keyList kbd{padding:5px 9px;background:var(--wash);border:1px solid var(--rule);border-radius:7px;white-space:nowrap;font:600 13px Consolas,monospace}
+#taskTotals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+#taskTotals div{border-radius:14px;padding:14px;background:var(--wash);color:var(--muted)}
+#taskTotals strong{display:block;font-size:clamp(16px,2vw,25px);color:var(--teal);margin-top:4px}
+#taskRows>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+#taskRows button:first-child{background:none;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 0}
+#taskRows button:first-child:hover{color:var(--teal)}
+#taskRows button:last-child{grid-column:2;grid-row:1/3}
+#taskRows small{color:var(--muted)}
+#processes{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#processes :is(td,th){padding:10px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+#processes :is(td,th):first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#processes th{color:var(--muted)}
+[data-page=cleanup] label{padding:10px 0}
+#wipeNow{background:var(--fg);color:var(--bg)}
+
+#categories{scrollbar-color:color-mix(in srgb,var(--fg) 25%,transparent) transparent}
+#settings #wipeHours{width:min(52%,240px)}
+#settings #wipeHours:disabled{opacity:.52}
