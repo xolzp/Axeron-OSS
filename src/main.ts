@@ -84,7 +84,7 @@ function pinAction(id:string){
 }
 function appMenu(){
   const page=(key:string)=>{
-    settings=true;layout();update();win.webContents.send("category",key);
+    panel="settings";layout();update();win.webContents.send("category",key);
   };
   const w=active.view?.webContents;
   tabMenu(win,win.getContentSize()[0]/win.webContents.getZoomFactor(),prefs,[
@@ -98,7 +98,7 @@ function appMenu(){
     {key:"star",text:bookmarks.includes(active.url)?"Видалити закладку":"Додати закладку",hot:"Ctrl+D",enabled:!!active.url,run:()=>{toggleBookmark();update()}},
     {key:"extensions",text:"Розширення",run:()=>page("extensions")},
     {key:"fullscreen",text:win.isFullScreen()?"Вийти з повноекранного режиму":"На весь екран",hot:"F11",run:toggleFullscreen},
-    {key:"print",text:"Друк",enabled:!!w&&!settings,run:()=>{if(w&&!w.isDestroyed())w.print()}},
+    {key:"print",text:"Друк",enabled:!!w&&!panel,run:()=>{if(w&&!w.isDestroyed())w.print()}},
     {key:"tasks",text:"Диспетчер завдань",hot:"Shift+Esc",run:()=>openPanel("tasks")},
     {key:"tools",text:"DevTools",hot:"F12",enabled:!!w,run:devTools},
     null,
@@ -114,7 +114,7 @@ function extensionMenu(anchor?:{x:number,y:number}){
   const right=win.getContentSize()[0]*100/config.scale;
   const items:Parameters<typeof tabMenu>[3]=[
     {key:"open",text:"Chrome Web Store",run:()=>add(storeHome)},
-    {key:"tools",text:"Керувати розширеннями",run:()=>{settings=true;layout();update();win.webContents.send("scroll-addons")}},
+    {key:"tools",text:"Керувати розширеннями",run:()=>{panel="settings";layout();update();win.webContents.send("scroll-addons")}},
   ];
   for(const a of library.addons.filter(a=>a.id)){
     items.push(null,{key:"open:"+a.id,text:a.name,run:()=>void openAction(a.id,right)},
@@ -346,7 +346,7 @@ let win: BrowserWindow,
   tabs: Tab[] = [],
   active: Tab,
   seq = 0,
-  settings = false,
+  panel:"settings"|"tasks"|null = null,
   used = 0,
   electronMB = 0,
   blocked = 0;
@@ -388,12 +388,12 @@ function contextFor(w:WebContents,view?:WebContentsView){
     const privateTab=!!active.private;
     void showMenu(win,w,p,view,{
       theme:prefs.theme,accent:prefs.accent,full:fullURL,address:active.url,
-      go:raw=>{settings=false;visit(active,address(raw));active.view?.webContents.focus()},
+      go:raw=>{panel=null;visit(active,address(raw));active.view?.webContents.focus()},
       open:link=>add(link,false,privateTab),
       search:text=>add(library.search(text),false,privateTab),
       saved:bookmarks.includes(active.url),
       bookmark:view&&view===active.view&&!privateTab?toggleBookmark:undefined,
-      manage:()=>{settings=true;layout();update();win.webContents.send("search-settings")},
+      manage:()=>{panel="settings";layout();update();win.webContents.send("search-settings")},
       mode:()=>{
         try{save("full-address",!fullURL);fullURL=!fullURL;win.webContents.send("address-mode",fullURL);update()}
         catch{update(tr("Не вдалося зберегти"))}
@@ -461,7 +461,7 @@ function update(message = "", focus = false) {
     tabMB:active.view?tabBudget.mb(active.view.webContents.id)??undefined:undefined,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
-    dock:dock&&!settings?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
+    dock:dock&&!panel?{site:dock.site,url:dock.url,back:dock.view.webContents.navigationHistory.canGoBack()}:null,
     expanded,hovering,config,total:active.private?privateBlocked:total,incognito:!!active.private,
     downloadsTab:!!active.downloads,
     transfers:active.downloads?downloads.rows.map(({path,...row})=>row):[],running:downloads.jobs.size,
@@ -473,7 +473,7 @@ function update(message = "", focus = false) {
     gameTarget:gameTarget(),
     tabs:changedTabs(),
     id: active.id,
-    settings,
+    panel,settings:panel==="settings",
     prefs,
     used,
     electronMB,
@@ -521,8 +521,8 @@ function closeDock(){
   if(!w.isDestroyed())w.close({waitForBeforeUnload:false});
 }
 function openDock(site:string){
-  const same=dock?.site===site&&!settings;
-  settings=false;
+  const same=dock?.site===site&&!panel;
+  panel=null;
   closeDock();
   if(!same){
     const incognito=!!active.private;
@@ -567,7 +567,7 @@ function openDock(site:string){
 const mediaUsers=new WeakSet<WebContents>();
 let pendingMedia:{owner:WebContents,info:{id:string,origin:string,audio:boolean,video:boolean},done:(allowed:boolean)=>void}|undefined;
 function eligible(w:WebContents){
-  return !closing&&!settings&&!w.isDestroyed()&&(active?.view?.webContents===w||dock?.view.webContents===w);
+  return !closing&&!panel&&!w.isDestroyed()&&(active?.view?.webContents===w||dock?.view.webContents===w);
 }
 function askMedia(w:WebContents,details:Electron.MediaAccessPermissionRequest,callback:(allowed:boolean)=>void){
   const types=details.mediaTypes||[];
@@ -601,7 +601,7 @@ function askMedia(w:WebContents,details:Electron.MediaAccessPermissionRequest,ca
 function layout(preview?:number) {
   if(pendingMedia&&!eligible(pendingMedia.owner)){pendingMedia.done(false);return}
   const v = active?.view;
-  if(fullscreenView&&fullscreenView===dock?.view&&win.isFullScreen()&&!settings&&!pendingMedia){
+  if(fullscreenView&&fullscreenView===dock?.view&&win.isFullScreen()&&!panel&&!pendingMedia){
     const [width,height]=win.getContentSize();
     v?.setVisible(false);
     fullscreenView.setBorderRadius(0);
@@ -609,7 +609,7 @@ function layout(preview?:number) {
     fullscreenView.setVisible(true);
     return 0;
   }
-  if(win.isFullScreen()&&v&&!settings&&!pendingMedia){
+  if(win.isFullScreen()&&v&&!panel&&!pendingMedia){
     dock?.view.setVisible(false);
     const [width,height]=win.getContentSize();v.setBounds({x:0,y:0,width,height});v.setVisible(true);return 0;
   }
@@ -620,11 +620,11 @@ function layout(preview?:number) {
   if(dock&&(config.rail==="off"||dock.incognito!==!!active?.private))closeDock();
   const preferred=typeof preview==="number"?preview:config.dockWidth;
   const requested=preferred&&Number.isFinite(preferred)?preferred:Math.min(440,width*32/config.scale);
-  const size=dock&&!settings?Math.max(276,Math.min(Math.floor((width-left-160)*100/config.scale),Math.round(requested))):0;
+  const size=dock&&!panel?Math.max(276,Math.min(Math.floor((width-left-160)*100/config.scale),Math.round(requested))):0;
   const edge=dip(rail+size);
   if(dock){
     dock.view.setBorderRadius(14);
-    dock.view.setVisible(!settings);
+    dock.view.setVisible(!panel);
     if(size){
       dock.view.setBounds({x:dip(rail+5),y:dip(inset+44),width:dip(rail+size-10)-dip(rail+5),height:Math.max(1,y-dip(inset+50))});
       win.webContents.send("dock-width",size);
@@ -632,7 +632,7 @@ function layout(preview?:number) {
   }
   if(v){
     v.setBounds({ x:edge, y:top, width:Math.max(1,width-edge), height: Math.max(1, y - top) });
-    v.setVisible(!settings);
+    v.setVisible(!panel);
   }
   return size;
 }
@@ -655,14 +655,22 @@ function guarded(t:Tab){
 }
 const keepSites=new Set(read<string[]>("keep-sites",[]));
 function openPanel(key:string){
-  settings=true;layout();update();win.webContents.focus();win.webContents.send("category",key);
+  panel=key==="tasks"?"tasks":"settings";
+  layout();update();win.webContents.focus();
+  if(panel==="settings")win.webContents.send("category",key);
+  else sendTasks();
+}
+function closeTasks(){
+  if(panel!=="tasks")return;
+  panel=null;layout();update();
+  active.view?.webContents.focus();
 }
 let allowExit=false;
 function confirmDrafts(){
   return ask(win,{title:tr("Незбережені зміни"),detail:tr("Введений текст може зникнути. Закрити все одно?"),ok:tr("Закрити")});
 }
 function sendTasks(){
-  if(!settings||closing||win.isDestroyed())return;
+  if(panel!=="tasks"||closing||win.isDestroyed())return;
   const samples:number[]=[], names=new Map<number,string>();
   for(const m of metrics){
     samples.push(m.pid,m.memory.privateBytes??m.memory.workingSetSize,m.cpu.percentCPUUsage);
@@ -684,7 +692,7 @@ function sendTasks(){
 }
 let cleaning=false;
 async function clearBrowsing(x:{hours:number,keys:string[]}){
-  if(cleaning||!settings||!x||![0,1,24,168].includes(x.hours)||!Array.isArray(x.keys)||!x.keys.length)return;
+  if(cleaning||panel!=="settings"||!x||![0,1,24,168].includes(x.hours)||!Array.isArray(x.keys)||!x.keys.length)return;
   const labels:Record<string,string>={history:"Історія",recent:"Нещодавно закриті",downloads:"Історія завантажень",
     cookies:"Cookies",cache:"Кеш",storage:"Дані сайтів",rules:"Правила спливних вікон"};
   if(!x.keys.every(k=>typeof k==="string"&&Object.hasOwn(labels,k)))return;
@@ -717,6 +725,9 @@ function keys(w: WebContents) {
   w.on("before-input-event", (e, k) => {
     if(k.type==="keyDown"&&k.key==="F11"){e.preventDefault();if(!k.isAutoRepeat)toggleFullscreen();return}
     if(k.type!=="keyDown"||k.alt||k.meta||k.isComposing)return;
+    if(panel==="tasks"&&k.key==="Escape"&&!k.shift&&!k.control){
+      e.preventDefault();closeTasks();return
+    }
     if(k.shift&&((!k.control&&k.key==="Escape")||(k.control&&k.key==="Delete"))){
       e.preventDefault();if(!k.isAutoRepeat)openPanel(k.control?"cleanup":"tasks");return
     }
@@ -853,7 +864,7 @@ function select(t: Tab) {
   }
   active = t;
   if(t.frozen)void lifecycle(t,false);
-  settings = false;
+  panel=null;
   const opening=t.url&&!t.view;
   if(opening)visit(t,t.url);
   else layout();
@@ -1249,7 +1260,7 @@ app.whenReady().then(async () => {
         }
         return;
       case "resizeDock":{
-        if(!dock||settings||!Number.isFinite(x?.width))return;
+        if(!dock||panel||!Number.isFinite(x?.width))return;
         const size=layout(x.width);
         if(x.commit){
           config.dockWidth=x.width===0?undefined:size;
@@ -1379,10 +1390,11 @@ app.whenReady().then(async () => {
         const {url,incognito}=dock;
         closeDock();add(url,false,incognito);return;
       }
-      case "tasks":openPanel("tasks");return;
+      case "tasks":if(panel==="tasks")closeTasks();else openPanel("tasks");return;
+      case "closeTasks":closeTasks();return;
       case "taskReport":sendTasks();return;
       case "taskUnload":
-        if(settings&&t&&!!t.private===!!active.private&&!t.changing&&idle(t)){discard(t);update()}
+        if(panel==="tasks"&&t&&!!t.private===!!active.private&&!t.changing&&idle(t)){discard(t);update()}
         sendTasks();return;
       case "clearBrowsing":void clearBrowsing(x);return;
       case "transfer":downloads.command(x.action,x.id);break;
@@ -1418,9 +1430,9 @@ app.whenReady().then(async () => {
         try{writeFileSync(shieldFile,JSON.stringify(!shield));shield=!shield;update(tr("Оновіть сторінки для застосування змін"))}
         catch{update(tr("Помилка Axeron Shield"))}return;
       case "openSettings":case "addSite":
-        settings=true;layout();break;
+        panel="settings";layout();break;
       case "profiles":
-        settings=true;layout();update();win.webContents.send("profiles");return;
+        panel="settings";layout();update();win.webContents.send("profiles");return;
       case "createProfile":case "deleteProfile":case "switchProfile":case "changeProfilePassword":
         void profileAction(a,x).catch(err=>update(err.message));return;
       case "devtools":devTools();return;
@@ -1472,12 +1484,12 @@ app.whenReady().then(async () => {
         if (t) closeTab(t);
         break;
       case "settings":
-        settings = !settings;
+        panel=panel==="settings"?null:"settings";
         layout();
         break;
       case "go":
         if (typeof x === "string" && x.trim()) {
-          settings = false;
+          panel=null;
           visit(active, address(x));
           active.view?.webContents.focus();
           return;
@@ -2062,25 +2074,29 @@ app.whenReady().then(async () => {
         throw Error("Missing context action "+action+" "+detail+" "+await menu?.webContents.executeJavaScript("Array.from(document.querySelectorAll('button')).map(b=>b.dataset.action)"));
       };
       await new Promise(r=>setTimeout(r,300));
-      if(!await win.webContents.executeJavaScript(`['incognito','tor'].every(id=>
+      if(!await win.webContents.executeJavaScript(`['incognito','tor','tasks'].every(id=>
         document.querySelector('#side-'+id)?.getBoundingClientRect().width>0 &&
         document.querySelector('#featureList input[value="'+id+'"]')
       )`))throw Error("Missing private browsing sidebar controls");
-      await win.webContents.executeJavaScript("document.querySelector('#appMenu').click()");
-      let testedMenu=false;
-      for(let i=0;i<50&&!testedMenu;i++){
-        await new Promise(r=>setTimeout(r,70));
-        const layer=win.contentView.children.at(-1);
-        if(!(layer instanceof WebContentsView)||!layer.webContents.getURL().endsWith("/context.html"))continue;
-        testedMenu=await layer.webContents.executeJavaScript(`(()=>{
-          const button=key=>document.querySelector('[data-action="'+key+'"]:enabled');
-          if(!['preferences','history','download','fullscreen','tor','privateTab','extensions'].every(button))return false;
-          button('preferences').click();return true;
-        })()`);
+      for(const command of ["tasks","preferences"]){
+        await win.webContents.executeJavaScript("document.querySelector('#appMenu').click()");
+        let testedMenu=false;
+        for(let i=0;i<50&&!testedMenu;i++){
+          await new Promise(r=>setTimeout(r,70));
+          const layer=win.contentView.children.at(-1);
+          if(!(layer instanceof WebContentsView)||!layer.webContents.getURL().endsWith("/context.html"))continue;
+          testedMenu=await layer.webContents.executeJavaScript(`(()=>{
+            const button=key=>document.querySelector('[data-action="'+key+'"]:enabled');
+            if(!['preferences','history','download','tasks','fullscreen','tor','privateTab','extensions'].every(button))return false;
+            button('${command}').click();return true;
+          })()`);
+        }
+        await new Promise(r=>setTimeout(r,150));
+        const selector=command==="tasks"?"#tasks":"#settings";
+        if(!testedMenu||!await win.webContents.executeJavaScript("document.querySelector('"+selector+"').offsetWidth>0"))throw Error("Main menu "+command);
+        if(command==="tasks")await clickUI("document.querySelector('[data-a=closeTasks]').click()",4);
       }
-      await new Promise(r=>setTimeout(r,150));
-      if(!testedMenu||!settings)throw Error("Main menu settings");
-      settings=false;layout();update();
+      panel=null;layout();update();
       const pressF11=()=>active.view!.webContents.emit("before-input-event",{preventDefault(){}} as Electron.Event,{type:"keyDown",key:"F11"} as Electron.Input);
       pressF11();
       await new Promise(r=>setTimeout(r,450));
@@ -2169,7 +2185,7 @@ app.whenReady().then(async () => {
       await clickUI("document.querySelector('#star').click()",4);
       const old = active;
       await clickUI("document.querySelector('#side-addSite').click()",4);
-      if(!settings||!await win.webContents.executeJavaScript("document.querySelector('#sideURL').offsetWidth>0"))throw Error("Add site shortcut");
+      if(!panel||!await win.webContents.executeJavaScript("document.querySelector('#sideURL').offsetWidth>0"))throw Error("Add site shortcut");
       await clickUI("document.querySelector('#pinCurrent').click();document.querySelector('#featureList input[value=history]').click()",4);
       if(!await win.webContents.executeJavaScript(`(()=>{
         const keys=[...document.querySelectorAll('#categories button')].map(b=>b.dataset.key);
@@ -2196,7 +2212,7 @@ app.whenReady().then(async () => {
       await clickUI("document.querySelector('[data-key=look]').click();document.querySelector('#minimal').click()",4);
       if(!config.minimal||!await win.webContents.executeJavaScript("document.querySelector('#home.minimal') && !document.querySelector('#summaryDock') && !!document.querySelector('[data-page=statistics] #totals')"))throw Error("Minimal home");
       await clickUI("document.querySelector('[data-key=performance]').click();document.querySelector('#gamingMode').click()",4);
-      if(!settings||!await win.webContents.executeJavaScript("document.getElementById('gaming').getBoundingClientRect().height>0"))throw Error("Performance page");
+      if(!panel||!await win.webContents.executeJavaScript("document.getElementById('gaming').getBoundingClientRect().height>0"))throw Error("Performance page");
       if(process.env.BX_CAPTURE){
         await win.webContents.capturePage(undefined,{stayHidden:true});
         await new Promise(r=>setTimeout(r,850));
@@ -2212,7 +2228,7 @@ app.whenReady().then(async () => {
       if(!config.sites[0].endsWith("/side-test"))throw Error("Site order");
       const beforeDock=tabs.length;
       await clickUI("document.querySelector('#railSites button').click()",4);
-      if(!config.game||active!==old||settings)throw Error("Site switch");
+      if(!config.game||active!==old||panel)throw Error("Site switch");
       if(!dock||dock.view.webContents.getTitle()!=="BX local"||tabs.length!==beforeDock||
         old.view!.getBounds().x!==dock.view.getBounds().width+219)throw Error("Dock layout");
       await loginTest(dock.view.webContents,false);
@@ -2426,7 +2442,12 @@ app.whenReady().then(async () => {
       await new Promise(r=>setTimeout(r,300));
       sendTasks();
       await new Promise(r=>setTimeout(r,200));
-      if(!await win.webContents.executeJavaScript("!document.querySelector('[data-page=tasks]').hidden&&document.querySelectorAll('#taskRows>div').length>=2&&document.querySelector('#processes tbody tr')!==null&&document.querySelectorAll('#keyList kbd').length>=17"))throw Error("Task manager");
+      if(!await win.webContents.executeJavaScript("!document.querySelector('#tasks').hidden&&document.querySelector('#settings').hidden&&!document.querySelector('[data-key=tasks]')&&document.querySelectorAll('#taskRows>div').length>=2&&document.querySelector('#processes tbody tr')!==null&&document.querySelectorAll('#keyList kbd').length>=17"))throw Error("Task manager");
+      shortcut("Escape","Escape",false,false);
+      await new Promise(r=>setTimeout(r,150));
+      if(!await win.webContents.executeJavaScript("document.querySelector('#tasks').hidden"))throw Error("Close tasks");
+      await clickUI("document.querySelector('#side-tasks').click()",4);
+      if(!await win.webContents.executeJavaScript("!document.querySelector('#tasks').hidden&&document.querySelector('#settings').hidden"))throw Error("Sidebar tasks");
       shortcut("Delete","Delete");
       await new Promise(r=>setTimeout(r,200));
       if(!await win.webContents.executeJavaScript("!document.querySelector('[data-page=cleanup]').hidden&&document.querySelector('#wipeNow').disabled"))throw Error("Cleanup shortcuts");

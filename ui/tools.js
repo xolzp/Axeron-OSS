@@ -18,25 +18,25 @@
     $("#wipeNow").disabled=!choices().length;
   };
   $("#wipeNow").onclick=()=>send("clearBrowsing",{hours:Number($("#wipeHours").value),keys:choices()});
-  const tasks=$('[data-page="tasks"]');
+  const tasks=$("#tasks");
   function refresh(){
-    if(!tasks.hidden&&!$("#settings").hidden&&!document.hidden)send("taskReport");
+    if(!tasks.hidden&&!document.hidden)send("taskReport");
   }
   let timer;
   function monitor(){
     clearInterval(timer);
-    if(!tasks.hidden&&!$("#settings").hidden&&!document.hidden){
+    if(!tasks.hidden&&!document.hidden){
       refresh();
       timer=setInterval(refresh,1000);
     }
   }
   const observer=new MutationObserver(monitor);
-  for(const panel of [tasks,$("#settings")])observer.observe(panel,{attributes:true,attributeFilter:["hidden"]});
+  observer.observe(tasks,{attributes:true,attributeFilter:["hidden"]});
   document.addEventListener("visibilitychange",monitor);
   monitor();
   const percent=n=>n.toFixed(1)+"%";
   window.browserX.tasks(data=>{
-    if(tasks.hidden||$("#settings").hidden)return;
+    if(tasks.hidden)return;
     $("#taskRam").textContent=data.mb+tr(" МБ");
     $("#taskCpu").textContent=percent(data.cpu);
     $("#taskCount").textContent=data.processes.length;

@@ -96,13 +96,9 @@
     <input id="filter" type="search" placeholder="Пошук в історії" />
     <div id="visits"></div>
   </section>
-  <section id="settings" hidden>
-    <div class="settingsTop"><h1>Налаштування</h1><button data-a="settings">Готово</button></div>
-    <div class="settingsLayout">
-    <nav id="categories" aria-label="Налаштування"></nav>
-    <div id="pages">
-    <div data-page="tasks" hidden>
-      <article><h2>Диспетчер завдань</h2>
+  <section id="tasks" aria-labelledby="tasksTitle" hidden>
+    <div class="settingsTop"><h1 id="tasksTitle">Диспетчер завдань</h1><button data-a="closeTasks">Готово</button></div>
+      <article>
         <div id="taskTotals"><div>ОЗП<strong id="taskRam">—</strong></div><div>CPU<strong id="taskCpu">—</strong></div><div>Процеси<strong id="taskCount">—</strong></div></div>
         <p>Усього для браузера. Спільні процеси враховано один раз.</p>
       </article>
@@ -110,7 +106,12 @@
       <article><h2>Процеси</h2>
         <table id="processes"><thead><tr><th>Процес</th><th>PID</th><th>ОЗП</th><th>CPU</th></tr></thead><tbody></tbody></table>
       </article>
-    </div>
+  </section>
+  <section id="settings" hidden>
+    <div class="settingsTop"><h1>Налаштування</h1><button data-a="settings">Готово</button></div>
+    <div class="settingsLayout">
+    <nav id="categories" aria-label="Налаштування"></nav>
+    <div id="pages">
     <div data-page="shortcuts" hidden><article><h2>Гарячі клавіші</h2><div id="keyList"></div></article></div>
     <div data-page="cleanup" hidden>
       <article><h2>Очистити дані</h2>

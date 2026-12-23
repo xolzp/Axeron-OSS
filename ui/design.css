@@ -128,3 +128,7 @@ header{box-shadow:0 1px var(--rule)}
 #categories{scrollbar-color:color-mix(in srgb,var(--fg) 25%,transparent) transparent}
 #settings #wipeHours{width:min(52%,240px)}
 #settings #wipeHours:disabled{opacity:.52}
+
+#tasks{width:min(940px,calc(100% - 54px));padding:30px 0 56px}
+#tasks article{background:var(--bg);border:1px solid var(--rule);border-radius:20px;padding:24px;margin:0 0 16px}
+#side #side-tasks[aria-pressed=true]{background:var(--field);color:var(--teal)}

@@ -3,7 +3,6 @@ const categories=[
  ["look","Оформлення","M12 3a9 9 0 1 0 0 18c3 0-1-5 3-5h2a5 5 0 0 0 5-5c0-5-5-8-10-8z M7 12h.5M10 8h.5M15 8h.5M18 11h.5"],
  ["sidebar","Бічне меню","M3 4h18v16H3zM9 4v16M5.5 8h1m-1 4h1"],
  ["performance","Продуктивність","game"],
- ["tasks","Диспетчер завдань","M3 4h18v14H3zM8 21h8M6 12h3l2-5 3 8 2-4h2"],
  ["shortcuts","Гарячі клавіші","M2 5h20v14H2zM6 10h1m3 0h1m3 0h1m3 0h1M8 15h8"],
  ["cleanup","Очистити дані","M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"],
  ["search","Пошукова система","M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z"],
@@ -158,7 +157,7 @@ $("#popupForm").onsubmit=e=>{
 $("#popupURL").oninput=e=>e.target.setCustomValidity("");
 function popupUI(d){
   const {denied,sites,rules}=d.popups;
-  $("#popupBlocked").hidden=!denied||d.settings;
+  $("#popupBlocked").hidden=!denied||!!d.panel;
   const key=JSON.stringify([d.incognito,denied,sites,rules]);
   if(key===popupState)return;
   popupState=key;
@@ -184,7 +183,7 @@ $("#side-shield").onclick=()=>shieldButton.hidden?send("shield"):shieldButton.cl
 function shieldUI(d){
   const host=url?new URL(url).hostname:"";
   const enabled=d.shield&&!d.siteOff;
-  shieldButton.hidden=!host||d.settings;
+  shieldButton.hidden=!host||!!d.panel;
   shieldButton.disabled=!d.shield;
   shieldButton.setAttribute("aria-pressed",String(enabled));
   shieldButton.title=d.shield?tr(enabled?"Вимкнути захист":"Увімкнути захист")+" · "+host:tr("Захист вимкнено");

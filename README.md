@@ -38,6 +38,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.6.9 · Dedicated task manager screen
+
+Open **Task manager** from the sidebar, the **☰** menu or **Shift+Esc**. It now has its own screen in the main browser window. Press **Esc**, select **Done** or click the sidebar icon again to return to your tab.
+
 ### 1.6.8 · Task manager, tab protection and browsing data
 
 - Press **Shift+Esc** to see CPU and memory by process, switch tabs and unload eligible background tabs. Shared processes count once in browser totals.

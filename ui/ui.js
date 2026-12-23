@@ -36,6 +36,7 @@ const sideItems=[
   ["game",tr("Ігровий режим"),"M8 6h8c3 0 4 3 5 8s-1 7-4 4l-2-2H9l-2 2c-3 3-5 1-4-4s2-8 5-8zM7 11h4m-2-2v4m6-2h.1M17 9h.1"],
   ["incognito",tr("Інкогніто"),"M2 12h20M6 12l2-8 4 1 4-1 2 8M10 17h4 M10 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0"],
   ["tor",tr("Інкогніто з Tor"),"M12 2a10 10 0 0 0 0 20V2zm0 4a6 6 0 0 0 0 12m0-8a2 2 0 0 0 0 4M15 2.5a10 10 0 0 1 0 19M15 7a6 6 0 0 1 0 10"],
+  ["tasks",tr("Диспетчер завдань"),"M3 4h18v14H3zM8 21h8M6 12h3l2-5 3 8 2-4h2"],
   ["downloads",tr("Завантаження"),"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"],
   ["history",tr("Історія"),"M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l4 2"],
   ["shield",tr("Захист"),"M12 3l8 3v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6"],
@@ -47,7 +48,7 @@ const sideItems=[
 ];
 for(const [id,title,path] of sideItems){
   const b=button($("#side"),"",()=>["cards","passwords"].includes(id)?send("vault",id):send(id));
-  b.id="side-"+id;b.title=title;b.setAttribute("aria-label",title);
+  b.id="side-"+id;b.title=id==="tasks"?title+" · Shift+Esc":title;b.setAttribute("aria-label",title);
   b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="'+path+'"/></svg><span>'+title+'</span>';
 }
 for(const b of [$("#side-extensions"),$("[data-a=extensions]")]){
@@ -97,7 +98,7 @@ function panels(d){
   $("#rail").value=d.config.rail;$("#restore").checked=d.config.restore;
   $("#level").value=$("#metricLevel").value=d.config.level;
   $("#ruleNote").textContent=!d.shield?tr("Захист вимкнено"):tr(["","Основні рекламні мережі","Рекламні мережі та трекери","Додаткові трекери й адреси реклами","Додатково блокує сторонню телеметрію"][d.config.level]);
-  $("#transfers").hidden=d.settings||!d.downloadsTab;
+  $("#transfers").hidden=!!d.panel||!d.downloadsTab;
   counters($("#totals"),d.total);
   $("#side-downloads").classList.toggle("busy",d.running>0);
   if(!d.downloadsTab)return;
@@ -338,11 +339,11 @@ $("#engineForm").onsubmit=e=>{
   send("engine",{name:$("#engineName").value,url:$("#engineURL").value});
 };
 function libraryUI(d){
-  if(previousTab!==d.id+":"+d.settings){
+  if(previousTab!==d.id+":"+d.panel){
     window.scrollTo(0,0);
-    previousTab=d.id+":"+d.settings;
+    previousTab=d.id+":"+d.panel;
   }
-  $("#history").hidden=!d.historyTab||d.settings;
+  $("#history").hidden=!d.historyTab||!!d.panel;
   if(d.visits){visits=d.visits;showVisits()}
   const k=JSON.stringify(d.engines);
   if(k!==engineKey){
@@ -354,7 +355,7 @@ function libraryUI(d){
   }
   const a=JSON.stringify(d.addons);
   const install=$("#getExtension"),exists=d.addons.some(i=>i.id===d.listing);
-  install.hidden=!d.listing||d.settings;
+  install.hidden=!d.listing||!!d.panel;
   install.disabled=exists||d.downloading;
   install.textContent=exists?tr("Додано"):d.downloading?tr("Перевірка…"):tr("Встановити");
   install.onclick=()=>send("getExtension",d.listing);
@@ -456,16 +457,22 @@ window.browserX.listen((d) => {
       : tr("Ліміт вимкнено");
   $("#ram").textContent = mb + tr(" МБ");
   $("#settings").hidden = !d.settings;
+  const taskView=d.panel==="tasks";
+  if($("#tasks").hidden===taskView){
+    $("#tasks").hidden=!taskView;
+    $("#side-tasks").setAttribute("aria-pressed",String(taskView));
+    window.scrollTo(0,0);
+  }
   url = d.tabs.find((t) => t.id === d.id).url;
   settingsUI(d);
-  if((url||d.settings||d.historyTab)&&editor.open)editor.close();
+  if((url||d.panel||d.historyTab)&&editor.open)editor.close();
   renderMarks(d.bookmarks,d.network.icons&&!d.config.minimal&&!d.incognito);
   const saved=d.bookmarks.includes(url);
   $("#star").disabled=!url;
   $("#star").textContent=saved?"★":"☆";
   $("#star").title=(saved?tr("Видалити закладку"):tr("Додати закладку"))+" (Ctrl+D)";
   $("#star").classList.toggle("saved",saved);
-  $("#home").hidden = d.settings || !!url || d.historyTab || d.downloadsTab;
+  $("#home").hidden = !!d.panel || !!url || d.historyTab || d.downloadsTab;
   fullAddress=d.fullURL;
   if(document.activeElement!==$("#url"))$("#url").value=displayedAddress();
   if (d.focus) {
