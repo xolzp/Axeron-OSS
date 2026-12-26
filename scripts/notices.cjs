@@ -10,6 +10,7 @@ function include(name, version, license, url, dir) {
   const files = fs.readdirSync(dir, {withFileTypes:true})
     .filter(f => f.isFile() && /^(licen[cs]e|unlicense|copying|notice)/i.test(f.name))
     .map(f => fs.readFileSync(path.join(dir, f.name), "utf8"));
+  if (name === "qrcode-generator") files.push(fs.readFileSync("scripts/NAPI-LICENSE.txt","utf8").replace(/^Copyright.*$/m,"Copyright (c) 2009 Kazuhiko Arase"));
   if (!files.length && /^napi/.test(name)) files.push(fs.readFileSync("scripts/NAPI-LICENSE.txt","utf8"));
   if (!files.length && name === "seahash") files.push(fs.readFileSync("scripts/NAPI-LICENSE.txt","utf8")
     .replace(/^Copyright.*$/m, "SeaHash contributors, MIT per upstream Cargo.toml"));

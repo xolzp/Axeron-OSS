@@ -77,9 +77,11 @@
   const uk=lang==="uk";
   const msg=(a,b)=>uk?a:b;
   let shown=false,code="";
+  const qr=$("#syncQR");
+  function updateQR(image){qr.hidden=!image;if(image)qr.src=image;else qr.removeAttribute("src")}
   $("#syncHelp").textContent=msg(
-    "На довіреній Wi-Fi мережі виберіть IP цього ПК і створіть код на 3 хвилини. Введіть його в меню Axeron Sync на Android. Обидва пристрої об’єднають закладки й обміняються повними адресами звичайних вкладок. Видалення не переносяться. Не передавайте код стороннім.",
-    "On trusted Wi-Fi, choose this PC’s IP and create a 3-minute code. Enter it in Axeron Sync on Android. Both devices merge bookmarks and share full regular tab URLs. Deletions stay local. Keep the code private.");
+    "На довіреній Wi-Fi мережі виберіть IP цього ПК і створіть код на 3 хвилини. Відскануйте QR-код або введіть код вручну в меню Axeron Sync на Android. Обидва пристрої об’єднають закладки й обміняються повними адресами звичайних вкладок. Видалення не переносяться. Не передавайте код стороннім.",
+    "On trusted Wi-Fi, choose this PC’s IP and create a 3-minute code. Scan the QR or enter the code in Axeron Sync on Android. Both devices merge bookmarks and share full regular tab URLs. Deletions stay local. Keep the code private.");
   const labels={
     idle:"",done:msg("Синхронізацію завершено","Sync complete"),
     expired:msg("Час дії коду минув","Code expired"),
@@ -89,18 +91,19 @@
     const open=!section.hidden&&!$("#settings").hidden;
     if(open===shown)return;
     shown=open;
-    if(!open){code="";state.textContent="";$("#syncLinks").replaceChildren()}
+    if(!open){updateQR();code="";state.textContent="";$("#syncLinks").replaceChildren()}
     send(open?"nearbyInfo":"nearbyStop");
   };
   const watch=new MutationObserver(view);
   for(const el of [section,$("#settings")])watch.observe(el,{attributes:true,attributeFilter:["hidden"]});
-  window.browserX.nearby((status,links,hosts)=>{
+  window.browserX.nearby((status,links,hosts,image)=>{
     if(!shown)return;
     if(hosts){
       host.replaceChildren(...hosts.map(h=>new Option(h,h)));
       start.disabled=!hosts.length;
     }
     code=status.includes("/")?status:"";
+    updateQR(code&&image);
     host.disabled=!!code;
     start.textContent=code?msg("Скасувати","Cancel"):msg("Створити код","Create code");
     state.textContent=host.options.length?(code||labels[status]):msg("Потрібна локальна мережа і звичайна вкладка","Use a local network and a regular tab");

@@ -38,11 +38,11 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
-### 1.7.0 · Axeron Sync and shared Rust rules
+### 1.7.1 · QR pairing with Axeron Mobile 0.3.0
 
-Install [Axeron Mobile for Android 9+](https://github.com/xolzp/Axeron-OSS/releases/download/android-v0.2.0-alpha/Axeron-Mobile-0.2.0-alpha.apk) on your phone or tablet. This is a test build. [Android source and build instructions](android/README.md).
+Install [Axeron Mobile for Android 9+](https://github.com/xolzp/Axeron-OSS/releases/download/android-v0.3.0/Axeron-Mobile-0.3.0.apk) on your phone or tablet. This is a test build. [Android source and build instructions](android/README.md).
 
-In a regular Windows tab, open **☰ → Axeron Sync**, select the PC's private IPv4 address and create a code. On Android, open **☰ → Axeron Sync**, enter the whole code and confirm. Both devices must be on the same trusted network and the Windows app must be reachable. Keep the code private. It expires after three minutes or one exchange.
+In a regular Windows tab, open **☰ → Axeron Sync**, select the PC's private IPv4 address and create a code. On Android, open **☰ → Axeron Sync**, scan the QR code or enter the whole code and confirm. Both devices must be on the same trusted network and the Windows app must be reachable. Keep the code private. It expires after three minutes or one exchange.
 
 Sync adds bookmarks in both directions and lists regular tabs from the other device. URLs may contain sensitive data. This is a manual merge, so deletions do not propagate. The limit is 500 combined bookmarks, 500 tabs per device and 1 MiB per message. History, passwords, cookies and private tabs stay local. Windows now batches frozen-tab decisions in Rust. Android and Windows share basic domain rules and address classification.
 

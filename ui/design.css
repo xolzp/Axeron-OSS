@@ -147,3 +147,5 @@ header{box-shadow:0 1px var(--rule)}
 #syncState:not(:empty){background:var(--wash);border-radius:12px;padding:16px}
 #categories button[aria-pressed=true] svg,#categories [data-key=sync] svg{color:var(--teal)}
 #taskTotals>div{border:1px solid var(--rule);background:linear-gradient(125deg,color-mix(in srgb,var(--teal) 9%,transparent),var(--wash))}
+
+#syncQR:not([hidden]){display:block;max-width:100%;height:auto;margin:14px 0;border-radius:14px;background:white;image-rendering:pixelated}

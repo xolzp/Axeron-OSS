@@ -21,6 +21,11 @@ final class Nearby {
     }
 
     static String exchange(String token,String payload) throws Exception {
+        String[] fields=parse(token);
+        return transfer(InetAddress.getByName(fields[0]),Integer.parseInt(fields[1]),Base64.getUrlDecoder().decode(fields[2]),payload);
+    }
+
+    static String[] parse(String token) throws IOException {
         String[] fields=token.trim().split("[:/]",-1);
         if(fields.length!=3||!fields[0].matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")||
             !fields[1].matches("[0-9]{1,5}")||!fields[2].matches("[a-zA-Z0-9_-]{22}"))
@@ -35,7 +40,8 @@ final class Nearby {
         InetAddress host=InetAddress.getByAddress(ip);
         int port=Integer.parseInt(fields[1]);
         if(!host.isSiteLocalAddress()||port<1024||port>65535)throw new IOException("LAN address");
-        return transfer(host,port,Base64.getUrlDecoder().decode(fields[2]),payload);
+        if(!token.trim().equals(host.getHostAddress()+":"+port+"/"+fields[2]))throw new IOException("Format");
+        return fields;
     }
 
     static String transfer(InetAddress host,int port,byte[] key,String payload) throws Exception {

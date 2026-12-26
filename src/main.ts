@@ -655,8 +655,16 @@ function guarded(t:Tab){
 const keepSites=new Set(read<string[]>("keep-sites",[]));
 let stopNearby:(()=>void)|undefined;
 let mobileTabs:string[]=[];
+import qr = require("qrcode-generator");
 function nearbyStatus(status:string){
-  if(!closing&&!win.isDestroyed())win.webContents.send("nearby",status,mobileTabs);
+  let image="";
+  if(status.includes("/")){
+    const symbol=qr(0,"M");
+    symbol.addData("axeron-sync:v1:"+status,"Byte");
+    symbol.make();
+    image=symbol.createDataURL(6,24);
+  }
+  if(!closing&&!win.isDestroyed())win.webContents.send("nearby",status,mobileTabs,undefined,image);
 }
 function startNearby(host:string){
   stopNearby?.();

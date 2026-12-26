@@ -44,7 +44,21 @@ public class BrowserActivity extends Activity {
     ImageButton star,reload,back,forward;
     ProgressBar progress;
     View home;
-    boolean wide,uk;
+    boolean wide,uk,lite,locked;
+    final boolean privateMode=this instanceof PrivateActivity;
+    Sheet sheet;
+    String pending;
+    ScannerView scanner;
+    boolean pinEnabled(){return !privateMode&&prefs.contains("pin");}
+    void unlock(){
+        locked=false;root.setVisibility(View.VISIBLE);
+        if(current==null)startBrowser();
+        else {
+            if(pending!=null)newTab(pending);
+            if(current.page!=null)current.page.onResume();
+        }
+        pending=null;
+    }
     volatile boolean shield;
     int engine;
     String tr(String ua,String en){return uk?ua:en;}
@@ -80,24 +94,30 @@ public class BrowserActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         uk=Locale.getDefault().getLanguage().equals("uk");
-        prefs=getSharedPreferences("axeron",MODE_PRIVATE);
-        shield=prefs.getBoolean("shield",true);engine=prefs.getInt("engine",0);
-        if(engine<0||engine>=BrowserRules.ENGINES.length)engine=0;
-        read("saved",saved);read("history",history);
+        prefs=getSharedPreferences(privateMode?"private_settings":"axeron",MODE_PRIVATE);
+        lite=privateMode?getIntent().getBooleanExtra("lite",false):prefs.getBoolean("lite",false);
+        if(privateMode||pinEnabled())getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        pending=state==null?link(getIntent()):null;
         root=box(true);root.setBackgroundColor(BG);
         root.setFocusableInTouchMode(true);
         if(Build.VERSION.SDK_INT>=30)insets();
         setContentView(root);
+        if(Build.VERSION.SDK_INT>=33)registerBack();
+        locked=pinEnabled();
+        if(locked)root.setVisibility(View.INVISIBLE);else unlock();
+    }
+    void startBrowser(){
+        shield=prefs.getBoolean("shield",true);engine=prefs.getInt("engine",0);
+        if(engine<0||engine>=BrowserRules.ENGINES.length)engine=0;
+        if(!privateMode){read("saved",saved);read("history",history);}
         layout();
-        ArrayList<String> restored=new ArrayList<>();read("tabs",restored);
+        ArrayList<String> restored=new ArrayList<>();if(!privateMode)read("tabs",restored);
         for(String link:restored)if(tabs.size()<40){
             Tab tab=new Tab();tab.url=link;tabs.add(tab);
         }
-        String opened=link(getIntent());
-        if(opened!=null&&state==null)newTab(opened);
+        if(pending!=null&&tabs.size()<40)newTab(pending);
         else if(tabs.isEmpty())newTab("");
         else select(tabs.get(Math.max(0,Math.min(tabs.size()-1,prefs.getInt("selected",0)))));
-        if(Build.VERSION.SDK_INT>=33)registerBack();
     }
     @android.annotation.TargetApi(30) void insets(){
         getWindow().setDecorFitsSystemWindows(false);
@@ -116,11 +136,11 @@ public class BrowserActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
-        String url=link(intent);if(url!=null)newTab(url);
+        String url=link(intent);if(url!=null){if(locked)pending=url;else newTab(url);}
     }
     @Override public void onConfigurationChanged(Configuration cfg){
         super.onConfigurationChanged(cfg);
-        if(wide!=(cfg.screenWidthDp>=700)){
+        if(current!=null&&wide!=(cfg.screenWidthDp>=700)){
             if(surface!=null)surface.removeAllViews();
             root.removeAllViews();layout();select(current);
         }
@@ -128,7 +148,7 @@ public class BrowserActivity extends Activity {
     void layout(){
         wide=getResources().getConfiguration().screenWidthDp>=700;
         surface=new FrameLayout(this);surface.setFocusableInTouchMode(true);
-        chrome=box(true);chrome.setBackgroundColor(PANEL);
+        chrome=box(true);chrome.setBackgroundColor(privateMode?0xff34294c:PANEL);
         LinearLayout nav=box(false),bar=box(false);
         bar.setPadding(dp(4),dp(4),dp(4),dp(4));
         back=icon(R.drawable.ic_back,tr("Назад","Back"),this::goBack);
@@ -137,6 +157,7 @@ public class BrowserActivity extends Activity {
             if(!current.url.isEmpty())newTab("");else editAddress();
         });
         star=icon(R.drawable.ic_star,tr("Закладка","Bookmark"),this::bookmark);
+        if(privateMode)star.setVisibility(View.GONE);
         ImageButton menu=icon(R.drawable.ic_more,tr("Меню","Menu"),this::menu);
         count=label("",15,FG);count.setGravity(Gravity.CENTER);
         count.setContentDescription(tr("Вкладки","Tabs"));count.setOnClickListener(v->tabList());
@@ -205,6 +226,7 @@ public class BrowserActivity extends Activity {
         else if(t.url.isEmpty())showHome();
         else navigate(t,t.url);
         refresh();drawTabs();
+        if(!lite){surface.setAlpha(.75f);surface.animate().alpha(1).setDuration(165).start();}
     }
     void close(Tab t){
         int index=tabs.indexOf(t);if(index<0)return;
@@ -213,6 +235,7 @@ public class BrowserActivity extends Activity {
             if(current==t)surface.removeAllViews();
             t.page.stopLoading();t.page.destroy();t.page=null;
         }
+        if(tabs.isEmpty()&&privateMode){current=null;finish();return;}
         if(tabs.isEmpty())newTab("");
         else if(current==t)select(tabs.get(Math.min(index,tabs.size()-1)));
         else{drawTabs();refresh();}
@@ -272,7 +295,8 @@ public class BrowserActivity extends Activity {
     WebView browser(Tab t){
         WebView w=new WebView(this);
         WebSettings s=w.getSettings();
-        s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
+        optimize(s);s.setDomStorageEnabled(!privateMode);
+        if(privateMode){s.setCacheMode(WebSettings.LOAD_NO_CACHE);w.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);}
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -302,8 +326,8 @@ public class BrowserActivity extends Activity {
                 String actual=v.getUrl();
                 if(BrowserRules.web(actual)){
                     t.url=actual;
-                    history.remove(actual);history.add(0,actual);
-                    if(history.size()>200)history.remove(history.size()-1);
+                    if(!privateMode){history.remove(actual);history.add(0,actual);
+                    if(history.size()>200)history.remove(history.size()-1);}
                 }
                 t.progress=100;if(t==current)refresh();updateTitle(t);
             }
@@ -330,6 +354,13 @@ public class BrowserActivity extends Activity {
                     else progress.setProgress(n);
                 }
             }
+            @Override public void onReceivedIcon(WebView v,Bitmap b){
+                if(!privateMode&&!lite&&v==t.page&&b!=null&&BrowserRules.web(v.getUrl())){
+                    String h=host(v.getUrl());
+                    icons.put(h,Bitmap.createScaledBitmap(b,48,48,true));
+                    if(saved.contains(v.getUrl()))saveIcon(h);
+                }
+            }
             @Override public void onReceivedTitle(WebView v,String name){
                 if(v==t.page&&name!=null&&!name.equals(t.title)){
                     t.title=name.substring(0,Math.min(150,name.length()));
@@ -338,13 +369,13 @@ public class BrowserActivity extends Activity {
             }
         });
         w.setDownloadListener((url,agent,header,mime,length)->{
-            if(current==t&&w==t.page&&BrowserRules.web(url))download(url,agent,header,mime);
+            if(!privateMode&&!locked&&current==t&&w==t.page&&BrowserRules.web(url))download(url,agent,header,mime);
         });
         w.setOnLongClickListener(v->{
             WebView.HitTestResult hit=w.getHitTestResult();
             String u=hit.getExtra();
             if(!BrowserRules.web(u))return false;
-            new AlertDialog.Builder(this).setTitle(host(u)).setItems(new String[]{
+            new Sheet(this).setTitle(host(u)).setItems(new String[]{
                 tr("Відкрити в новій вкладці","Open in new tab"),tr("Копіювати посилання","Copy link")},
                 (d,n)->{if(n==0)newTab(u);else getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("URL",u));}).show();
             return true;
@@ -363,7 +394,7 @@ public class BrowserActivity extends Activity {
         String name=URLUtil.guessFileName(url,header,mime).replaceAll("[^\\p{L}\\p{N}._ -]","_");
         if(name.isEmpty()||name.startsWith(".")||name.length()>150)name="Axeron-"+System.currentTimeMillis()+".bin";
         final String file=name;
-        new AlertDialog.Builder(this).setTitle(tr("Завантажити файл?","Download file?"))
+        new Sheet(this).setTitle(tr("Завантажити файл?","Download file?"))
             .setMessage(file+"\n"+host(url)).setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(tr("Завантажити","Download"),(d,i)->{
                 try{
@@ -386,14 +417,14 @@ public class BrowserActivity extends Activity {
         return item;
     }
     void showHome(){
-        ScrollView view=new ScrollView(this);view.setFillViewport(true);view.setBackground(new Horizon());home=view;
+        ScrollView view=new ScrollView(this);view.setFillViewport(true);if(!lite&&!privateMode)view.setBackground(new Horizon());home=view;
         LinearLayout wrap=box(true);wrap.setGravity(Gravity.CENTER);
         wrap.setPadding(dp(20),dp(22),dp(20),dp(22));
         LinearLayout body=box(true);body.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout brand=box(false);brand.setGravity(Gravity.CENTER);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);
         brand.addView(mark,dp(50),dp(50));
-        TextView heading=label(" Axeron",36,FG);heading.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView heading=label(privateMode?tr(" Інкогніто"," Incognito"):" Axeron",privateMode?28:36,privateMode?0xffcbb8ff:FG);heading.setTypeface(Typeface.DEFAULT_BOLD);
         heading.setLetterSpacing(-.04f);brand.addView(heading);
         body.addView(brand,MATCH_PARENT,dp(80));
         TextView search=label(tr("Пошук у ","Search with ")+BrowserRules.ENGINES[engine],16,FG);
@@ -404,11 +435,17 @@ public class BrowserActivity extends Activity {
         search.setCompoundDrawablePadding(dp(14));search.setOnClickListener(v->editAddress());
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(MATCH_PARENT,dp(60));
         sp.setMargins(0,dp(14),0,dp(26));body.addView(search,sp);
+        if(privateMode){
+            TextView info=label(tr("Окремий сеанс без історії, синхронізації та завантажень. Згортання закриє всі приватні вкладки. Сайти й мережа можуть бачити ваші запити.",
+                "Separate session without history, sync or downloads. Leaving the app closes private tabs. Sites and networks can still see your requests."),15,SUB);
+            info.setSingleLine(false);info.setGravity(Gravity.CENTER);info.setEllipsize(null);body.addView(info);
+            body.addView(pill(tr("Вийти","Exit"),R.drawable.ic_close,this::finish),MATCH_PARENT,dp(52));
+        }else{
         int columns=wide?6:4;
         ArrayList<String> links=new ArrayList<>(saved.subList(0,Math.min(saved.size(),columns*2)));
         int[] tint={0xff6de8cb,0xffa6c6ff,0xffffcf90,0xffccb7ff,0xff80dcfa,0xffffb5b8};
         for(String link:new String[]{"https://www.youtube.com/","https://www.wikipedia.org/","https://github.com/","https://xolzp.github.io/Axeron-OSS/"})
-            if(!links.contains(link))links.add(link);
+            if(!links.contains(link)&&!prefs.getBoolean("hide:"+link,false))links.add(link);
         for(int i=0;i<Math.min(columns*2,links.size());i+=columns){
             LinearLayout row=box(false);
             for(int k=0;k<columns;k++){
@@ -418,14 +455,14 @@ public class BrowserActivity extends Activity {
                 String url=links.get(i+k),h=host(url).replaceFirst("^www[.]","");
                 String name=h.equals("xolzp.github.io")?"Axeron":h.split("[.]",2)[0];
                 if(name.isEmpty())name=h;
-                TextView letter=label(name.substring(0,1).toUpperCase(Locale.ROOT),20,tint[(i+k)%tint.length]);
-                letter.setGravity(Gravity.CENTER);letter.setTypeface(Typeface.DEFAULT_BOLD);
+                ImageView letter=siteIcon(url);
                 GradientDrawable chip=shape(0xee1a2732,17);
                 chip.setStroke(dp(1),(tint[(i+k)%tint.length]&0x00ffffff)|0x45000000);
                 letter.setBackground(chip);
                 tile.addView(letter,dp(48),dp(48));
-                TextView caption=label(name.substring(0,1).toUpperCase(Locale.ROOT)+name.substring(1),12,SUB);
+                TextView caption=label(prefs.getString("name:"+url,name.substring(0,1).toUpperCase(Locale.ROOT)+name.substring(1)),12,SUB);
                 caption.setGravity(Gravity.CENTER);tile.addView(caption,MATCH_PARENT,dp(30));
+                tile.setOnLongClickListener(v->{if(saved.contains(url))editBookmark(url);else shortcut(url);return true;});
                 tile.setContentDescription(h);tile.setOnClickListener(v->navigate(current,url));
             }
             body.addView(row,MATCH_PARENT,dp(88));
@@ -436,59 +473,142 @@ public class BrowserActivity extends Activity {
         shortcuts.addView(pill("Axeron Sync",R.drawable.ic_sync,this::syncDialog),flex(48));
         LinearLayout.LayoutParams quick=new LinearLayout.LayoutParams(MATCH_PARENT,dp(48));
         quick.topMargin=dp(20);body.addView(shortcuts,quick);
+        }
         TextView badge=label(shield?tr("Axeron Shield увімкнено","Axeron Shield is on"):tr("Захист вимкнено","Shield is off"),13,shield?TEAL:SUB);
         badge.setGravity(Gravity.CENTER);badge.setOnClickListener(v->shieldMenu());
         body.addView(badge,MATCH_PARENT,dp(56));
         wrap.addView(body,wide?dp(560):MATCH_PARENT,WRAP_CONTENT);
         view.addView(wrap,MATCH_PARENT,WRAP_CONTENT);surface.addView(view);
     }
+
+    final android.util.LruCache<String,Bitmap> icons=new android.util.LruCache<>(80);
+    void saveIcon(String h){
+        Bitmap bitmap=icons.get(h);if(bitmap==null)return;
+        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG,100,bytes);
+        prefs.edit().putString("icon:"+h,Base64.getEncoder().encodeToString(bytes.toByteArray())).apply();
+    }
+    ImageView siteIcon(String url){
+        String h=host(url);
+        ImageView img=new ImageView(this);
+        img.setPadding(dp(10),dp(10),dp(10),dp(10));
+        Bitmap b=icons.get(h);
+        if(!privateMode&&!lite&&b==null){
+            String raw=prefs.getString("icon:"+h,null);
+            if(raw!=null){
+                byte[] bytes=Base64.getDecoder().decode(raw);
+                b=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+                if(b!=null)icons.put(h,b);
+            }
+        }
+        if(b!=null&&!lite)img.setImageBitmap(b);
+        else img.setImageResource(url.isEmpty()||h.equals("xolzp.github.io")?R.drawable.mark:
+            h.equals("www.youtube.com")?R.drawable.ic_play:h.equals("www.wikipedia.org")?R.drawable.ic_book:
+            h.equals("github.com")?R.drawable.ic_code:R.drawable.ic_globe);
+        return img;
+    }
+    void changed(){
+        persist();refresh();if(home!=null)select(current);
+    }
+    void shortcut(String url){
+        new Sheet(this).setTitle(host(url))
+            .action(tr("Додати до закладок","Add bookmark"),R.drawable.ic_star,()->{saved.add(0,url);changed();editBookmark(url);})
+            .action(tr("Сховати","Hide"),R.drawable.ic_close,()->{prefs.edit().putBoolean("hide:"+url,true).apply();changed();}).show();
+    }
     void bookmark(){
+        if(privateMode)return;
         String u=current.url;
         if(u.isEmpty()){library(true);return;}
-        if(saved.remove(u))toast(tr("Закладку видалено","Bookmark removed"));
-        else{saved.add(0,u);toast(tr("Закладку збережено","Bookmark saved"));}
-        persist();refresh();
+        if(saved.contains(u)){editBookmark(u);return;}
+        saved.add(0,u);saveIcon(host(u));changed();toast(tr("Закладку збережено","Bookmark saved"));
+    }
+    void forget(String url){
+        SharedPreferences.Editor e=prefs.edit().remove("name:"+url);
+        if(host(url).matches("www[.]youtube[.]com|www[.]wikipedia[.]org|github[.]com|xolzp[.]github[.]io"))
+            e.putBoolean("hide:"+url,true);
+        boolean keep=false;for(String other:saved)if(host(url).equals(host(other)))keep=true;
+        if(!keep)e.remove("icon:"+host(url));
+        e.apply();
+    }
+    void moveBookmark(String u,int delta){
+        int i=saved.indexOf(u);
+        if(i>=0&&i+delta>=0&&i+delta<saved.size()){Collections.swap(saved,i,i+delta);changed();}
+    }
+    void editBookmark(String u){
+        int pos=saved.indexOf(u);if(pos<0)return;
+        EditText name=new EditText(this),url=new EditText(this);
+        name.setHint(tr("Назва","Name"));name.setSingleLine();name.setText(prefs.getString("name:"+u,host(u)));
+        url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        url.setSingleLine();url.setText(u);
+        Sheet m=new Sheet(this).setTitle(tr("Закладка","Bookmark")+"   "+(pos+1)+" / "+saved.size()).setView(name).setView(url);
+        TextView save=m.button(tr("Зберегти","Save"),0,true,()->{});
+        save.setOnClickListener(v->{
+            String next=url.getText().toString().trim(),caption=name.getText().toString().trim();
+            if(next.length()>4096||!BrowserRules.web(next)||(!next.equals(u)&&saved.contains(next))){
+                url.setError(tr("Перевірте адресу або дублікати","Invalid or duplicate address"));return;
+            }
+            saved.set(saved.indexOf(u),next);
+            if(!u.equals(next))forget(u);
+            prefs.edit().putString("name:"+next,caption.isEmpty()?host(next):caption).apply();
+            m.dialog.dismiss();changed();library(true);
+        });m.setView(save);
+        if(pos>0)m.action(tr("↑   Вище","↑   Move up"),0,()->{moveBookmark(u,-1);library(true);});
+        if(pos+1<saved.size())m.action(tr("↓   Нижче","↓   Move down"),0,()->{moveBookmark(u,1);library(true);});
+        m.action(tr("Видалити","Delete"),R.drawable.ic_close,()->{
+            saved.remove(u);forget(u);changed();if(!saved.isEmpty())library(true);
+        }).show();
+    }
+    LinearLayout card(String url,String name,String detail,boolean selected){
+        LinearLayout row=box(false),text=box(true);
+        row.setPadding(dp(6),dp(8),dp(4),dp(8));
+        GradientDrawable bg=shape(selected?0xff1b393c:0xff232e3b,18);
+        if(selected)bg.setStroke(dp(1),TEAL);
+        row.setBackground(bg);row.addView(siteIcon(url),dp(46),dp(46));
+        TextView line=label(name,16,selected?TEAL:FG);line.setTypeface(Typeface.DEFAULT_BOLD);
+        text.addView(line);text.addView(label(detail,12,SUB));row.addView(text,flex(52));return row;
     }
     void library(boolean bookmarks){
+        if(privateMode)return;
         ArrayList<String> entries=bookmarks?saved:history;
-        String heading=bookmarks?tr("Закладки","Bookmarks"):tr("Історія","History");
-        if(entries.isEmpty()){toast(heading+" · "+tr("Поки порожньо","Empty"));return;}
-        String[] urls=entries.toArray(new String[0]);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(heading)
-            .setItems(urls,(d,i)->{blur();navigate(current,urls[i]);})
-            .setNegativeButton(android.R.string.cancel,null).create();
-        dialog.getListView().setOnItemLongClickListener((list,v,i,id)->{
-            dialog.dismiss();
-            new AlertDialog.Builder(this).setMessage(urls[i]).setPositiveButton(tr("Видалити","Remove"),(d,n)->{
-                entries.remove(urls[i]);persist();refresh();if(home!=null)select(current);
-            }).setNegativeButton(android.R.string.cancel,null).show();
-            return true;
-        });
-        dialog.show();
+        Sheet m=new Sheet(this).setTitle((bookmarks?tr("Закладки","Bookmarks"):tr("Історія","History"))+"  ·  "+entries.size());
+        if(entries.isEmpty())m.setMessage(tr("Поки порожньо","Empty"));
+        // Render in batches to bound layout cost for large synced libraries.
+        showEntries(m,new ArrayList<>(entries),bookmarks,0);
+        m.show();
+    }
+    void showEntries(Sheet m,ArrayList<String> entries,boolean marks,int start){
+        int end=Math.min(entries.size(),start+24);
+        for(String url:entries.subList(start,end)){
+            LinearLayout row=card(url,marks?prefs.getString("name:"+url,host(url)):host(url),url,false);
+            row.setOnClickListener(v->{m.dialog.dismiss();blur();navigate(current,url);});
+            row.addView(icon(marks?R.drawable.ic_edit:R.drawable.ic_close,marks?tr("Редагувати","Edit"):tr("Видалити","Delete"),()->{
+                m.dialog.dismiss();
+                if(marks)editBookmark(url);else{history.remove(url);persist();library(false);}
+            }));
+            m.setView(row);
+        }
+        if(end<entries.size()){
+            TextView more=m.button(tr("Показати ще","Show more"),0,false,()->{});
+            more.setOnClickListener(v->{m.body.removeView(v);showEntries(m,entries,marks,end);});m.setView(more);
+        }
     }
     void tabList(){
         blur();
-        LinearLayout rows=box(true);
-        ScrollView list=new ScrollView(this);list.addView(rows);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr("Вкладки","Tabs")+" · "+tabs.size())
-            .setView(list).setPositiveButton(tr("+ Нова вкладка","+ New tab"),(d,n)->newTab(""))
-            .setNegativeButton(android.R.string.cancel,null).create();
+        Sheet m=new Sheet(this).setTitle((privateMode?tr("Інкогніто","Incognito"):tr("Вкладки","Tabs"))+"  ·  "+tabs.size())
+            .setPositiveButton(tr("＋   Нова вкладка","＋   New tab"),(d,n)->newTab(""));
         for(Tab t:tabs){
-            LinearLayout row=box(false);
-            if(current==t)row.setBackgroundColor(SOFT);
-            TextView item=label(title(t),16,current==t?TEAL:FG);
-            item.setPadding(dp(22),0,0,0);
-            item.setOnClickListener(v->{dialog.dismiss();select(t);});
-            row.addView(item,flex(60));
-            row.addView(icon(R.drawable.ic_close,tr("Закрити","Close")+" "+title(t),()->{
-                dialog.dismiss();close(t);
+            String detail=t.url.isEmpty()?"Axeron":host(t.url);
+            LinearLayout row=card(t.url,title(t),t==current?tr("Активна  ·  ","Active  ·  ")+detail:detail,t==current);
+            row.setOnClickListener(v->{m.dialog.dismiss();select(t);});
+            row.addView(icon(R.drawable.ic_close,tr("Закрити ","Close ")+title(t),()->{
+                m.dialog.dismiss();close(t);if(!isFinishing())tabList();
             }));
-            rows.addView(row,MATCH_PARENT,dp(60));
+            m.setView(row);
         }
-        dialog.show();
+        m.show();
     }
     void shieldMenu(){
-        new AlertDialog.Builder(this).setTitle("Axeron Shield")
+        new Sheet(this).setTitle("Axeron Shield")
             .setMessage(tr("Блокує запити до 25 рекламних та аналітичних доменів і їхніх піддоменів. Налаштування діє для всіх вкладок із наступного запиту.",
                 "Blocks requests to 25 advertising and analytics domains and their subdomains. Applies to all tabs starting with the next request."))
             .setPositiveButton(shield?tr("Вимкнути","Disable"):tr("Увімкнути","Enable"),(d,i)->{
@@ -497,7 +617,7 @@ public class BrowserActivity extends Activity {
     }
     void clear(){
         boolean[] choices={true,false,false,false};
-        new AlertDialog.Builder(this).setTitle(tr("Очистити дані","Clear browsing data"))
+        new Sheet(this).setTitle(tr("Очистити дані","Clear browsing data"))
             .setMultiChoiceItems(new String[]{tr("Історія Axeron","Axeron history"),tr("Кеш сторінок","Page cache"),
                 tr("Cookies (вихід з акаунтів)","Cookies (signs you out)"),tr("Сховища сайтів WebStorage","Site WebStorage")},choices,
                 (d,i,on)->choices[i]=on)
@@ -513,26 +633,49 @@ public class BrowserActivity extends Activity {
     }
     final ArrayList<String> windowsTabs=new ArrayList<>();
     boolean syncing;
-    void syncDialog(){
+    void scan(){
+        if(checkSelfPermission(android.Manifest.permission.CAMERA)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA},81);return;
+        }
+        Sheet m=new Sheet(this).setTitle("Axeron Sync");
+        scanner=new ScannerView(this,m);scanner.setMinimumHeight(dp(265));
+        m.setMessage(tr("Наведіть камеру на QR-код свого ПК","Point at the QR on your PC")).setView(scanner)
+            .action(tr("Ввести код вручну","Enter manually"),0,this::syncDialog).show();
+    }
+    void manual(){
+        toast(tr("Камера недоступна. Введіть код вручну.","Camera unavailable. Enter code manually."));
+        syncDialog();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==81&&!locked&&!privateMode){
+            if(grants.length>0&&grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)scan();else manual();
+        }
+    }
+    void syncDialog(){syncDialog("");}
+    void syncDialog(String scanned){
+        if(privateMode||locked)return;
         if(syncing){toast(tr("Синхронізація триває","Sync in progress"));return;}
         EditText code=new EditText(this);
         code.setSingleLine();code.setHint(tr("IP:порт/код","IP:port/code"));
         code.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        code.setSaveEnabled(false);
+        code.setSaveEnabled(false);code.setText(scanned);code.setSelection(0);
         LinearLayout form=box(true);form.setPadding(dp(22),dp(8),dp(22),dp(8));form.addView(code,MATCH_PARENT,dp(54));
-        AlertDialog.Builder prompt=new AlertDialog.Builder(this).setTitle("Axeron Sync")
-            .setMessage(tr("На ПК відкрийте ☰ → Axeron Sync. Введіть повний код із ПК в одній довіреній мережі Wi-Fi. Буде об’єднано закладки й передано повні адреси звичайних вкладок. Видалення не синхронізуються.",
-                 "Open ☰ → Axeron Sync on Windows on the same trusted Wi-Fi. Enter the entire code. Both devices merge bookmarks and share full tab URLs. Deletions stay local."))
+        Sheet prompt=new Sheet(this).setTitle("Axeron Sync")
+            .setMessage(tr("На ПК відкрийте ☰ → Axeron Sync. Скануйте QR або введіть код ПК у тій самій довіреній мережі Wi-Fi. Буде об’єднано закладки й передано повні адреси звичайних вкладок. Видалення не синхронізуються.",
+                 "Open ☰ → Axeron Sync on Windows on the same trusted Wi-Fi. Scan the QR or enter the code. Both devices merge bookmarks and share full tab URLs. Deletions stay local."))
+            .action(tr("Сканувати QR-код","Scan QR code"),R.drawable.ic_scan,this::scan)
             .setView(form)
             .setPositiveButton(tr("З’єднати","Connect"),(d,i)->sync(code.getText().toString()))
             .setNegativeButton(android.R.string.cancel,null);
         if(!windowsTabs.isEmpty())prompt.setNeutralButton("Windows · "+windowsTabs.size(),(d,i)->remoteTabs());
+        prompt.dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         prompt.show();
     }
     void remoteTabs(){
         String[] urls=windowsTabs.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle(tr("Вкладки Windows","Windows tabs"))
+        new Sheet(this).setTitle(tr("Вкладки Windows","Windows tabs"))
             .setItems(urls,(d,i)->newTab(urls[i]))
             .setNegativeButton(android.R.string.cancel,null)
             .setNeutralButton(tr("Очистити список","Clear list"),(d,i)->windowsTabs.clear()).show();
@@ -548,7 +691,7 @@ public class BrowserActivity extends Activity {
         return new ArrayList<>(out);
     }
     void sync(String token){
-        if(syncing)return;
+        if(syncing||locked||privateMode)return;
         if(saved.size()>500){toast(tr("Ліміт 500 закладок","Limit of 500 bookmarks"));return;}
         ArrayList<String> marks=new ArrayList<>(saved);
         ArrayList<String> open=new ArrayList<>();
@@ -579,42 +722,76 @@ public class BrowserActivity extends Activity {
             }
         },"AxeronSync").start();
     }
+
     void menu(){
         blur();
-        new AlertDialog.Builder(this).setTitle("Axeron")
-            .setItems(new String[]{tr("Нова вкладка","New tab"),tr("Закладки","Bookmarks"),tr("Історія","History"),
-                tr("Поділитися","Share"),"Axeron Shield",tr("Пошук","Search")+" · "+BrowserRules.ENGINES[engine],
-                tr("Очистити дані","Clear browsing data"),tr("Завантаження","Downloads"),"Axeron Sync",tr("Про Axeron","About Axeron")},
-            (d,i)->{
-                switch(i){
-                    case 0:newTab("");break;
-                    case 1:library(true);break;
-                    case 2:library(false);break;
-                    case 3:if(!current.url.isEmpty())startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
-                        .setType("text/plain").putExtra(Intent.EXTRA_TEXT,current.url),null));break;
-                    case 4:shieldMenu();break;
-                    case 5:new AlertDialog.Builder(this).setTitle(tr("Пошуковик","Search engine"))
-                        .setSingleChoiceItems(BrowserRules.ENGINES,engine,(a,n)->{
-                            engine=n;prefs.edit().putInt("engine",n).apply();a.dismiss();if(home!=null)select(current);
-                        }).show();break;
-                    case 6:clear();break;
-                    case 7:try{startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));}
-                        catch(ActivityNotFoundException e){toast(tr("Відкрийте застосунок Файли","Open the Files app"));}break;
-                    case 8:syncDialog();break;
-                    case 9:new AlertDialog.Builder(this).setTitle("Axeron Mobile · 0.2.0 α")
-                        .setMessage("Xolzp Code Labs · Android WebView\nGPL-3.0-only\n\n"+tr("Адреси вкладок, історія та закладки зберігаються на пристрої. Приватного режиму в цій версії немає.",
-                        "Tab URLs, browsing history and bookmarks are saved on this device. This preview has no private mode."))
-                        .setPositiveButton("GitHub",(a,k)->newTab("https://github.com/xolzp/Axeron-OSS"))
-                        .setNegativeButton(android.R.string.ok,null).show();break;
-                }
-            }).show();
+        Sheet m=new Sheet(this).setTitle(privateMode?tr("Інкогніто","Incognito"):"Axeron");
+        LinearLayout row=box(false);
+        row.addView(m.button(tr("Нова вкладка","New tab"),R.drawable.ic_add,false,()->newTab("")),flex(68));
+        row.addView(new View(this),dp(6),1);
+        row.addView(m.button(privateMode?tr("Вийти","Exit"):tr("Інкогніто","Incognito"),R.drawable.ic_moon,false,()->{
+            if(privateMode)finish();
+            else startActivity(PrivateActivity.session(this));
+        }),flex(68));
+        m.setView(row);
+        if(!privateMode){
+            m.action(tr("Закладки","Bookmarks"),R.drawable.ic_star,()->library(true))
+             .action(tr("Історія","History"),R.drawable.ic_clock,()->library(false))
+             .action("Axeron Sync",R.drawable.ic_sync,this::syncDialog);
+            if(!current.url.isEmpty())m.action(tr("Поділитися","Share"),R.drawable.ic_share,()->
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,current.url),null)));
+            m.action(tr("Завантаження","Downloads"),R.drawable.ic_download,()->{
+                try{startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));}
+                catch(ActivityNotFoundException e){toast(tr("Відкрийте застосунок Файли","Open the Files app"));}
+            });
+        }
+        m.action("Axeron Shield",R.drawable.ic_shield,this::shieldMenu)
+         .action(energyLabel(),R.drawable.ic_bolt,this::energy);
+        if(!privateMode)m.action(tr("Налаштування","Settings"),R.drawable.ic_settings,this::settings);
+        m.show();
+    }
+    String energyLabel(){return tr("Оптимізація  ·  ","Optimization  ·  ")+(lite?tr("Увімкнено","On"):tr("Вимкнено","Off"));}
+    @SuppressLint("SetJavaScriptEnabled")
+    void optimize(WebSettings s){
+        s.setJavaScriptEnabled(!lite);
+        s.setLoadsImagesAutomatically(!lite);
+        s.setMediaPlaybackRequiresUserGesture(true);
+    }
+    void toggleLite(){
+        lite=!lite;
+        if(!privateMode)prefs.edit().putBoolean("lite",lite).apply();
+        for(Tab t:tabs)if(t.page!=null)optimize(t.page.getSettings());
+        if(home!=null)select(current);
+        toast(energyLabel());
+    }
+    void energy(){
+        new Sheet(this).setTitle(energyLabel())
+            .setMessage(tr("Вимикає JavaScript, завантаження зображень, фон головної та анімації Axeron. Деякі сайти не працюватимуть. Для повного застосування оновіть сторінку вручну.",
+                "Disables JavaScript, automatic images, home artwork and Axeron animations. Some sites may break. Reload manually to apply fully."))
+            .setPositiveButton(lite?tr("Вимкнути","Disable"):tr("Увімкнути","Enable"),(d,i)->toggleLite()).show();
+    }
+    void settings(){
+        Sheet m=new Sheet(this).setTitle(tr("Налаштування","Settings"));
+        m.action(pinEnabled()?tr("Змінити PIN","Change PIN"):tr("Увімкнути PIN","Enable PIN"),R.drawable.ic_shield,()->Pin.prompt(this,false,false));
+        if(pinEnabled())m.action(tr("Вимкнути PIN","Disable PIN"),R.drawable.ic_close,()->Pin.prompt(this,false,true));
+        m.action(energyLabel(),R.drawable.ic_bolt,this::energy)
+         .action(tr("Пошук","Search")+"  ·  "+BrowserRules.ENGINES[engine],R.drawable.ic_search,()->
+             new Sheet(this).setTitle(tr("Пошуковик","Search engine"))
+             .setSingleChoiceItems(BrowserRules.ENGINES,engine,(a,n)->{
+                engine=n;prefs.edit().putInt("engine",n).apply();if(home!=null)select(current);
+             }).show())
+         .action(tr("Очистити дані","Clear browsing data"),R.drawable.ic_reload,this::clear)
+         .action(tr("Про Axeron","About Axeron"),R.drawable.ic_home,()->new Sheet(this).setTitle("Axeron Mobile · 0.3.0")
+            .setMessage("Xolzp Code Labs · Android WebView\nGPL-3.0-only · ZXing 3.5.3 / Apache 2.0")
+            .setPositiveButton("GitHub",(d,i)->newTab("https://github.com/xolzp/Axeron-OSS")).show()).show();
     }
     void goBack(){
+        if(locked||current==null)return;
         if(address.hasFocus()){blur();return;}
         if(current.page!=null&&current.page.canGoBack()){current.page.goBack();return;}
         if(tabs.size()>1){close(current);return;}
         if(!current.url.isEmpty()){close(current);return;}
-        moveTaskToBack(true);
+        if(privateMode)finish();else moveTaskToBack(true);
     }
     @Override public void onBackPressed(){goBack();}
     void read(String key,ArrayList<String> dest){
@@ -627,19 +804,31 @@ public class BrowserActivity extends Activity {
         }catch(Exception ignored){}
     }
     void persist(){
+        if(privateMode||current==null)return;
         JSONArray links=new JSONArray();
         for(Tab t:tabs)links.put(t.url);
         prefs.edit().putString("tabs",links.toString()).putInt("selected",tabs.indexOf(current))
             .putString("saved",new JSONArray(saved).toString()).putString("history",new JSONArray(history).toString()).apply();
     }
     @Override protected void onPause(){
+        if(scanner!=null){scanner.stop();scanner.sheet.dialog.dismiss();scanner=null;}
         persist();if(current!=null&&current.page!=null)current.page.onPause();super.onPause();
     }
+    @Override protected void onStop(){
+        if(sheet!=null){sheet.dialog.dismiss();sheet=null;}
+        if(pinEnabled()){
+            locked=true;root.setVisibility(View.INVISIBLE);
+        }
+        super.onStop();
+    }
     @Override protected void onResume(){
-        super.onResume();if(current!=null&&current.page!=null)current.page.onResume();
+        super.onResume();
+        if(locked){if(sheet==null||!sheet.dialog.isShowing())Pin.prompt(this,true,false);return;}
+        if(current!=null&&current.page!=null)current.page.onResume();
     }
     @Override protected void onDestroy(){
-        surface.removeAllViews();
+        if(sheet!=null)sheet.dialog.dismiss();
+        if(surface!=null)surface.removeAllViews();
         for(Tab t:tabs)if(t.page!=null){WebView w=t.page;t.page=null;w.destroy();}
         super.onDestroy();
     }
