@@ -100,65 +100,13 @@ pub fn victim(sizes: Vec<f64>, last: Vec<f64>) -> i32 {
         .map_or(-1, |(i, _)| i as i32)
 }
 
-const LOW: &[&str] = &[
-    "doubleclick.net",
-    "googlesyndication.com",
-    "google-analytics.com",
-];
-const STANDARD: &[&str] = &[
-    "googletagmanager.com",
-    "adservice.google.com",
-    "connect.facebook.net",
-    "hotjar.com",
-    "clarity.ms",
-    "adnxs.com",
-    "taboola.com",
-    "adsrvr.org",
-    "criteo.com",
-    "criteo.net",
-    "scorecardresearch.com",
-    "quantserve.com",
-    "amazon-adsystem.com",
-    "pubmatic.com",
-    "rubiconproject.com",
-    "ads-twitter.com",
-    "analytics.tiktok.com",
-    "pixel.wp.com",
-    "adform.net",
-    "bat.bing.com",
-    "mc.yandex.ru",
-    "outbrain.com",
-];
-const HIGH: &[&str] = &[
-    "mixpanel.com",
-    "segment.io",
-    "amplitude.com",
-    "fullstory.com",
-    "ads.linkedin.com",
-    "snap.licdn.com",
-    "analytics.twitter.com",
-    "stats.wp.com",
-    "mouseflow.com",
-    "matomo.cloud",
-];
-
 #[napi]
 pub fn block(host: String, path: String, kind: String, level: u32, external: bool) -> bool {
     if kind == "mainFrame" {
         return false;
     }
-    let mut suffix = host.trim_end_matches('.');
-    loop {
-        if LOW.contains(&suffix)
-            || (level >= 2 && STANDARD.contains(&suffix))
-            || (level >= 3 && HIGH.contains(&suffix))
-        {
-            return true;
-        }
-        match suffix.split_once('.') {
-            Some((_, rest)) => suffix = rest,
-            None => break,
-        }
+    if crate::shared::blocked(&host, level) {
+        return true;
     }
     if level < 3 {
         return false;
@@ -229,4 +177,41 @@ pub fn download_name(raw: String, prefix: String, occupied: Vec<String>) -> Stri
         return format!("{}-{}", prefix, name);
     }
     name
+}
+
+#[napi]
+pub fn address_kind(s: String) -> u32 {
+    crate::shared::address_kind(&s)
+}
+
+// A single call per tick also reconciles frozen tabs. Entries are
+// [last active timestamp, flags: 1=background, 2=frozen, 4=transition].
+#[napi]
+pub fn tab_actions(
+    rows: Vec<f64>,
+    now: f64,
+    enabled: bool,
+    game: bool,
+    eco: bool,
+    minutes: u32,
+) -> Vec<u32> {
+    let mut plan = Vec::new();
+    for (i, pair) in rows.chunks_exact(2).enumerate() {
+        let flags = pair[1] as u8;
+        if flags & 4 != 0 {
+            continue;
+        }
+        let action = lifecycle_policy(now - pair[0], enabled && flags & 1 != 0, game, eco, minutes);
+        if action != 0 || flags & 2 != 0 {
+            plan.extend([i as u32, action]);
+        }
+    }
+    plan
+}
+
+#[napi]
+pub fn merge_links(mut existing: Vec<String>, incoming: Vec<String>) -> Vec<String> {
+    let mut seen: std::collections::HashSet<_> = existing.iter().cloned().collect();
+    existing.extend(incoming.into_iter().filter(|url| seen.insert(url.clone())));
+    existing
 }

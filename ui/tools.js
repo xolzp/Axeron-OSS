@@ -71,3 +71,51 @@
     }
   });
 }
+
+{
+  const section=$('[data-page="sync"]'), host=$("#syncHost"), start=$("#syncStart"), state=$("#syncState");
+  const uk=lang==="uk";
+  const msg=(a,b)=>uk?a:b;
+  let shown=false,code="";
+  $("#syncHelp").textContent=msg(
+    "На довіреній Wi-Fi мережі виберіть IP цього ПК і створіть код на 3 хвилини. Введіть його в меню Axeron Sync на Android. Обидва пристрої об’єднають закладки й обміняються повними адресами звичайних вкладок. Видалення не переносяться. Не передавайте код стороннім.",
+    "On trusted Wi-Fi, choose this PC’s IP and create a 3-minute code. Enter it in Axeron Sync on Android. Both devices merge bookmarks and share full regular tab URLs. Deletions stay local. Keep the code private.");
+  const labels={
+    idle:"",done:msg("Синхронізацію завершено","Sync complete"),
+    expired:msg("Час дії коду минув","Code expired"),
+    error:msg("Підключення недоступне","Connection unavailable")
+  };
+  const view=()=>{
+    const open=!section.hidden&&!$("#settings").hidden;
+    if(open===shown)return;
+    shown=open;
+    if(!open){code="";state.textContent="";$("#syncLinks").replaceChildren()}
+    send(open?"nearbyInfo":"nearbyStop");
+  };
+  const watch=new MutationObserver(view);
+  for(const el of [section,$("#settings")])watch.observe(el,{attributes:true,attributeFilter:["hidden"]});
+  window.browserX.nearby((status,links,hosts)=>{
+    if(!shown)return;
+    if(hosts){
+      host.replaceChildren(...hosts.map(h=>new Option(h,h)));
+      start.disabled=!hosts.length;
+    }
+    code=status.includes("/")?status:"";
+    host.disabled=!!code;
+    start.textContent=code?msg("Скасувати","Cancel"):msg("Створити код","Create code");
+    state.textContent=host.options.length?(code||labels[status]):msg("Потрібна локальна мережа і звичайна вкладка","Use a local network and a regular tab");
+    $("#syncCopy").hidden=!code;
+    $("#syncCopy").textContent=msg("Копіювати","Copy");
+    $("#syncClear").hidden=!links.length;
+    $("#syncLinks").replaceChildren();
+    for(const url of links)button($("#syncLinks"),url,()=>send("nearbyOpen",url));
+  });
+  $("#syncClear").textContent=msg("Очистити список","Clear list");
+  $("#syncClear").onclick=()=>send("nearbyClear");
+  $("#syncCopy").onclick=async()=>{
+    try{await navigator.clipboard.writeText(code);$("#syncCopy").textContent=msg("Скопійовано","Copied")}
+    catch{$("#syncCopy").textContent=msg("Скопіюйте вручну","Copy manually")}
+  };
+  start.onclick=()=>send(code?"nearbyStop":"nearbyStart",host.value);
+  view();
+}

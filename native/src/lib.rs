@@ -1,3 +1,4 @@
+mod shared;
 mod budget;
 mod network;
 mod policy;

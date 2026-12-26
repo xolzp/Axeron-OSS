@@ -112,6 +112,17 @@
     <div class="settingsLayout">
     <nav id="categories" aria-label="Налаштування"></nav>
     <div id="pages">
+    <div data-page="sync" hidden>
+      <article class="syncHero">
+      <div class="syncSymbols" aria-hidden="true"><svg viewBox="0 0 96 40"><rect x="2" y="4" width="40" height="26" rx="4"/><path d="M14 36h16M22 30v6M50 15h15l-5-5M65 25H50l5 5"/><rect x="73" y="2" width="20" height="36" rx="5"/><path d="M81 33h4"/></svg>Windows &nbsp; / &nbsp; Android</div>
+      <h2>Axeron Sync</h2>
+      <p id="syncHelp"></p>
+      <div class="line"><select id="syncHost" aria-label="IP"></select><button id="syncStart"></button></div>
+      <div id="syncState" role="status"></div>
+      <button id="syncCopy" hidden></button>
+      </article>
+      <article><div class="line"><h2>Android</h2><button id="syncClear"></button></div><div id="syncLinks"></div></article>
+    </div>
     <div data-page="shortcuts" hidden><article><h2>Гарячі клавіші</h2><div id="keyList"></div></article></div>
     <div data-page="cleanup" hidden>
       <article><h2>Очистити дані</h2>

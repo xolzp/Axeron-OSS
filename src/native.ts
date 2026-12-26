@@ -17,6 +17,9 @@ interface Core{
     mb(id:number):number|null;
     sample(rows:number[],dock:number,limit:number,now:number):number;
   };
+  tabActions(rows:number[],now:number,enabled:boolean,game:boolean,eco:boolean,minutes:number):number[];
+  addressKind(input:string):number;
+  mergeLinks(existing:string[],incoming:string[]):string[];
   apiVersion():number;
   compileNetwork(text:string):Buffer;
   completeLists(text:string):boolean;

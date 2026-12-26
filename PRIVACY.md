@@ -14,7 +14,7 @@ The start page is local. Axeron checks `https://check.torproject.org/api/ip` in 
 
 The Tor window uses a temporary Chromium partition and does not add visits to Axeron history. Closing the window stops its Tor client and requests cleanup of temporary state. A crash can leave temporary files. Do not rely on this for anonymity. Chromium fingerprinting, accounts, operating system activity and traffic correlation can expose identity. See the [Tor Project guidance](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/).
 
-Version 1.6.9 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.7.0 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 
@@ -48,6 +48,8 @@ The download site requests a public online count from Cloudflare and public rele
 ## Private tabs and removal
 
 Tab protection keeps a temporary flag when you edit a supported field in the main document. The protection feature does not read or store the field contents. Sites you manually protect in regular browsing are saved by hostname in your profile.
+
+Axeron Sync is opt-in for each transfer. Windows listens only on the selected private IPv4 address for up to three minutes. The single-use code contains a secret. Enter it only on your own Android device. AES-GCM protects the exchanged bookmarks and full addresses of regular tabs, which may include sensitive query strings. Both devices keep merged bookmarks. Received tab lists stay in memory until cleared or closed. No passwords, cookies, browsing history or private tabs are part of the transfer. Clearing a bookmark on one device does not remove it from another. No Axeron cloud account is involved.
 
 Private tabs use an in-memory web session and are excluded from normal browsing history and session restore. Private browsing does not hide traffic from websites or network operators. Downloaded files and deliberately saved items may remain. Downloaded files require separate deletion.
 

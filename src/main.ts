@@ -1,3 +1,4 @@
+import {listen,localAddresses,validLink} from "./nearby";
 import {physical} from "./shortcuts";
 import {core} from "./native";
 import {collection,saveCollection} from "./storage";
@@ -99,6 +100,7 @@ function appMenu(){
     {key:"extensions",text:"Розширення",run:()=>page("extensions")},
     {key:"fullscreen",text:win.isFullScreen()?"Вийти з повноекранного режиму":"На весь екран",hot:"F11",run:toggleFullscreen},
     {key:"print",text:"Друк",enabled:!!w&&!panel,run:()=>{if(w&&!w.isDestroyed())w.print()}},
+    {key:"sync",text:"Axeron Sync",enabled:!active.private,run:()=>openPanel("sync")},
     {key:"tasks",text:"Диспетчер завдань",hot:"Shift+Esc",run:()=>openPanel("tasks")},
     {key:"tools",text:"DevTools",hot:"F12",enabled:!!w,run:devTools},
     null,
@@ -366,13 +368,9 @@ const online = (s: string) => {
 function address(input: string) {
   const s = input.trim();
   if (online(s)) return new URL(s).href;
-  if (
-    !/\s/.test(s) &&
-    (/^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(s) ||
-      s.split("/")[0].includes("."))
-  ) {
-    const u =
-      (/^(localhost|127\.|\[::1\])/i.test(s) ? "http://" : "https://") + s;
+  const kind=core.addressKind(s);
+  if(kind){
+    const u=(kind===1?"http://":"https://")+s;
     if (online(u)) return new URL(u).href;
   }
   return library.search(s);
@@ -452,6 +450,7 @@ function changedTabs(){
 }
 function update(message = "", focus = false) {
   if (closing||!active || win.isDestroyed()) return;
+  if(panel!=="settings"||active.private)stopNearby?.();
   if(active.private)analytics.stop();
   const h = active.view?.webContents.navigationHistory;
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
@@ -654,6 +653,30 @@ function guarded(t:Tab){
   return !!(t.dirty||t.keep||(!t.private&&keepSites.size&&keepSites.has(hostname(t.url))));
 }
 const keepSites=new Set(read<string[]>("keep-sites",[]));
+let stopNearby:(()=>void)|undefined;
+let mobileTabs:string[]=[];
+function nearbyStatus(status:string){
+  if(!closing&&!win.isDestroyed())win.webContents.send("nearby",status,mobileTabs);
+}
+function startNearby(host:string){
+  stopNearby?.();
+  if(active.private||panel!=="settings"||!localAddresses().includes(host)){
+    nearbyStatus("error");return;
+  }
+  stopNearby=listen(host,()=>{
+    if(active.private||panel!=="settings")throw Error("Closed");
+    return {marks:bookmarks.filter(validLink),tabs:tabs.filter(t=>!t.private&&validLink(t.url)).map(t=>t.url).slice(0,500)};
+  },data=>{
+    const merged=core.mergeLinks(bookmarks,data.marks);
+    if(merged.length>500)throw Error("Limit");
+    saveCollection("bookmarks",merged);
+    bookmarks=merged;mobileTabs=data.tabs;
+    update();
+  },status=>{
+    if(!status.includes("/"))stopNearby=undefined;
+    nearbyStatus(status);
+  });
+}
 function openPanel(key:string){
   panel=key==="tasks"?"tasks":"settings";
   layout();update();win.webContents.focus();
@@ -1077,12 +1100,14 @@ function tick() {
   used = electronMB;
   try { used = applyLimit?.commit() ?? electronMB } catch {}
   const now = Date.now();
-  reconcileFreeze();
-  const plan=config.freeze&&tabs.length>1?core.lifecyclePlan(tabs.map(t=>t.changing||t===active||!t.view?0:now-t.last),config.game,eco(),config.minutes):[];
+  const states:number[]=[];
+  for(const t of tabs)states.push(t.last,(t!==active&&t.view?1:0)|(t.frozen?2:0)|(t.changing?4:0));
+  const plan=core.tabActions(states,now,config.freeze,config.game,eco(),config.minutes);
   for(let i=0;i<plan.length;i+=2){
     const t=tabs[plan[i]],action=plan[i+1];
-    if(action===2){if(idle(t))discard(t)}
-    else if(action===1&&!t.frozen&&idle(t))void lifecycle(t,true);
+    if(!action||!idle(t)){if(t.frozen)void lifecycle(t,false);continue}
+    if(action===2)discard(t);
+    else if(!t.frozen)void lifecycle(t,true);
   }
   let notice=enforceTabLimit(tabBudget,now)?tr("Фонову вкладку вивантажено через ліміт ОЗП"):"";
   const pressure=core.pressure(used,prefs.enabled,prefs.limit,config.game,phase===1,now>=next);
@@ -1230,7 +1255,7 @@ app.whenReady().then(async () => {
       });
       return;
     }
-    closing=true; analytics.stop(); if(active)flush();
+    closing=true; stopNearby?.(); analytics.stop(); if(active)flush();
     pendingMedia?.done(false);
     try{library.flushHistory()}catch{}
     closeDock();
@@ -1392,6 +1417,13 @@ app.whenReady().then(async () => {
       }
       case "tasks":if(panel==="tasks")closeTasks();else openPanel("tasks");return;
       case "closeTasks":closeTasks();return;
+      case "nearbyInfo":
+        if(panel==="settings")win.webContents.send("nearby","idle",active.private?[]:mobileTabs,active.private?[]:localAddresses());
+        return;
+      case "nearbyStart":startNearby(x);return;
+      case "nearbyStop":stopNearby?.();return;
+      case "nearbyClear":mobileTabs=[];stopNearby?.();nearbyStatus("idle");return;
+      case "nearbyOpen":if(!active.private&&mobileTabs.includes(x))add(x);return;
       case "taskReport":sendTasks();return;
       case "taskUnload":
         if(panel==="tasks"&&t&&!!t.private===!!active.private&&!t.changing&&idle(t)){discard(t);update()}
@@ -2078,7 +2110,7 @@ app.whenReady().then(async () => {
         document.querySelector('#side-'+id)?.getBoundingClientRect().width>0 &&
         document.querySelector('#featureList input[value="'+id+'"]')
       )`))throw Error("Missing private browsing sidebar controls");
-      for(const command of ["tasks","preferences"]){
+      for(const command of ["tasks","sync","preferences"]){
         await win.webContents.executeJavaScript("document.querySelector('#appMenu').click()");
         let testedMenu=false;
         for(let i=0;i<50&&!testedMenu;i++){
@@ -2092,7 +2124,7 @@ app.whenReady().then(async () => {
           })()`);
         }
         await new Promise(r=>setTimeout(r,150));
-        const selector=command==="tasks"?"#tasks":"#settings";
+        const selector=command==="tasks"?"#tasks":command==="sync"?"#syncHost":"#settings";
         if(!testedMenu||!await win.webContents.executeJavaScript("document.querySelector('"+selector+"').offsetWidth>0"))throw Error("Main menu "+command);
         if(command==="tasks")await clickUI("document.querySelector('[data-a=closeTasks]').click()",4);
       }
