@@ -3,11 +3,12 @@
   <h1>Axeron Browser</h1>
   <p><a href="https://xolzp.github.io/Axeron-OSS/"><strong>Official website</strong></a> · <a href="https://xolzp.github.io/Axeron-OSS/#community">Community statistics</a></p>
   <a href="https://xolzp.github.io/Axeron-OSS/#community"><img src="https://axeron-analytics.axeron-xolzp.workers.dev/badge.svg" alt="Online installations, opt-in only"></a>
-  <p><strong>A Windows browser with a side-by-side web panel, built-in ad blocking and memory controls.</strong></p>
+  <p><strong>A browser for Windows and Android with Rust-powered filtering and memory controls on Windows.</strong></p>
   <p>
     <a href="https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser-Setup.exe"><img alt="Download Windows installer" src="https://img.shields.io/badge/Download_Windows_installer-54dbc1?style=for-the-badge&labelColor=141418"></a>
     <a href="https://github.com/xolzp/Axeron-OSS/releases/latest/download/Axeron-Browser.exe"><img alt="Download portable EXE" src="https://img.shields.io/badge/Portable_EXE-24272e?style=for-the-badge"></a>
   </p>
+  <p><a href="BENCHMARK.md">Request filtering benchmarks and test instructions</a></p>
   <p>Windows x64 · Electron · Chromium · TypeScript · Rust · SQLite</p>
   <p><a href="#installation">Installation</a> · <a href="#build-from-source">Build from source</a> · <a href="#testing">Testing</a> · <a href="#support-development">Support development</a> · <a href="https://github.com/xolzp/Axeron-OSS/releases">All releases</a></p>
 </div>
@@ -38,9 +39,13 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
-### 1.7.1 · QR pairing with Axeron Mobile 0.3.0
+### 1.7.2 · Windows performance and Axeron Mobile 0.3.1
 
-Install [Axeron Mobile for Android 9+](https://github.com/xolzp/Axeron-OSS/releases/download/android-v0.3.0/Axeron-Mobile-0.3.0.apk) on your phone or tablet. This is a test build. [Android source and build instructions](android/README.md).
+Rust now schedules Windows process sampling, reads the latest SQLite visit directly and handles more request filtering. Windows defers history, downloads and QR generation until needed. Minimized windows skip routine UI refreshes and return to full sampling on restore. Android loads history on demand, can release cached icons under memory pressure and uses Rust for common address checks. See [measurements and limitations](BENCHMARK.md).
+
+### QR pairing
+
+Install [Axeron Mobile for Android 9+](https://github.com/xolzp/Axeron-OSS/releases/download/android-v0.3.1/Axeron-Mobile-0.3.1.apk) on your phone or tablet. This is a test build. [Android source and build instructions](android/README.md).
 
 In a regular Windows tab, open **☰ → Axeron Sync**, select the PC's private IPv4 address and create a code. On Android, open **☰ → Axeron Sync**, scan the QR code or enter the whole code and confirm. Both devices must be on the same trusted network and the Windows app must be reachable. Keep the code private. It expires after three minutes or one exchange.
 

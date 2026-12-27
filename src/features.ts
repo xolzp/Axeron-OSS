@@ -32,10 +32,15 @@ export function blockedBy(raw:string,type:string,origin:string,level:number){
 type Row={id:string,name:string,path:string,private:boolean,state:string,size:number,total:number};
 export class Downloads{
   retired=new Set<string>();
-  rows=collection<Row>("downloads",[]).map(r=>({...r,state:["active","paused"].includes(r.state)?"interrupted":r.state}));
+  private loaded?:Row[];
+  set rows(value:Row[]){this.loaded=value}
+  get rows():Row[]{return this.loaded??=collection<Row>("downloads",[]).map(r=>({...r,state:["active","paused"].includes(r.state)?"interrupted":r.state}));}
   jobs=new Map<string,DownloadItem>();
   owners=new Map<string,number>();
-  busy(id:number){return [...this.owners.values()].includes(id)}
+  busy(id:number){
+    if(this.owners.size)for(const owner of this.owners.values())if(owner===id)return true;
+    return false;
+  }
   persist(){try{saveCollection("downloads",this.rows.filter(r=>!r.private).slice(0,200))}catch{}}
   watch(s:Session,incognito:boolean,allowed:(w:WebContents)=>boolean,notify:()=>void,testing=false,install?:(path:string,site:string,w:WebContents)=>void){
     s.on("will-download",(ev,item,w)=>{

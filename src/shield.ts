@@ -1,5 +1,6 @@
 import {readFileSync,openSync,readSync,closeSync} from "node:fs";
 import {join} from "node:path";
+import {core} from "./native";
 import {blockedBy} from "./features";
 import {Worker} from "node:worker_threads";
 import {writeFile,rename} from "node:fs/promises";
@@ -78,6 +79,11 @@ export function sessionFilter(){
 }
 export function filter(url:string,type:string,sourceUrl:string,level:number,method="GET"){
   if(type==="mainFrame")return false;
+  // Avoid constructing JS URL objects or re-entering native code on normal requests.
+  let decision=level<2||(!engine&&level===2)?core.basicDecision(url,sourceUrl,type,level):2;
+  if(decision===2)decision=rules().network.decide(url,sourceUrl,type,method,level);
+  if(decision>=0)return decision===1;
+  // Non-canonical URLs retain the platform parser and original exception order.
   if(level>=2){
     if(level===2&&URL.canParse(sourceUrl)&&url.startsWith(new URL(sourceUrl).origin+"/"))
       return blockedBy(url,type,sourceUrl,level);

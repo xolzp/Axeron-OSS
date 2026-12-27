@@ -1,4 +1,4 @@
-# Axeron Mobile 0.3.0
+# Axeron Mobile 0.3.1
 
 Android preview by Xolzp Code Labs. The app is a native Java client using the device's Android System WebView. It shares the Axeron mark and the 25 basic advertising and analytics domains from the desktop policy. It does not package Electron, use a Node bridge, or depend on a remote Axeron server.
 

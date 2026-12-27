@@ -2,7 +2,7 @@ import {tr} from "./language";
 import {ask} from "./prompt";
 import { app,dialog,BrowserWindow,Session,nativeImage } from "electron";
 import {readFileSync,writeFileSync,renameSync,statSync,realpathSync} from "node:fs";
-import {collection,saveCollection,appendVisits,mirrorHistory} from "./storage";
+import {collection,saveCollection,appendVisits,mirrorHistory,latestVisit} from "./storage";
 import {rm} from "node:fs/promises";
 import {join,basename,resolve,sep} from "node:path";
 import {download,unpack,verifyCRX} from "./webstore";
@@ -39,7 +39,33 @@ function iconData(root:string,m:any){
 }
 export class Library {
   engines=read("engines",{items:defaults,index:0});
-  visits=collection<Visit>("history",[]);
+  private loaded?:Visit[];
+  private recent?:Visit;
+  private initialized=false;
+  get latest(){
+    if(!this.initialized){
+      this.recent=latestVisit<Visit>();
+      this.initialized=true;
+    }
+    return this.recent;
+  }
+  get visits(){
+    if(!this.loaded){
+      // Merge unsaved entries without forcing a synchronous write on UI access.
+      this.loaded=collection<Visit>("history",[]);
+      for(const v of this.queue)this.insert(v);
+      this.recent=this.loaded[0];this.initialized=true;
+    }
+    return this.loaded;
+  }
+  releaseHistory(){this.loaded=undefined}
+  private insert(visit:Visit){
+    const rows=this.loaded;
+    if(!rows)return;
+    if(rows[0]?.url===visit.url)rows[0]=visit;
+    else rows.unshift(visit);
+    if(rows.length>1000)rows.length=1000;
+  }
   addons:Addon[]=[];
   pins=read<string[]>("pinned",[]);
   pin(id:string){
@@ -76,7 +102,7 @@ export class Library {
   }
   flushHistory(){
     clearTimeout(this.pending);this.pending=undefined;
-    this.syncVisits();mirrorHistory(this.visits)
+    this.syncVisits();mirrorHistory(()=>this.visits)
   }
   private scheduleSave(){
     if(!this.pending)this.pending=setTimeout(()=>{
@@ -86,15 +112,17 @@ export class Library {
   }
   history(next:Visit[]){
     saveCollection("history",next);
-    this.queue=[];this.visits=next;this.version++
+    this.queue=[];this.loaded=next;this.initialized=true;this.recent=next[0];this.version++
   }
   record(raw:string,title:string){
     const url=new URL(raw);
     if(!["http:","https:"].includes(url.protocol))return;
     url.username=url.password="";
-    const rest=this.visits[0]?.url===url.href?this.visits.slice(1):this.visits;
-    this.visits=[{url:url.href,title:title.slice(0,250)||url.hostname,time:Date.now()},...rest.slice(0,999)];
-    this.version++;this.queue.push(this.visits[0]);this.scheduleSave();
+    const visit={url:url.href,title:title.slice(0,250)||url.hostname,time:Date.now()};
+    // Import legacy history before the first append even when no history tab opened.
+    if(!this.initialized)void this.latest;
+    this.recent=visit;this.insert(visit);
+    this.version++;this.queue.push(visit);this.scheduleSave();
   }
   async load(path:string){
     const ext=await this.pages.extensions.loadExtension(path,{allowFileAccess:false});

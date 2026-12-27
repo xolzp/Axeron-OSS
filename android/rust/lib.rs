@@ -17,7 +17,7 @@ type Obj = *mut c_void;
 
 // Read a bounded ASCII host or address from the JNI function table.
 // Non-ASCII text and longer inputs use the platform fallback (-1).
-unsafe fn classify(env: Env, string: Obj, domain: bool) -> i32 {
+unsafe fn classify(env: Env, string: Obj, mode: i32) -> i32 {
     if string.is_null() {
         return -1;
     }
@@ -41,21 +41,22 @@ unsafe fn classify(env: Env, string: Obj, domain: bool) -> i32 {
         *dst.add(i) = (c as u8).to_ascii_lowercase();
     }
     let s = core::str::from_utf8_unchecked(core::slice::from_raw_parts(dst, len as usize));
-    if domain {
-        shared::blocked(s, 2) as i32
-    } else {
-        shared::address_kind(s) as i32
+    match mode {
+        0 => input_hints(s),
+        1 => shared::blocked(s, 2) as i32,
+        2 => plain_web(s) as i32,
+        _ => -1,
     }
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_xolzp_axeron_BrowserRules_classify(
+pub unsafe extern "system" fn Java_com_xolzp_axeron_BrowserRules_inspect(
     env: Env,
     _class: Obj,
     input: Obj,
-    domain: u8,
+    mode: i32,
 ) -> i32 {
-    classify(env, input, domain != 0)
+    classify(env, input, mode)
 }
 
 // Self-contained comparison for LLVM's slice equality lowering on Android.
@@ -70,4 +71,65 @@ unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, len: usize) -> i
         }
     }
     0
+}
+
+// Accept only a strict subset of java.net.URI. All other input (including
+// ports, escapes, IDNs, IP addresses and credentials) uses the platform parser.
+fn plain_web(url: &str) -> bool {
+    let Some(rest) = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    if host.len() > 253
+        || !host.contains('.')
+        || !host
+            .rsplit('.')
+            .next()
+            .is_some_and(|t| t.starts_with(|c: char| c.is_ascii_alphabetic()))
+    {
+        return false;
+    }
+    host.split('.').all(|label| {
+        !label.is_empty()
+            && label.len() <= 63
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    }) && path.bytes().all(|b| {
+        b.is_ascii_alphanumeric()
+            || matches!(b, b'/' | b'.' | b'-' | b'_' | b'?' | b'&' | b'=' | b'~')
+    })
+}
+
+// Return all input hints together so the address bar needs one JNI call.
+// The Java fallback handles Unicode and long inputs.
+fn input_hints(s: &str) -> i32 {
+    let mut flags = shared::address_kind(s) as i32;
+    if s.starts_with("http://") || s.starts_with("https://") {
+        flags |= 4
+    }
+    if let Some((prefix, tail)) = s.split_once(':') {
+        if prefix.starts_with(|c: char| c.is_ascii_alphabetic())
+            && prefix
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+        {
+            flags |= 8;
+        }
+        if !prefix.is_empty()
+            && !prefix.contains([' ', '/'])
+            && tail
+                .split([' ', '/'])
+                .next()
+                .is_some_and(|v| v.get(1..).is_some_and(|x| x.contains('@')))
+        {
+            flags |= 8;
+        }
+    }
+    flags
 }

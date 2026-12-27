@@ -1,3 +1,34 @@
+# Axeron performance measurements
+
+## Windows 1.7.2 compared with 1.7.1
+
+On one Windows x64 PC with a Ryzen 7 5700U, three completed pairs of local runs used Electron 45.8.2, fresh profiles with 1,000 synthetic visits and 200 downloads, no extensions, and no external pages. The test opened history, closed it and minimized the browser. The first history batch contained 80 rows in 1.7.2 and 1,000 in 1.7.1. Search still covers the full list.
+
+| Measurement | 1.7.1 | 1.7.2 |
+| --- | ---: | ---: |
+| Launch to first UI state, ms | 1378, 736, 1601 | 1150, 687, 1518 |
+| Private bytes across processes after minimizing, MiB | 266, 266, 256 | 201, 199, 197 |
+| CPU time across processes over 10.2 seconds minimized, ms | 93, 202, 196 | 58, 53, 62 |
+| Full process samples in that interval | 11, 11, 11 | 2, 2, 2 |
+
+Median private bytes fell from 266 to 199 MiB and median CPU time from 196 to 58 ms in this specific workload. Startup varied widely. Paired reductions ranged from 49 to 228 ms. A fourth pair was incomplete because the candidate process exited without reporting a sample. The unmatched baseline was 708 ms, 263 MiB and 199 ms CPU. A replacement pair is included above. Earlier empty-window trials without opening history showed inconsistent memory and startup results. These numbers do not establish general savings for active browsing, page loads or Android.
+
+To reproduce, build the current version and run `node tests/idle-profile.cjs release-171/win-unpacked/resources/app.asar 3` with a trusted 1.7.1 package. The test instruments temporary copies and skips onboarding and update checks. Keep the windows minimized during each sample. The clock starts before spawning Electron and ends after tab restoration and initial sampling. CPU is the change in cumulative process CPU time, not a utilization percentage.
+
+## Windows request filtering in 1.7.2
+
+A local test compared the previous TypeScript routing logic and 1.7.1 native module against the development build with Rust request routing. Both used the same bundled filter snapshot. The two paths agreed on all 6,000 input rows.
+
+| Workload | 1.7.1 | Development | Time saved |
+| --- | ---: | ---: | ---: |
+| Mixed origins, level 2 | 150.92 ms | 104.72 ms | 31% |
+| Same origin, level 2 | 42.59 ms | 21.52 ms | 49% |
+| Mixed origins, level 4 | 171.00 ms | 138.77 ms | 19% |
+
+Each time is the median of seven runs after two warm-ups, alternating order. One run processes 2,000 synthetic requests ten times, bypassing the session decision cache. The test ran on Windows x64 with Node 26.15.0 and an AMD Ryzen 7 5700U. Results apply to the filter function alone. They do not measure page loads, RAM, battery life or Android performance.
+
+To reproduce, save a copy of `dist/browser_x.node` from a trusted local build of tag `v1.7.1`. Build the current tree with `npm.cmd run build` and run `node tests/shield-perf.cjs C:\path\to\saved\browser_x.node`. Without the argument the comparison uses the current native module on both sides.
+
 # Axeron 1.6.6 vs 1.6.5 and Chrome
 
 Median private working set in MiB, summed across the Windows process tree. We used tests/compare.cjs with tests/working-set.rs on one PC. Each browser had three fresh profiles. Axeron ran instrumented copies of the 1.6.5 release and 1.6.6 build with the RAM limiter off. Chrome used a blank page at idle. Axeron used its new tab page. No forced working set trimming was used.

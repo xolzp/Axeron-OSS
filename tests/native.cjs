@@ -205,3 +205,68 @@ test("browser shortcuts use physical keys across layouts with legacy fallback",(
     assert.equal(physical({key,code}),expected);
   }
 });
+
+test("Rust request routing preserves platform URL handling and explicit exceptions",()=>{
+  const net=new core.Network(core.compileNetwork("||doubleclick.net^$script\n@@||doubleclick.net/safe.js$script\n"));
+  const src="https://news.example.org/article";
+  const choose=(url,level=2,type="script")=>net.decide(url,src,type,"GET",level);
+  assert.equal(choose("https://doubleclick.net/safe.js"),0);
+  assert.equal(choose("https://doubleclick.net/ad.js"),1);
+  assert.equal(choose("https://doubleclick.net/ad.js",4,"mainFrame"),0);
+  assert.equal(core.basicDecision(src,src,"image",2),0);
+  assert.equal(core.basicDecision("https://news.example.org.test/img",src,"image",2),2);
+  for(const host of ["pixel.wp.com","a.b.c.pixel.wp.com","a.b.c.google-analytics.com."]){
+    assert.equal(core.basicDecision("https://"+host+"/",src,"script",1),Number(host.includes("google-analytics")));
+    assert.equal(core.block(host,"/","script",2,false),true);
+  }
+  for(const url of ["https://name:pass@x.org/a","https://[::1]/","https://x.org:9000/","https://X.org/","https://київ.ua/","ws://x.org/"]){
+    assert.equal(choose(url),-1);
+  }
+  const {filter}=require("../dist/shield");
+  assert.equal(filter("https://EXAMPLE.ORG:8443/Tracking/p.gif","image",src,3),true);
+  // The bundled network rules can match /ads/ before URL normalization.
+  // Isolate path policy with the controlled list above.
+  assert.equal(choose("https://x.org/ads/../safe.js",3),-1);
+  assert.equal(choose("https://x.org/img?q=/ads/",3),0);
+  assert.equal(filter("https://x.org/ads/../safe.js","script",src,3),true);
+  assert.equal(filter("https://x.org/img?q=/ads/","image",src,3),false);
+});
+
+test("sampling stays responsive under pressure and slows down while minimized",()=>{
+  const delay=(used,game=false,cap=false,busy=false)=>core.sampleDelay(true,false,game,cap,busy,used,2048);
+  assert.equal(delay(1535),5000);
+  assert.equal(delay(1536),1000);
+  assert.equal(delay(500,true),1000);
+  assert.equal(delay(500,false,true),1000);
+  assert.equal(delay(500,false,false,true),1000);
+  assert.equal(core.sampleDelay(false,true,false,false,false,512,0),2000);
+  assert.equal(core.sampleDelay(false,false,false,false,false,512,0),1000);
+});
+test("latest visit distinguishes missing history from cleared history and title edits",()=>{
+  const db=new core.LibraryDb(":memory:");
+  assert.equal(db.latestVisit(),null);
+  db.replace("history","[]");
+  assert.equal(db.latestVisit(),"null");
+  const v={url:"https://example.org",time:123,title:"old"};
+  db.appendVisits(JSON.stringify([v,{...v,title:"updated"}]));
+  assert.equal(JSON.parse(db.latestVisit()).title,"updated");
+  assert.equal(JSON.parse(db.read("history")).length,1);
+});
+
+test("deferred history imports legacy visits and preserves pending writes after release",t=>{
+  const root=fs.mkdtempSync(join(require("node:os").tmpdir(),"axeron-visits-"));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const legacy={url:"https://old.example/",title:"old",time:1};
+  fs.writeFileSync(join(root,"history.json"),JSON.stringify([legacy]));
+  const run=[
+    'const assert=require("node:assert/strict");',
+    'require.cache[require.resolve("electron")]={exports:{app:{getPath:()=>process.argv[1]}}};',
+    'const {Library}=require("./dist/library");const lib=new Library({});',
+    'lib.record("https://new.example","new");lib.record("https://new.example","changed");',
+    'assert.deepEqual(lib.visits.map(v=>v.title),["changed","old"]);',
+    'lib.releaseHistory();assert.equal(lib.visits.length,2);lib.flushHistory();',
+    'const next=new Library({});assert.equal(next.latest.title,"changed");',
+    'next.history([]);next.releaseHistory();assert.equal(next.visits.length,0);'
+  ].join("\n");
+  require("node:child_process").execFileSync(process.execPath,["-e",run,root],{cwd:join(__dirname,".."),windowsHide:true});
+});

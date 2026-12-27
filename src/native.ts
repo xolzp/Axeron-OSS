@@ -2,6 +2,7 @@ import {join} from "node:path";
 
 export type Snapshot={pids:number[],commit:number|null,limit:number,peak:number};
 export interface Database{
+  latestVisit():string|null;
   read(kind:string):string|null;
   replace(kind:string,json:string):void;
   appendVisits(json:string):void;
@@ -23,11 +24,13 @@ interface Core{
   apiVersion():number;
   compileNetwork(text:string):Buffer;
   completeLists(text:string):boolean;
-  Network:new(data:Buffer)=>{cosmetics(url:string):string;check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
+  basicDecision(url:string,source:string,kind:string,level:number):number;
+  Network:new(data:Buffer)=>{decide(url:string,source:string,kind:string,method:string,level:number):number;cosmetics(url:string):string;check(url:string,source:string,type:string,method:string,thirdOnly:boolean):number};
   MemoryJob:new()=>{set(mb:number):void;inspect():Snapshot;commit():number|null};
   Probe:new(mb:number)=>{error:number;release():void};
   LibraryDb:new(path:string)=>Database;
   battery():{percent:number,onBattery:boolean};
+  sampleDelay(hidden:boolean,eco:boolean,game:boolean,tabLimit:boolean,busy:boolean,used:number,limit:number):number;
   saving(manual:boolean,auto:boolean,onBattery:boolean,percent:number,threshold:number):boolean;
   gameTarget(enabled:boolean,limit:number):number;
   lifecyclePolicy(age:number,enabled:boolean,game:boolean,eco:boolean,minutes:number):number;

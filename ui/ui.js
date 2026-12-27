@@ -149,7 +149,7 @@ function personalUI(d){
     $("#users").append(row);
   }
 }
-let editing="",previous="",dragging="";
+let editing="",dragging="",markRows=[],markSet=new Set(),previousIcons;
 function edit(href=""){
   editing=href;
   site.value=href;
@@ -180,12 +180,12 @@ $("#editForm").onsubmit=e=>{
   }
 };
 function renderMarks(marks,icons){
-  const key=JSON.stringify([marks,icons]);
-  if(key===previous)return;
-  previous=key;
+  if(marks===undefined&&icons===previousIcons)return;
+  previousIcons=icons;
+  if(marks!==undefined){markRows=marks;markSet=new Set(marks)}
   const links=$("#links");
   links.replaceChildren();
-  for(const href of marks){
+  for(const href of markRows){
     const u=new URL(href);
     const tile=document.createElement("div");
     tile.className="tile";
@@ -318,17 +318,30 @@ function showVisits(){
   const list=$("#visits");
   list.replaceChildren();
   const query=$("#filter").value.trim().toLowerCase();
-  for(const v of visits){
-    if(!(v.title+" "+v.url).toLowerCase().includes(query))continue;
-    const line=document.createElement("div");
-    line.className="line entry";
-    const link=button(line,v.title||v.url,()=>send("go",v.url));
-    const sub=document.createElement("small");
-    sub.textContent=new Date(v.time).toLocaleString(document.documentElement.lang)+"  ·  "+v.url;
-    link.append(sub);
-    button(line,"×",()=>send("forget",v)).title=tr("Видалити запис");
-    list.append(line);
+  const stamp=new Intl.DateTimeFormat(document.documentElement.lang||undefined,{dateStyle:"short",timeStyle:"medium"});
+  const rows=query?visits.filter(v=>(v.title+" "+v.url).toLowerCase().includes(query)):visits;
+  let cursor=0;
+  function batch(){
+    const fragment=document.createDocumentFragment();
+    while(cursor<rows.length&&fragment.childElementCount<80){
+      const v=rows[cursor++];
+      const line=document.createElement("div");
+      line.className="line entry";
+      const link=button(line,v.title||v.url,()=>send("go",v.url));
+      const sub=document.createElement("small");
+      sub.textContent=stamp.format(v.time)+"  ·  "+v.url;
+      link.append(sub);
+      button(line,"×",()=>send("forget",v)).title=tr("Видалити запис");
+      fragment.append(line);
+    }
+    list.append(fragment);
+    if(cursor<rows.length){
+      const more=button(list,document.documentElement.lang==="uk"?"Показати ще":"Show more",()=>{
+        more.remove();batch();
+      });
+    }
   }
+  batch();
   if(!list.children.length)list.textContent=query?tr("Нічого не знайдено"):tr("Історія порожня");
 }
 $("#filter").oninput=showVisits;
@@ -345,6 +358,7 @@ function libraryUI(d){
   }
   $("#history").hidden=!d.historyTab||!!d.panel;
   if(d.visits){visits=d.visits;showVisits()}
+  else if(!d.historyTab&&visits.length){visits=[];$("#visits").replaceChildren()}
   const k=JSON.stringify(d.engines);
   if(k!==engineKey){
     $("#engine").replaceChildren(...d.engines.items.map(i=>new Option(i.name)));
@@ -467,7 +481,7 @@ window.browserX.listen((d) => {
   settingsUI(d);
   if((url||d.panel||d.historyTab)&&editor.open)editor.close();
   renderMarks(d.bookmarks,d.network.icons&&!d.config.minimal&&!d.incognito);
-  const saved=d.bookmarks.includes(url);
+  const saved=markSet.has(url);
   $("#star").disabled=!url;
   $("#star").textContent=saved?"★":"☆";
   $("#star").title=(saved?tr("Видалити закладку"):tr("Додати закладку"))+" (Ctrl+D)";

@@ -4,7 +4,7 @@ import {createWriteStream} from "node:fs";
 import {mkdir,mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {join,dirname} from "node:path";
 import {pipeline} from "node:stream/promises";
-import {fromBufferPromise} from "yauzl";
+
 
 export const storeHome="https://chromewebstore.google.com/";
 export function listing(raw:string){
@@ -87,6 +87,7 @@ export async function unpack(root:string,id:string,verified:ReturnType<typeof ve
   await mkdir(root,{recursive:true});
   const path=await mkdtemp(join(root,id+"-"));
   try{
+    const {fromBufferPromise}:typeof import("yauzl")=require("yauzl");
     const archive=await fromBufferPromise(verified.zip,{lazyEntries:true,strictFileNames:true});
     let bytes=0,count=0;
     try{

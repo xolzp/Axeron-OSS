@@ -104,6 +104,17 @@ public class LayoutTest {
             assertThrows(java.io.IOException.class,()->Nearby.parse(token));
         }
     }
+    @Test public void deferredHistorySurvivesPause(){
+        android.content.SharedPreferences prefs=org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("axeron",0);
+        String data="[\"https://example.org/\"]";
+        prefs.edit().putString("history",data).commit();
+        try(ActivityController<BrowserActivity> c=Robolectric.buildActivity(BrowserActivity.class).setup()){
+            BrowserActivity a=c.get();
+            assertFalse(a.historyLoaded);a.persist();assertEquals(data,prefs.getString("history",""));
+            a.library(false);assertTrue(a.historyLoaded);assertEquals(1,a.history.size());
+            a.loadHistory();assertEquals(1,a.history.size());
+        }
+    }
     @Test public void privateTabs(){
         try(ActivityController<PrivateActivity> c=Robolectric.buildActivity(PrivateActivity.class).setup()){
             PrivateActivity a=c.get();

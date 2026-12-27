@@ -4,10 +4,10 @@ import java.net.*;
 import java.util.*;
 
 final class BrowserRules {
-    private static native int classify(String value,boolean domain);
+    private static native int inspect(String value,int mode);
     static final boolean NATIVE=loadNative();
     private static boolean loadNative(){
-        try{System.loadLibrary("axeron");return classify("localhost",false)==1;}
+        try{System.loadLibrary("axeron");return inspect("localhost",0)==1;}
         catch(UnsatisfiedLinkError e){return false;}
     }
     static final String[] ENGINES={"DuckDuckGo","Google","Bing","Brave"};
@@ -24,7 +24,7 @@ final class BrowserRules {
     static boolean blocked(String host){
         if(host==null)return false;
         if(NATIVE){
-            int decision=classify(host,true);
+            int decision=inspect(host,1);
             if(decision>=0)return decision!=0;
         }
         String h=host.toLowerCase(Locale.ROOT);
@@ -38,6 +38,7 @@ final class BrowserRules {
     }
     static boolean web(String s){
         if(s==null||s.isEmpty()||s.indexOf('\\')>=0)return false;
+        if(NATIVE&&inspect(s,2)==1)return true;
         try{
             URI u=new URI(s);
             return ("https".equalsIgnoreCase(u.getScheme())||"http".equalsIgnoreCase(u.getScheme()))
@@ -47,8 +48,9 @@ final class BrowserRules {
     static String resolve(String input,int engine){
         String text=input.trim();
         if(text.isEmpty())return null;
-        boolean explicit=text.matches("(?is)^https?://.*");
-        int kind=explicit||!NATIVE?-1:classify(text,false);
+        int hints=NATIVE?inspect(text,0):-1;
+        boolean explicit=hints>=0?(hints&4)!=0:text.matches("(?is)^https?://.*");
+        int kind=hints>=0?hints&3:-1;
         String candidate=explicit?text:"https://"+text;
         try{
             URI u=new URI(candidate);
@@ -60,7 +62,7 @@ final class BrowserRules {
             }
             if(web(candidate)&&(explicit||kind>0||host.startsWith("[")||host.contains(".")||host.equalsIgnoreCase("localhost")))return candidate;
         }catch(Exception ignored){}
-        if(explicit||text.matches("(?is)^[a-z][a-z0-9+.-]*:.*")||text.matches("^[^ /]+:[^ /]+@.*"))return null;
+        if(explicit||(hints>=0?(hints&8)!=0:text.matches("(?is)^[a-z][a-z0-9+.-]*:.*")||text.matches("^[^ /]+:[^ /]+@.*")))return null;
         try{return SEARCH[engine>=0&&engine<SEARCH.length?engine:0]+URLEncoder.encode(text,"UTF-8");}
         catch(Exception ignored){return null;}
     }

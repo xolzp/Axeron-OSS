@@ -195,7 +195,7 @@ const config=options(),downloads=new Downloads();
 let power=battery();
 const eco=()=>saving(config,power);
 let hovering=false,total=read("stats",0 as number),privateBlocked=0,privatePartition="";
-let saved="",savedTotal=total,closing=false;
+let saved:ReturnType<typeof snapshot>|undefined,savedTotal=total,closing=false;
 function restart(id:string){
   allowExit=true;
   profiles.choose(id);
@@ -206,11 +206,31 @@ function snapshot(){
   const regular=tabs.filter(t=>!t.private&&!t.downloads&&!t.history&&online(t.url));
   return {items:regular.map(t=>({url:t.url,title:t.title,pinned:!!t.pinned,muted:!!t.muted})),index:Math.max(0,regular.indexOf(active))}
 }
+// Compare immutable fields before building a snapshot. A URL that differs
+// from the saved one still goes through the same platform validation.
+function sessionChanged(){
+  if(!saved)return true;
+  if(!config.restore)return saved.items.length!==0;
+  let count=0,index=0;
+  for(const t of tabs){
+    if(t.private||t.downloads||t.history||!t.url)continue;
+    const row=saved.items[count];
+    if(row?.url!==t.url){
+      if(online(t.url))return true;
+      continue;
+    }
+    if(t===active)index=count;
+    if(row.title!==t.title||row.pinned!==!!t.pinned||row.muted!==!!t.muted)return true;
+    count++;
+  }
+  return count!==saved.items.length||index!==saved.index;
+}
 function flush(){
   try{
-    const data=config.restore?snapshot():{items:[],index:0};
-    const sig=JSON.stringify(data);
-    if(sig!==saved){save("session",data);saved=sig}
+    if(sessionChanged()){
+      const data=config.restore?snapshot():{items:[],index:0};
+      save("session",data);saved=data;
+    }
     if(total!==savedTotal){save("stats",total);savedTotal=total}
   }catch{}
 }
@@ -252,7 +272,10 @@ async function profileAction(action:string,x:string){
 
 let expanded=false,shield=true;
 const exceptions=new Set(read<string[]>("shield-sites",[])),privateExceptions=new Set<string>();
-function hostname(url:string){return online(url)?new URL(url).hostname:""}
+function hostname(url:string){
+  const u=URL.parse(url);
+  return u&&(u.protocol==="http:"||u.protocol==="https:")?u.hostname:"";
+}
 function exempt(url:string,incognito=false){
   const set=incognito?privateExceptions:exceptions;
   return set.size>0&&set.has(hostname(url));
@@ -438,6 +461,7 @@ function tabRow(t:Tab){
   return {id:t.id,title:t.title,url:t.url,pinned:!!t.pinned,muted:!!t.muted,
     frozen:!!t.frozen,incognito:t.private,favicon:t.favicon,sleep:!!t.url&&!t.view,protected:guarded(t)};
 }
+let sentMarks:string[]|undefined;
 let sentTabs:ReturnType<typeof tabRow>[]=[];
 function changedTabs(){
   if(sentTabs.length===tabs.length&&tabs.every((t,i)=>{
@@ -453,6 +477,7 @@ function update(message = "", focus = false) {
   if(panel!=="settings"||active.private)stopNearby?.();
   if(active.private)analytics.stop();
   const h = active.view?.webContents.navigationHistory;
+  if(!active.history&&historySent!==-1){historySent=-1;library.releaseHistory()}
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
@@ -468,7 +493,7 @@ function update(message = "", focus = false) {
     filterState,exceptions:[...exceptions],siteOff:exempt(active.url,active.private),
     listing:listing(active.view?.webContents.getURL()||""),downloading,
     engines:library.engines,addons:library.addons,historyTab:!!active.history,visits,
-    bookmarks,
+    bookmarks:sentMarks===bookmarks?undefined:bookmarks,
     gameTarget:gameTarget(),
     tabs:changedTabs(),
     id: active.id,
@@ -484,6 +509,7 @@ function update(message = "", focus = false) {
     back: h?.canGoBack(),
     forward: h?.canGoForward(),
   });
+  sentMarks=bookmarks;
 }
 let dock:{view:WebContentsView,site:string,url:string,incognito:boolean}|undefined;
 let fullscreenView:WebContentsView|undefined;
@@ -655,10 +681,11 @@ function guarded(t:Tab){
 const keepSites=new Set(read<string[]>("keep-sites",[]));
 let stopNearby:(()=>void)|undefined;
 let mobileTabs:string[]=[];
-import qr = require("qrcode-generator");
+
 function nearbyStatus(status:string){
   let image="";
   if(status.includes("/")){
+    const qr:typeof import("qrcode-generator")=require("qrcode-generator");
     const symbol=qr(0,"M");
     symbol.addData("axeron-sync:v1:"+status,"Byte");
     symbol.make();
@@ -866,7 +893,7 @@ function visit(t: Tab, url: string) {
       }
     });
     w.on("did-finish-load",()=>{
-      if(t.view===v&&library.visits[0]?.url===w.getURL()&&w.getTitle()!==library.visits[0].title)record();
+      if(t.view===v&&!t.private&&library.latest?.url===w.getURL()&&w.getTitle()!==library.latest.title)record();
     });
     w.on("page-title-updated", () => setImmediate(sync));
     w.on("render-process-gone", () => {
@@ -1158,7 +1185,7 @@ function tick() {
       }
     }
   }
-  update(notice);
+  if(notice||!win.isMinimized())update(notice);
 }
 app.whenReady().then(async () => {
   if(!primary)return;
@@ -1214,7 +1241,9 @@ app.whenReady().then(async () => {
   }
   if(!smoke){
     win.show();win.focus();
-    await win.loadFile(join(__dirname,"../ui/start.html"));
+    // Only a profile that may need extension startup has a separate splash navigation.
+    if(existsSync(join(app.getPath("userData"),"extensions.json")))
+      await win.loadFile(join(__dirname,"../ui/start.html"));
   }
   const pages = session.fromPartition(partition);
   library=new Library(pages);
@@ -1248,7 +1277,7 @@ app.whenReady().then(async () => {
   configureSession(pages,false);
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  win.webContents.on("did-finish-load",()=>{sentTabs=[]});
+  win.webContents.on("did-finish-load",()=>{sentTabs=[];sentMarks=undefined;historySent=-1});
   keys(win.webContents);
   initMenu(win);
   contextFor(win.webContents);
@@ -1583,14 +1612,27 @@ app.whenReady().then(async () => {
   tick();
   const saver=setInterval(flush,2500);
   win.once("closed",()=>clearInterval(saver));
-  let skipTick=false;
+  let lastSample=performance.now();
+  win.on("minimize",()=>library.releaseHistory());
+  win.on("restore",()=>{
+    if(closing||win.isDestroyed())return;
+    lastSample=performance.now();tick();
+  });
   const timer = setInterval(()=>{
     reportUsage();
     maintainFilters(Date.now());
-    if(eco()&&!config.game&&(!prefs.enabled||used<prefs.limit*.75)&&!skipTick){
-      skipTick=true;return;
+    const now=performance.now();
+    const hidden=win.isMinimized();
+    const savingPower=eco();
+    let current=used;
+    if(prefs.enabled&&(hidden||savingPower)){
+      // Without live commit data keep sampling at full speed.
+      try{current=applyLimit?.commit()??prefs.limit}catch{current=prefs.limit}
     }
-    skipTick=false;tick();
+    const delay=core.sampleDelay(hidden,savingPower,config.game,config.tabLimitOn,
+      phase!==0||downloads.jobs.size>0||!!pendingMedia,current,prefs.enabled?prefs.limit:0);
+    if(delay>1000&&now-lastSample<delay-50)return;
+    lastSample=now;tick();
   },1000);
   const powerTimer=setInterval(()=>{power=battery()},15000);
   win.once("closed",()=>clearInterval(powerTimer));

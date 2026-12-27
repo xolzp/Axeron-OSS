@@ -47,6 +47,11 @@ function mirror(kind:Kind,json:string){
 export function appendVisits(rows:unknown[]){
   database().appendVisits(JSON.stringify(rows))
 }
-export function mirrorHistory(rows:unknown[]){
-  if(existsSync(legacy("history")))mirror("history",JSON.stringify(rows))
+export function latestVisit<T>():T|undefined{
+  const row=database().latestVisit();
+  if(row==null)return collection<T>("history",[])[0];
+  return JSON.parse(row)??undefined;
+}
+export function mirrorHistory(rows:()=>unknown[]){
+  if(existsSync(legacy("history")))mirror("history",JSON.stringify(rows()))
 }

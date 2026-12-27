@@ -109,7 +109,7 @@ public class BrowserActivity extends Activity {
     void startBrowser(){
         shield=prefs.getBoolean("shield",true);engine=prefs.getInt("engine",0);
         if(engine<0||engine>=BrowserRules.ENGINES.length)engine=0;
-        if(!privateMode){read("saved",saved);read("history",history);}
+        if(!privateMode){read("saved",saved);}
         layout();
         ArrayList<String> restored=new ArrayList<>();if(!privateMode)read("tabs",restored);
         for(String link:restored)if(tabs.size()<40){
@@ -326,7 +326,7 @@ public class BrowserActivity extends Activity {
                 String actual=v.getUrl();
                 if(BrowserRules.web(actual)){
                     t.url=actual;
-                    if(!privateMode){history.remove(actual);history.add(0,actual);
+                    if(!privateMode){loadHistory();history.remove(actual);history.add(0,actual);
                     if(history.size()>200)history.remove(history.size()-1);}
                 }
                 t.progress=100;if(t==current)refresh();updateTitle(t);
@@ -569,6 +569,7 @@ public class BrowserActivity extends Activity {
     }
     void library(boolean bookmarks){
         if(privateMode)return;
+        if(!bookmarks)loadHistory();
         ArrayList<String> entries=bookmarks?saved:history;
         Sheet m=new Sheet(this).setTitle((bookmarks?tr("Закладки","Bookmarks"):tr("Історія","History"))+"  ·  "+entries.size());
         if(entries.isEmpty())m.setMessage(tr("Поки порожньо","Empty"));
@@ -622,7 +623,7 @@ public class BrowserActivity extends Activity {
                 tr("Cookies (вихід з акаунтів)","Cookies (signs you out)"),tr("Сховища сайтів WebStorage","Site WebStorage")},choices,
                 (d,i,on)->choices[i]=on)
             .setPositiveButton(tr("Очистити","Clear"),(d,n)->{
-                if(choices[0]){history.clear();for(Tab t:tabs)if(t.page!=null)t.page.clearHistory();persist();}
+                if(choices[0]){historyLoaded=true;history.clear();for(Tab t:tabs)if(t.page!=null)t.page.clearHistory();persist();}
                 if(choices[1]){
                     WebView w=current.page!=null?current.page:new WebView(this);
                     w.clearCache(true);if(current.page==null)w.destroy();
@@ -759,6 +760,7 @@ public class BrowserActivity extends Activity {
     }
     void toggleLite(){
         lite=!lite;
+        if(lite)icons.evictAll();
         if(!privateMode)prefs.edit().putBoolean("lite",lite).apply();
         for(Tab t:tabs)if(t.page!=null)optimize(t.page.getSettings());
         if(home!=null)select(current);
@@ -781,7 +783,7 @@ public class BrowserActivity extends Activity {
                 engine=n;prefs.edit().putInt("engine",n).apply();if(home!=null)select(current);
              }).show())
          .action(tr("Очистити дані","Clear browsing data"),R.drawable.ic_reload,this::clear)
-         .action(tr("Про Axeron","About Axeron"),R.drawable.ic_home,()->new Sheet(this).setTitle("Axeron Mobile · 0.3.0")
+         .action(tr("Про Axeron","About Axeron"),R.drawable.ic_home,()->new Sheet(this).setTitle("Axeron Mobile · 0.3.1")
             .setMessage("Xolzp Code Labs · Android WebView\nGPL-3.0-only · ZXing 3.5.3 / Apache 2.0")
             .setPositiveButton("GitHub",(d,i)->newTab("https://github.com/xolzp/Axeron-OSS")).show()).show();
     }
@@ -803,12 +805,23 @@ public class BrowserActivity extends Activity {
             }
         }catch(Exception ignored){}
     }
+    boolean historyLoaded;
+    void loadHistory(){
+        if(historyLoaded||privateMode)return;
+        read("history",history);historyLoaded=true;
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_UI_HIDDEN||level==TRIM_MEMORY_RUNNING_CRITICAL)icons.evictAll();
+    }
     void persist(){
         if(privateMode||current==null)return;
         JSONArray links=new JSONArray();
         for(Tab t:tabs)links.put(t.url);
-        prefs.edit().putString("tabs",links.toString()).putInt("selected",tabs.indexOf(current))
-            .putString("saved",new JSONArray(saved).toString()).putString("history",new JSONArray(history).toString()).apply();
+        SharedPreferences.Editor change=prefs.edit().putString("tabs",links.toString()).putInt("selected",tabs.indexOf(current))
+            .putString("saved",new JSONArray(saved).toString());
+        if(historyLoaded)change.putString("history",new JSONArray(history).toString());
+        change.apply();
     }
     @Override protected void onPause(){
         if(scanner!=null){scanner.stop();scanner.sheet.dialog.dismiss();scanner=null;}

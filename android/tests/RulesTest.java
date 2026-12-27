@@ -23,6 +23,12 @@ public class RulesTest {
         same(BrowserRules.resolve("а б",1),"https://www.google.com/search?q=%D0%B0+%D0%B1");
         same(BrowserRules.resolve("a & b",2),"https://www.bing.com/search?q=a+%26+b");
         same(BrowserRules.resolve("axeron",3),"https://search.brave.com/search?q=axeron");
+        for(String url:new String[]{"https://ok.example/a/b?q=3&v=4","http://A-B.example/","https://localhost:8443/test"})
+            same(BrowserRules.web(url),true);
+        for(String url:new String[]{"https://bad-.example/","https://a..org/", "https://a.example:65536/", "https://example.org/%zz", "https://user:pass@abc.org/", "https://bad.org/path space"})
+            same(BrowserRules.web(url),false);
+        same(BrowserRules.resolve("user:p@host.test",0),null);
+        same(BrowserRules.resolve("File+custom:path",0),null);
         same(BrowserRules.web("intent://test"),false);
         same(BrowserRules.web("https://good.org\\@bad.org"),false);
         same(BrowserRules.blocked("ads.DOUBLECLICK.NET."),true);

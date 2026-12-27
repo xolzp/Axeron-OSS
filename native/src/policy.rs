@@ -102,16 +102,24 @@ pub fn victim(sizes: Vec<f64>, last: Vec<f64>) -> i32 {
 
 #[napi]
 pub fn block(host: String, path: String, kind: String, level: u32, external: bool) -> bool {
+    block_parts(&host, &path, &kind, level, external)
+}
+
+pub(crate) fn block_parts(host: &str, path: &str, kind: &str, level: u32, external: bool) -> bool {
     if kind == "mainFrame" {
         return false;
     }
-    if crate::shared::blocked(&host, level) {
+    if crate::shared::blocked(host, level) {
         return true;
     }
     if level < 3 {
         return false;
     }
-    let lower = path.to_ascii_lowercase();
+    let lower = if path.bytes().any(|b| b.is_ascii_uppercase()) {
+        std::borrow::Cow::Owned(path.to_ascii_lowercase())
+    } else {
+        std::borrow::Cow::Borrowed(path)
+    };
     if lower.split('/').any(|part| {
         matches!(
             part.split(['.', '_', '-']).next(),
@@ -122,7 +130,7 @@ pub fn block(host: String, path: String, kind: String, level: u32, external: boo
     }
     level == 4
         && external
-        && (matches!(kind.as_str(), "ping" | "cspReport")
+        && (matches!(kind, "ping" | "cspReport")
             || [
                 "analytics",
                 "telemetry",
@@ -214,4 +222,28 @@ pub fn merge_links(mut existing: Vec<String>, incoming: Vec<String>) -> Vec<Stri
     let mut seen: std::collections::HashSet<_> = existing.iter().cloned().collect();
     existing.extend(incoming.into_iter().filter(|url| seen.insert(url.clone())));
     existing
+}
+
+// Milliseconds between full process-tree samples. The cheap Job Object counter
+// is still checked every second while a memory limit is enabled.
+#[napi]
+pub fn sample_delay(
+    hidden: bool,
+    eco: bool,
+    game: bool,
+    tab_limit: bool,
+    busy: bool,
+    used: u32,
+    limit: u32,
+) -> u32 {
+    if game || tab_limit || busy || (limit != 0 && used as u64 * 4 >= limit as u64 * 3) {
+        return 1000;
+    }
+    if hidden {
+        5000
+    } else if eco {
+        2000
+    } else {
+        1000
+    }
 }

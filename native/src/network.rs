@@ -67,14 +67,30 @@ impl Network {
         method: String,
         third_only: bool,
     ) -> i32 {
-        let resource = match kind.as_str() {
+        self.lookup(&url, &source, &kind, &method, third_only)
+    }
+
+    #[napi]
+    pub fn decide(
+        &self,
+        url: String,
+        source: String,
+        kind: String,
+        method: String,
+        level: u32,
+    ) -> i32 {
+        decide(Some(self), &url, &source, &kind, &method, level)
+    }
+
+    fn lookup(&self, url: &str, source: &str, kind: &str, method: &str, third_only: bool) -> i32 {
+        let resource = match kind {
             "subFrame" => "sub_frame",
             "webSocket" => "websocket",
             "cspReport" => "csp_report",
             "objectSubRequest" => "object_subrequest",
             x => x,
         };
-        let Ok(request) = Request::new(&url, &source, resource, &method) else {
+        let Ok(request) = Request::new(url, source, resource, method) else {
             return 0;
         };
         if third_only && !request.is_third_party {
@@ -89,4 +105,83 @@ impl Network {
             0
         }
     }
+}
+
+// Only the common serialized Chromium URL form. Return control to WHATWG URL
+// for credentials, IDNs in Unicode, nonstandard ports, escaped hosts, etc.
+fn parts(url: &str) -> Option<(&str, &str, &str)> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
+    let end = rest.find('/')?;
+    let host = &rest[..end];
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
+    {
+        return None;
+    }
+    // WHATWG canonicalizes numeric hosts, e.g. 127.1.
+    let last = host.trim_end_matches('.').rsplit('.').next()?;
+    if last.is_empty() || last.starts_with("0x") || last.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some((&url[..url.len() - rest.len() + end + 1], host, &rest[end..]))
+}
+
+// -1 asks the caller to use the platform URL parser. 2 requests lazy loading.
+fn decide(
+    engine: Option<&Network>,
+    url: &str,
+    source: &str,
+    kind: &str,
+    method: &str,
+    level: u32,
+) -> i32 {
+    if kind == "mainFrame" {
+        return 0;
+    }
+    let Some((origin, host, tail)) = parts(url) else {
+        return -1;
+    };
+    let same = source.starts_with(origin);
+    if level >= 2 && !(level == 2 && same) {
+        let Some(net) = engine else { return 2 };
+        match net.lookup(
+            url,
+            if source.is_empty() { url } else { source },
+            kind,
+            method,
+            level == 2,
+        ) {
+            1 => return 1,
+            -1 => return 0,
+            _ => {}
+        }
+    }
+    let external =
+        level == 4 && !same && (source.starts_with("http:") || source.starts_with("https:"));
+    if external && parts(source).is_none() {
+        return -1;
+    }
+    let path = if level >= 3 {
+        let p = tail.split(['?', '#']).next().unwrap_or_default();
+        if p.contains(['\\', '\r', '\n', '\t'])
+            || p.contains("/.")
+            || p.contains('%')
+            || p.ends_with(' ')
+        {
+            return -1;
+        }
+        p
+    } else {
+        ""
+    };
+    crate::policy::block_parts(host, path, kind, level, external) as i32
+}
+
+#[napi]
+pub fn basic_decision(url: String, source: String, kind: String, level: u32) -> i32 {
+    decide(None, &url, &source, &kind, "GET", level)
 }

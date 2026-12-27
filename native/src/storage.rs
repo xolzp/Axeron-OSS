@@ -44,6 +44,17 @@ impl LibraryDb {
           PRIMARY KEY(kind,position)) WITHOUT ROWID;").map_err(err)?;
         Ok(Self { db })
     }
+    // None indicates a missing collection, so the caller can import legacy data.
+    // A present but empty collection returns the JSON literal null.
+    #[napi]
+    pub fn latest_visit(&self) -> Result<Option<String>> {
+        use rusqlite::OptionalExtension;
+        self.db.query_row(
+            "SELECT COALESCE((SELECT entry FROM entries WHERE kind='history' ORDER BY position DESC LIMIT 1),'null') FROM collections WHERE kind='history'",
+            [], |row| row.get(0)
+        ).optional().map_err(err)
+    }
+
     #[napi]
     pub fn read(&self, kind: String) -> Result<Option<String>> {
         if !self
@@ -62,14 +73,13 @@ impl LibraryDb {
             .prepare_cached("SELECT entry FROM entries WHERE kind=?1 ORDER BY position DESC")
             .map_err(err)?;
         let mut data = String::from("[");
-        for row in stmt
-            .query_map([kind], |row| row.get::<_, String>(0))
-            .map_err(err)?
-        {
+        let mut rows = stmt.query([kind]).map_err(err)?;
+        while let Some(row) = rows.next().map_err(err)? {
             if data.len() > 1 {
                 data.push(',')
             }
-            data.push_str(&row.map_err(err)?);
+            let text = row.get_ref(0).map_err(err)?.as_str().map_err(err)?;
+            data.push_str(text);
         }
         data.push(']');
         Ok(Some(data))
