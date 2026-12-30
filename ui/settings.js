@@ -269,7 +269,12 @@ function siteIcon(href, favicon){
   if(!allowIcons&&u)box.textContent=u.hostname.replace(/^www\./,"").slice(0,1).toUpperCase();
   return box
 }
+$("#defaultBrowser").onclick=()=>send("defaultBrowser");
 function settingsUI(d){
+  const portable=d.defaultState==="portable";
+  $("#defaultBrowser").hidden=portable;
+  $("#defaultState").textContent=tr(portable?"Щоб вибрати Axeron у Windows, установіть браузер через Setup.":
+    d.defaultState==="yes"?"Axeron відкриває посилання HTTP та HTTPS.":"У параметрах Windows виберіть Axeron Browser для HTTP та HTTPS.");
   mediaUI(d.media);
   $("#eco").checked=d.config.eco;
   $("#autoEco").checked=d.config.autoEco;

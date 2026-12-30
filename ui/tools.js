@@ -37,7 +37,8 @@
   const percent=n=>n.toFixed(1)+"%";
   window.browserX.tasks(data=>{
     if(tasks.hidden)return;
-    $("#taskRam").textContent=data.mb+tr(" МБ");
+    $("#taskRam").textContent=(data.estimated?"≈":"")+data.mb+tr(" МБ");
+    $("#taskRam").title=tr(data.estimated?"Оцінка пам’яті":"Приватна фізична пам’ять");
     $("#taskCpu").textContent=percent(data.cpu);
     $("#taskCount").textContent=data.processes.length;
     $("#taskMode").textContent=tr(data.private?"Інкогніто":"Вкладки")+" · "+data.rows.length;

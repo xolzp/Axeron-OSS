@@ -263,12 +263,12 @@ for (const k of ["enabled", "limit", "accent"])
             : e.target.value,
     });
 let sliding = false,
-  mb = 0;
+  commitKnown=false,mb = 0;
 function usage() {
   const range=$("#limit");
   range.style.setProperty("--fill",((range.value-512)/7680*100)+"%");
   $("#globalUsage").textContent =
-    tr("Зараз використано: ") + mb + tr(" МБ / Ліміт: ") + $("#limit").value + tr(" МБ");
+    (commitKnown?"Commit · ":tr("Оцінка пам’яті")+" · ") + mb + tr(" МБ / Ліміт: ") + $("#limit").value + tr(" МБ");
 }
 $("#limit").oninput = () => {
   sliding = true;
@@ -443,11 +443,11 @@ window.browserX.listen((d) => {
   const tabsChanged=!!d.tabs;
   if(tabsChanged)tabRows=d.tabs;
   else d={...d,tabs:tabRows};
-  allowIcons=d.network.icons;
+  allowIcons=d.network.icons&&!d.config.game;
   personalUI(d);
   libraryUI(d);
   p = d.prefs;
-  mb = d.used;
+  mb = d.used;commitKnown=d.commitKnown;
   if(!document.body.classList.contains(p.theme)){
     document.body.classList.remove("black","slate","custom","light");
     document.body.classList.add(p.theme);
@@ -467,9 +467,12 @@ window.browserX.listen((d) => {
       d.hard +
       tr(" МБ")
     : d.hard
-      ? tr("Ліміт Windows активний • Commit усієї групи • Electron оцінює ") + d.electronMB + tr(" МБ")
+      ? tr("Ліміт Windows активний")
       : tr("Ліміт вимкнено");
-  $("#ram").textContent = mb + tr(" МБ");
+  const memoryLabel=tr(d.estimated?"Оцінка пам’яті":"Приватна фізична пам’ять");
+  $("#ram").textContent=(d.estimated?"≈":"")+d.residentMB+tr(" МБ");
+  $("#ram").title=memoryLabel;
+  $("#status").textContent+=" · "+memoryLabel+" "+d.residentMB+tr(" МБ");
   $("#settings").hidden = !d.settings;
   const taskView=d.panel==="tasks";
   if($("#tasks").hidden===taskView){
@@ -480,7 +483,7 @@ window.browserX.listen((d) => {
   url = d.tabs.find((t) => t.id === d.id).url;
   settingsUI(d);
   if((url||d.panel||d.historyTab)&&editor.open)editor.close();
-  renderMarks(d.bookmarks,d.network.icons&&!d.config.minimal&&!d.incognito);
+  renderMarks(d.bookmarks,allowIcons&&!d.config.minimal&&!d.incognito);
   const saved=markSet.has(url);
   $("#star").disabled=!url;
   $("#star").textContent=saved?"★":"☆";

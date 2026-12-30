@@ -236,7 +236,8 @@ test("sampling stays responsive under pressure and slows down while minimized",(
   const delay=(used,game=false,cap=false,busy=false)=>core.sampleDelay(true,false,game,cap,busy,used,2048);
   assert.equal(delay(1535),5000);
   assert.equal(delay(1536),1000);
-  assert.equal(delay(500,true),1000);
+  assert.equal(delay(500,true),3000);
+  assert.equal(delay(768,true),1000);
   assert.equal(delay(500,false,true),1000);
   assert.equal(delay(500,false,false,true),1000);
   assert.equal(core.sampleDelay(false,true,false,false,false,512,0),2000);
@@ -269,4 +270,25 @@ test("deferred history imports legacy visits and preserves pending writes after 
     'next.history([]);next.releaseHistory();assert.equal(next.visits.length,0);'
   ].join("\n");
   require("node:child_process").execFileSync(process.execPath,["-e",run,root],{cwd:join(__dirname,".."),windowsHide:true});
+});
+
+test("game mode freezes at 2s, evicts after 45s and respects the timer setting",()=>{
+  assert.deepEqual([1999,2000,45000,45001].map(age=>core.lifecyclePolicy(age,true,true,false,5)),[0,1,1,2]);
+  assert.equal(core.lifecyclePolicy(50000,false,true,false,5),0);
+  assert.equal(core.lifecyclePolicy(50000,true,false,false,5),0);
+});
+test("Windows protocol launch only accepts an explicit HTTP(S) argument",()=>{
+  const {launchLink,settingsUri}=require("../dist/default-browser");
+  assert.equal(launchLink(["app.exe","--","https://example.org?a=5#abc"]),"https://example.org/?a=5#abc");
+  assert.equal(launchLink(["app.exe","--","http://example.org"]),"http://example.org/");
+  assert.equal(launchLink(["app.exe","https://example.org/"]),undefined);
+  for(const raw of ["file:///a","javascript:alert(1)","http://","https://user@example.org/","--disable-gpu"])
+    assert.equal(launchLink(["--",raw]),undefined);
+  assert.equal(settingsUri(19045),"ms-settings:defaultapps");
+  assert.match(settingsUri(26100),/registeredAppUser=Axeron%20Browser/);
+});
+test("private working set API returns one measurement per PID and flags inaccessible PIDs",()=>{
+  const [self,invalid]=core.privateWorkingSets([process.pid,0]);
+  assert.ok(self===-1||self>0&&self<process.memoryUsage().rss/1024+4096);
+  assert.equal(invalid,-1);
 });

@@ -39,6 +39,14 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.7.3 · Game Mode and Windows integration
+
+With the sleep timer enabled, eligible background tabs freeze after 2 seconds in Game Mode and may be unloaded after 45 seconds. Selecting an unloaded tab reloads the page. Save your work before switching. Axeron excludes active, pinned, protected, audible and downloading tabs, media capture and detected drafts from game cleanup. Automatic background filter checks, usage reporting and scheduled update polling pause while playing. Manual checks stay available.
+
+The toolbar and task manager now show private working set across browser processes, with an approximation symbol when Windows cannot provide the exact counters. The Windows limit still applies to committed memory. Interface zoom starts at 100% and respects existing settings.
+
+Run the Windows installer to register Axeron for HTTP and HTTPS. In Settings → General, open Windows Settings and confirm your preference. The portable build leaves associations unchanged.
+
 ### 1.7.2 · Windows performance and Axeron Mobile 0.3.1
 
 Rust now schedules Windows process sampling, reads the latest SQLite visit directly and handles more request filtering. Windows defers history, downloads and QR generation until needed. Minimized windows skip routine UI refreshes and return to full sampling on restore. Android loads history on demand, can release cached icons under memory pressure and uses Rust for common address checks. See [measurements and limitations](BENCHMARK.md).

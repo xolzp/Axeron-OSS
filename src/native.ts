@@ -30,6 +30,7 @@ interface Core{
   Probe:new(mb:number)=>{error:number;release():void};
   LibraryDb:new(path:string)=>Database;
   battery():{percent:number,onBattery:boolean};
+  privateWorkingSets(pids:number[]):number[];
   sampleDelay(hidden:boolean,eco:boolean,game:boolean,tabLimit:boolean,busy:boolean,used:number,limit:number):number;
   saving(manual:boolean,auto:boolean,onBattery:boolean,percent:number,threshold:number):boolean;
   gameTarget(enabled:boolean,limit:number):number;

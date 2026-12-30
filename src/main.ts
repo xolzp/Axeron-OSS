@@ -1,4 +1,5 @@
 import {listen,localAddresses,validLink} from "./nearby";
+import {launchLink,settingsUri} from "./default-browser";
 import {physical} from "./shortcuts";
 import {core} from "./native";
 import {collection,saveCollection} from "./storage";
@@ -168,7 +169,10 @@ if (smoke){
   app.setPath("userData", join(app.getPath("temp"), "bx-test-" + (/^[a-f0-9]{32}$/.test(run)?run:process.pid)));
 }
 // Lock the common root before switching to the selected profile.
-const primary=smoke||stress||app.requestSingleInstanceLock();
+const firstLink=launchLink(process.argv);
+const waitingLinks:string[]=firstLink?[firstLink]:[];
+let acceptingLinks=false;
+const primary=smoke||stress||app.requestSingleInstanceLock({link:firstLink||""});
 if(!primary)app.exit(0);
 function foreground(){
   const windows=BrowserWindow.getAllWindows();
@@ -178,15 +182,57 @@ function foreground(){
   target.show();target.focus();
   if(startupProbe)writeFileSync(join(app.getPath("userData"),"reopened.txt"),String(target.isVisible()&&!target.isMinimized()))
 }
-app.on("second-instance",()=>{
+app.on("second-instance",(_,args,_cwd,extra)=>{
   foreground();
+  const raw=(extra as {link?:unknown})?.link;
+  const url=typeof raw==="string"&&raw?launchLink(["--",raw]):launchLink(args);
+  if(url&&!closing){
+    if(acceptingLinks)add(url);
+    else if(waitingLinks.length<32)waitingLinks.push(url);
+  }
   if(startupProbe)setTimeout(()=>app.quit(),1000)
 });
 app.on("activate",foreground);
 const profiles=new Profiles();
 const privacy=new Privacy(join(app.getPath("appData"),"Axeron Privacy"));
 let analytics:Analytics;
+const installed=app.isPackaged&&process.platform==="win32"&&!process.env.PORTABLE_EXECUTABLE_FILE&&!smoke&&!stress&&!startupProbe;
+let defaultState:"portable"|"unknown"|"yes"|"no"=installed?"unknown":"portable";
+function checkDefault(){
+  if(!installed)return;
+  try{
+    defaultState=app.isDefaultProtocolClient("http")&&app.isDefaultProtocolClient("https")?"yes":"no";
+  }catch{defaultState="unknown"}
+}
+async function chooseDefault(){
+  if(!installed)return;
+  const uri=settingsUri(Number(require("node:os").release().split(".")[2]));
+  try{await shell.openExternal(uri)}
+  catch{try{await shell.openExternal("ms-settings:defaultapps")}catch{update(tr("Не вдалося відкрити параметри Windows"))}}
+}
+function monitorDefault(){
+  if(!installed)return;
+  const refresh=()=>{
+    if(closing||win.isDestroyed())return;
+    const before=defaultState;
+    checkDefault();
+    if(before!==defaultState)update();
+  };
+  win.on("focus",refresh);
+  refresh();
+  if(defaultState!=="no"||config.game||active.private||read<number>("default-reminder",0)>Date.now())return;
+  void dialog.showMessageBox(win,{
+    type:"question",title:"Axeron Browser",message:tr("Зробити Axeron браузером за замовчуванням?"),
+    detail:tr("У параметрах Windows виберіть Axeron Browser для HTTP та HTTPS."),
+    buttons:[tr("Відкрити параметри Windows"),tr("Пізніше")],cancelId:1,defaultId:0,
+    checkboxLabel:tr("Більше не нагадувати")
+  }).then(({response,checkboxChecked})=>{
+    try{save("default-reminder",checkboxChecked?Number.MAX_SAFE_INTEGER:Date.now()+7*86400000)}catch{}
+    if(response===0)void chooseDefault();
+  }).catch(()=>{});
+}
 function reportUsage(){
+  if(config.game){analytics.stop();return}
   void analytics.poll(app.isPackaged&&!smoke&&!stress&&!startupProbe&&!closing&&!!active&&!active.private);
 }
 const updatePolicy=new UpdatePolicy(profiles.root);
@@ -481,7 +527,7 @@ function update(message = "", focus = false) {
   const visits=active.history&&historySent!==library.version?library.visits:undefined;
   if(visits)historySent=library.version;
   win.webContents.send("update", {
-    fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,network:privacy.choices,
+    defaultState,fullURL,version:app.getVersion(),chromium:process.versions.chrome,release,updateMode:updatePolicy.mode,usage:analytics.enabled,network:privacy.choices,
     tabMB:active.view?tabBudget.mb(active.view.webContents.id)??undefined:undefined,
     popups:siteWindows.info(!!active.private,active.view?.webContents,dock?.view.webContents),
     eco:eco(),power,media:pendingMedia?.info,
@@ -500,7 +546,7 @@ function update(message = "", focus = false) {
     panel,settings:panel==="settings",
     prefs,
     used,
-    electronMB,
+    residentMB,estimated,commitKnown,
     blocked:active.private?privateBlocked:blocked,
     status,
     hard,
@@ -676,7 +722,7 @@ function toggleFullscreen(){
   win.setFullScreen(manualFullscreen);
 }
 function guarded(t:Tab){
-  return !!(t.dirty||t.keep||(!t.private&&keepSites.size&&keepSites.has(hostname(t.url))));
+  return !!(t.dirty||t.keep||(config.game&&t.pinned)||(!t.private&&keepSites.size&&keepSites.has(hostname(t.url))));
 }
 const keepSites=new Set(read<string[]>("keep-sites",[]));
 let stopNearby:(()=>void)|undefined;
@@ -731,7 +777,7 @@ function sendTasks(){
   if(panel!=="tasks"||closing||win.isDestroyed())return;
   const samples:number[]=[], names=new Map<number,string>();
   for(const m of metrics){
-    samples.push(m.pid,m.memory.privateBytes??m.memory.workingSetSize,m.cpu.percentCPUUsage);
+    samples.push(m.pid,workingKiB.get(m.pid)??0,m.cpu.percentCPUUsage);
     names.set(m.pid,m.name||m.type);
   }
   const report=tabBudget.taskReport(samples);
@@ -746,7 +792,7 @@ function sendTasks(){
         t.frozen?"Заморожено":!w&&t.url?"Вивантажено":!w?"Внутрішня":w.isCurrentlyAudible()?"Аудіо":"Фонова"),
       unload:!t.changing&&idle(t),keep:t.keep,site:!t.private&&keepSites.has(hostname(t.url)),web:!!t.url};
   });
-  win.webContents.send("tasks",{mb:report[0],cpu:report[1],processes,rows,private:!!active.private});
+  win.webContents.send("tasks",{estimated,mb:report[0],cpu:report[1],processes,rows,private:!!active.private});
 }
 let cleaning=false;
 async function clearBrowsing(x:{hours:number,keys:string[]}){
@@ -830,7 +876,7 @@ function createPage(isPrivate=false){
 function visit(t: Tab, url: string) {
   if (!online(url)) return;
   // Overlap connection setup with view creation only after navigation is requested.
-  if(!t.view&&!t.private&&url.startsWith("https://")){
+  if(!config.game&&!t.view&&!t.private&&url.startsWith("https://")){
     try{session.fromPartition(partition).preconnect({url:new URL(url).origin,numSockets:1})}catch{}
   }
   t.history=t.downloads=false;
@@ -1059,6 +1105,22 @@ function closeTab(t: Tab,batch=false,confirmed=false) {
 }
 let phase = 0,
   next = 0;
+function gameMode(enabled:boolean){
+  if(enabled===config.game)return;
+  config.game=enabled;
+  phase=next=0;
+  if(enabled){
+    analytics.stop();
+    if(!active.history)library.releaseHistory();
+    if(!dock&&!tabs.some(t=>t.view))releaseRules();
+  }else{
+    reportUsage();
+    if(app.isPackaged&&!smoke&&!stress&&!startupProbe&&privacy.choices.updates&&updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
+  }
+  reconcileFreeze();
+  // Re-evaluate existing idle tabs without waiting for the next periodic sample.
+  if(enabled)setImmediate(()=>{if(!closing&&!win.isDestroyed()&&config.game)tick()});
+}
 function gameTarget(){return core.gameTarget(prefs.enabled,prefs.limit)}
 function idle(t:Tab){
   const w=t.view?.webContents;
@@ -1116,24 +1178,39 @@ let noSitesSince=0,nextFilterCheck=0;
 function maintainFilters(now:number){
   if(!dock&&!tabs.some(t=>t.view)){
     noSitesSince||=now;
-    if(now-noSitesSince>=15000)releaseRules();
+    if(now-noSitesSince>=(config.game?2000:15000))releaseRules();
     return;
   }
   noSitesSince=0;
-  if(smoke||stress||!privacy.choices.filters||!shield||filterState.busy||now<nextFilterCheck)return;
+  if(config.game||smoke||stress||!privacy.choices.filters||!shield||filterState.busy||now<nextFilterCheck)return;
   if(now-filterState.checked>=86400000){
     nextFilterCheck=now+3600000;
     void refreshFilters();
   }
 }
 let metrics:Electron.ProcessMetric[]=[];
+let residentMB=0,estimated=false,commitKnown=false;
+const workingKiB=new Map<number,number>();
 function tick() {
   const pairs:number[]=[];
   metrics=app.getAppMetrics();
-  for(const {pid,memory} of metrics)pairs.push(pid,memory.privateBytes??memory.workingSetSize);
-  electronMB=tabBudget.measure(pairs);
-  used = electronMB;
-  try { used = applyLimit?.commit() ?? electronMB } catch {}
+  const resident=core.privateWorkingSets(metrics.map(m=>m.pid));
+  workingKiB.clear();estimated=false;
+  let fallbackKiB=0;
+  metrics.forEach(({pid,memory},i)=>{
+    if(workingKiB.has(pid))return;
+    const fallback=memory.privateBytes??memory.workingSetSize;
+    if(!(resident[i]>=0))estimated=true;
+    const kib=resident[i]>=0?resident[i]:fallback;
+    workingKiB.set(pid,kib);
+    pairs.push(pid,kib);fallbackKiB+=fallback;
+  });
+  residentMB=tabBudget.measure(pairs);
+  electronMB=Math.round(fallbackKiB/1024);
+  let commit:number|null|undefined;
+  try {commit=applyLimit?.commit()}catch{}
+  commitKnown=commit!=null;
+  used=commit??electronMB;
   const now = Date.now();
   const states:number[]=[];
   for(const t of tabs)states.push(t.last,(t!==active&&t.view?1:0)|(t.frozen?2:0)|(t.changing?4:0));
@@ -1315,6 +1392,7 @@ app.whenReady().then(async () => {
     const t = tabs.find((t) => t.id === x);
     const w = active.view?.webContents;
     switch (a) {
+      case "defaultBrowser":void chooseDefault();return;
       case "navigationIntent":
         if(shield&&config.level>=2&&!active.view){
           noSitesSince=Date.now();
@@ -1358,8 +1436,7 @@ app.whenReady().then(async () => {
       case "appMenu":appMenu();return;
       case "tor":void openTor(win);return;
       case "game":
-        config.game=!config.game;phase=next=0;
-        reconcileFreeze();
+        gameMode(!config.game);
         try{save("privacy",config)}catch{update(tr("Не вдалося зберегти"));return}
         break;
       case "downloads":internal(a);return;
@@ -1415,7 +1492,7 @@ app.whenReady().then(async () => {
         if(Number.isInteger(x.threshold)&&x.threshold>=1&&x.threshold<=100)config.threshold=x.threshold;
         if(typeof x.minimal==="boolean")config.minimal=x.minimal;
         if(typeof x.game==="boolean"){
-          config.game=x.game;phase=next=0;
+          gameMode(x.game);
         }
         reconcileFreeze();
         if(Array.isArray(x.hidden))config.hidden=x.hidden.filter((k:unknown)=>typeof k==="string").slice(0,40);
@@ -1601,10 +1678,16 @@ app.whenReady().then(async () => {
   applyScale();
   if(!smoke){win.show();win.focus()}
   restoreTabs();
+  acceptingLinks=true;
+  for(const url of waitingLinks.splice(0)){
+    if(tabs.length===1&&!active.url&&!active.history&&!active.downloads)visit(active,url);
+    else add(url);
+  }
+  setImmediate(()=>{if(!closing&&!win.isDestroyed())monitorDefault()});
   reportUsage();
   if(!smoke&&!stress){
     const periodic=setInterval(()=>{
-      if(privacy.choices.updates&&updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
+      if(!config.game&&privacy.choices.updates&&updatePolicy.mode==="threeDays"&&updatePolicy.due())void checkRelease();
     },3600000);
     win.once("closed",()=>clearInterval(periodic));
     nextFilterCheck=Date.now()+12000;
@@ -1619,15 +1702,15 @@ app.whenReady().then(async () => {
     lastSample=performance.now();tick();
   });
   const timer = setInterval(()=>{
-    reportUsage();
+    if(!config.game)reportUsage();
     maintainFilters(Date.now());
     const now=performance.now();
     const hidden=win.isMinimized();
     const savingPower=eco();
     let current=used;
-    if(prefs.enabled&&(hidden||savingPower)){
+    if((prefs.enabled||config.game)&&(hidden||savingPower)){
       // Without live commit data keep sampling at full speed.
-      try{current=applyLimit?.commit()??prefs.limit}catch{current=prefs.limit}
+      try{current=applyLimit?.commit()??8192}catch{current=8192}
     }
     const delay=core.sampleDelay(hidden,savingPower,config.game,config.tabLimitOn,
       phase!==0||downloads.jobs.size>0||!!pendingMedia,current,prefs.enabled?prefs.limit:0);

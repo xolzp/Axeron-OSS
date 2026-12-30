@@ -212,3 +212,33 @@ impl Probe {
         }
     }
 }
+
+// Values in KiB, aligned with Electron's process sample. Older Windows builds
+// may leave the EX2 fields untouched. A negative value requests a fallback.
+#[napi]
+pub fn private_working_sets(pids: Vec<u32>) -> Vec<f64> {
+    use windows_sys::Win32::System::{
+        ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX2},
+        Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+    };
+    pids.into_iter()
+        .map(|pid| unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle.is_null() {
+                return -1.0;
+            }
+            let mut info: PROCESS_MEMORY_COUNTERS_EX2 = zeroed();
+            info.cb = size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32;
+            info.PrivateWorkingSetSize = usize::MAX;
+            let ok = K32GetProcessMemoryInfo(handle, (&raw mut info).cast(), info.cb);
+            CloseHandle(handle);
+            if ok == 0
+                || info.PrivateWorkingSetSize > info.WorkingSetSize
+                || (info.PrivateWorkingSetSize == 0 && info.WorkingSetSize > 0)
+            {
+                return -1.0;
+            }
+            info.PrivateWorkingSetSize as f64 / 1024.0
+        })
+        .collect()
+}

@@ -142,6 +142,11 @@
       </article>
     </div>
     <div data-page="general">
+    <article>
+      <h2>Браузер за замовчуванням</h2>
+      <p id="defaultState" role="status"></p>
+      <button id="defaultBrowser">Відкрити параметри Windows</button>
+    </article>
     <article><h2><label for="language">Мова інтерфейсу</label></h2>
       <select id="language"></select>
     </article>
@@ -309,7 +314,7 @@
       <article id="sleepControls">
         <h2><label>Заморожувати неактивні вкладки<input id="freeze" type="checkbox"></label></h2>
         <label>Через скільки хвилин<input id="minutes" type="number" min="1" max="180" step="1" value="5"></label>
-        <p>Ігровий режим скорочує час до 10 секунд, енергоощадний до 1 хвилини. Якщо вимкнути таймер, вкладки може вивантажувати лише обмежувач пам’яті.</p>
+        <p>Ігровий режим скорочує час до 2 секунд, енергоощадний до 1 хвилини. Якщо вимкнути таймер, вкладки може вивантажувати лише обмежувач пам’яті.</p>
       </article>
       <article id="energy">
         <h2>Енергозбереження</h2>
@@ -321,7 +326,7 @@
       </article>
     <article id="gaming">
       <div class="gameTop"><div id="controller"></div><h2><label for="gamingMode">Ігровий режим</label></h2><input id="gamingMode" type="checkbox"></div>
-      <p>Через 10 секунд тихі фонові вкладки заморожуються, через 2 хвилини можуть вивантажитися. За нестачі пам’яті це відбувається раніше. Незбережені дані можуть зникнути.</p>
+      <p>З таймером фонові вкладки заморожуються через 2 с і можуть вивантажитися через 45 с. Аудіо, завантаження, закріплені вкладки й виявлені чернетки захищені. Фонові перевірки оновлень і статистика призупиняються.</p>
       <div class="gameNumbers"><div><small>Ціль ОЗП</small><strong id="target"></strong></div><div><small>Заморожено</small><strong id="frozen"></strong></div><div><small>Вивантажено</small><strong id="discarded"></strong></div></div>
     </article>
     <article>
@@ -333,9 +338,7 @@
       <label>512 МБ <span>8192 МБ</span></label>
       <p id="status"></p>
       <small
-        >Ліміт Windows охоплює всі процеси. Показник Electron приблизний. Низька
-        межа може спричинити збій. Після вивантаження сторінки незбережені дані
-        можуть зникнути.</small
+        >Ліміт Windows діє на Commit групи процесів. Фізична пам’ять показана окремо. Низький ліміт може спричинити збій.</small
       >
     </article>
     <article>

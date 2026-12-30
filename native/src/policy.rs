@@ -40,7 +40,7 @@ pub fn lifecycle_policy(age: f64, enabled: bool, game: bool, eco: bool, minutes:
         return 0;
     }
     let (freeze, discard) = if game {
-        (10000, 120000)
+        (2000, 45000)
     } else if eco {
         (60000, 900000)
     } else {
@@ -236,10 +236,17 @@ pub fn sample_delay(
     used: u32,
     limit: u32,
 ) -> u32 {
-    if game || tab_limit || busy || (limit != 0 && used as u64 * 4 >= limit as u64 * 3) {
+    let cap = if game {
+        game_target(limit != 0, limit)
+    } else {
+        limit
+    };
+    if tab_limit || busy || (cap != 0 && used as u64 * 4 >= cap as u64 * 3) {
         return 1000;
     }
-    if hidden {
+    if game && hidden {
+        3000
+    } else if hidden {
         5000
     } else if eco {
         2000

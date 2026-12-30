@@ -1,5 +1,18 @@
 # Axeron performance measurements
 
+## Game Mode in 1.7.3
+
+A local Windows test opened five loopback pages, each with a 12 MiB buffer and a timer. It protected the active page, a pinned page and a simulated dirty tab. The other two pages froze, resumed when Game Mode was disabled, then unloaded after Game Mode was enabled again. Selecting an unloaded page reloaded it.
+
+| One run | Before | After |
+| --- | ---: | ---: |
+| Browser processes | 9 | 7 |
+| Private working set reported by Axeron, MiB | 263 | 201 |
+| Independent Windows snapshot for matching PIDs, MiB | 264 | 201 |
+| Group commit, MiB | 401 | 301 |
+
+Run `node tests/game-profile.cjs` after building. To include the independent measurement, compile `tests/working-set.rs` and supply its executable path as the first argument. Axeron reads PrivateWorkingSetSize from Windows for its process list. Timing and process grouping can differ from Task Manager. These results describe one synthetic workload and do not predict game FPS or savings on other sites.
+
 ## Windows 1.7.2 compared with 1.7.1
 
 On one Windows x64 PC with a Ryzen 7 5700U, three completed pairs of local runs used Electron 45.8.2, fresh profiles with 1,000 synthetic visits and 200 downloads, no extensions, and no external pages. The test opened history, closed it and minimized the browser. The first history batch contained 80 rows in 1.7.2 and 1,000 in 1.7.1. Search still covers the full list.

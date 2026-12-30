@@ -78,6 +78,17 @@ FunctionEnd
 !macroend
 
 !macro customInstall
+  ; Per-user registration only. Windows owns the user's actual default choice.
+  WriteRegStr HKCU "Software\Classes\XCL.Axeron.Web" "" "Axeron Browser"
+  WriteRegStr HKCU "Software\Classes\XCL.Axeron.Web" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\XCL.Axeron.Web\DefaultIcon" "" '"$INSTDIR\Axeron Browser.exe",0'
+  WriteRegStr HKCU "Software\Classes\XCL.Axeron.Web\shell\open\command" "" '"$INSTDIR\Axeron Browser.exe" -- "%1"'
+  WriteRegStr HKCU "Software\Xolzp Code Labs\Axeron\Capabilities" "ApplicationName" "Axeron Browser"
+  WriteRegStr HKCU "Software\Xolzp Code Labs\Axeron\Capabilities" "ApplicationDescription" "Open HTTP and HTTPS links with Axeron Browser"
+  WriteRegStr HKCU "Software\Xolzp Code Labs\Axeron\Capabilities" "ApplicationIcon" '"$INSTDIR\Axeron Browser.exe",0'
+  WriteRegStr HKCU "Software\Xolzp Code Labs\Axeron\Capabilities\URLAssociations" "http" "XCL.Axeron.Web"
+  WriteRegStr HKCU "Software\Xolzp Code Labs\Axeron\Capabilities\URLAssociations" "https" "XCL.Axeron.Web"
+  WriteRegStr HKCU "Software\RegisteredApplications" "Axeron Browser" "Software\Xolzp Code Labs\Axeron\Capabilities"
   ${IfNot} ${Silent}
   ${AndIf} $appChoice != ""
     SetShellVarContext current
@@ -99,5 +110,16 @@ FunctionEnd
       Abort
     ${EndIf}
   ${EndIf}
+!macroend
+!endif
+
+!ifdef BUILD_UNINSTALLER
+!macro customUnInstall
+  ReadRegStr $0 HKCU "Software\Classes\XCL.Axeron.Web\shell\open\command" ""
+  StrCmp $0 '"$INSTDIR\Axeron Browser.exe" -- "%1"' 0 axeronKeepRegistration
+    DeleteRegValue HKCU "Software\RegisteredApplications" "Axeron Browser"
+    DeleteRegKey HKCU "Software\Xolzp Code Labs\Axeron\Capabilities"
+    DeleteRegKey HKCU "Software\Classes\XCL.Axeron.Web"
+  axeronKeepRegistration:
 !macroend
 !endif
