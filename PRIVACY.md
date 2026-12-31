@@ -14,7 +14,9 @@ The start page is local. Axeron checks `https://check.torproject.org/api/ip` in 
 
 The Tor window uses a temporary Chromium partition and does not add visits to Axeron history. Closing the window stops its Tor client and requests cleanup of temporary state. A crash can leave temporary files. Do not rely on this for anonymity. Chromium fingerprinting, accounts, operating system activity and traffic correlation can expose identity. See the [Tor Project guidance](https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/).
 
-Version 1.7.3 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Custom interface fonts are copied into local browser storage. Axeron does not upload these files or install them in Windows. To remove a font, select it under Settings → Appearance and confirm removal.
+
+Version 1.7.4 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="design.css" />
   <link rel="stylesheet" href="titlebar.css" />
   <link rel="stylesheet" href="controls.css" />
+  <link rel="stylesheet" href="fonts/bundled.css" />
+  <link rel="stylesheet" href="fonts.css" />
   <header>
     <div class="row" id="strip">
       <div id="tabs"></div>
@@ -224,6 +226,25 @@
     </article>
     </div>
     <div data-page="look" hidden>
+      <article id="fontCard">
+        <div class="fontHead">
+          <h2><label for="uiFont">Шрифт інтерфейсу</label></h2>
+          <button type="button" id="fontReset">Скинути</button>
+        </div>
+        <div id="fontSample" aria-hidden="true">
+          <strong>Аа</strong>
+          <div><b>Axeron Browser</b><span>Ґґ Єє Іі Її · Aa Zz · 0123456789</span></div>
+        </div>
+        <select id="uiFont"></select>
+        <div class="fontActions">
+          <button type="button" id="fontAdd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Додати шрифт</span></button>
+          <button type="button" id="fontRemove" hidden>Видалити шрифт</button>
+          <input id="fontFile" type="file" hidden accept=".ttf,.otf,.woff,.woff2">
+        </div>
+        <small>TTF · OTF · WOFF · WOFF2 · <span>До 16 МБ</span></small>
+        <small>Шрифт змінюється лише в інтерфейсі Axeron. Сайти зберігають власне оформлення.</small>
+        <div role="status" id="fontStatus"></div>
+      </article>
     <article><h2><label for="scale">Масштаб інтерфейсу</label></h2>
       <select id="scale"></select>
       <p>Розмір сторінок сайтів не змінюється.</p>
@@ -368,4 +389,5 @@
   <script src="settings.js"></script>
   <script src="tools.js"></script>
   <script src="wall.js"></script>
+  <script src="fonts.js"></script>
 </html>

@@ -39,6 +39,12 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.7.4 · Interface fonts for Windows
+
+Open **Settings → Appearance → Interface font** to preview Inter, Manrope, Lora or JetBrains Mono offline. Add a local TTF, OTF, WOFF or WOFF2 file up to 16 MB. Axeron remembers your choice across restarts and keeps website fonts unchanged. Reset returns to Segoe UI. To delete an imported font, select it and confirm removal.
+
+[Bundled fonts and licenses](ui/fonts/README.md) · Run `node tests/font-profile.cjs` after building on Windows to test import, persistence and removal.
+
 ### 1.7.3 · Game Mode and Windows integration
 
 With the sleep timer enabled, eligible background tabs freeze after 2 seconds in Game Mode and may be unloaded after 45 seconds. Selecting an unloaded tab reloads the page. Save your work before switching. Axeron excludes active, pinned, protected, audible and downloading tabs, media capture and detected drafts from game cleanup. Automatic background filter checks, usage reporting and scheduled update polling pause while playing. Manual checks stay available.

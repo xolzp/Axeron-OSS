@@ -1,6 +1,6 @@
-Axeron Browser 1.7.3, formerly Browser X
+Axeron Browser 1.7.4, formerly Browser X
 Copyright © 2026 Xolzp
-Source and build instructions https://github.com/xolzp/Axeron-OSS/tree/v1.7.3
+Source and build instructions https://github.com/xolzp/Axeron-OSS/tree/v1.7.4
 Project license GPL-3.0-only. See LICENSE and COPYRIGHT.
 
 The Windows release includes independent third-party components. Their
@@ -28,3 +28,5 @@ https://sqlite.org/copyright.html
 
 External extensions, websites, payment providers and their logos belong
 to their respective owners. No endorsement is implied.
+
+Inter, Manrope, Lora and JetBrains Mono are distributed under the SIL Open Font License. See ui/fonts for the individual licenses.

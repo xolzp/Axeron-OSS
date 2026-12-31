@@ -1,0 +1,26 @@
+body, #tabs .tab, #menu kbd {
+  font-family: var(--ax-font, "Segoe UI Variable Text", "Segoe UI", sans-serif);
+}
+#fontCard { font-family: "Segoe UI", sans-serif; }
+#fontCard .fontHead, #fontCard .fontActions, #fontSample {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+#fontCard .fontHead { justify-content: space-between; }
+#fontCard h2, #fontCard h2 label { margin: 0; font: 600 17px "Segoe UI", sans-serif; }
+#fontSample {
+  background: var(--wash); border: 1px solid var(--rule); border-radius: 14px;
+  padding: 16px 20px; margin: 14px 0; gap: 20px; overflow: hidden;
+  font: 16px/1.45 var(--ax-font, "Segoe UI Variable Text", "Segoe UI", sans-serif);
+}
+#fontSample strong { font-size: 40px; line-height: 1.25; }
+#fontSample span, #fontCard small { display: block; color: var(--muted); font-size: 13px; }
+#fontCard #uiFont { max-width: 100%; width: 100%; }
+#fontCard .fontActions { margin: 14px 0 8px; }
+#fontCard button { display: inline-flex; align-items: center; gap: 7px; }
+#fontCard [hidden] { display: none !important; }
+#fontCard button:disabled { opacity: .5; }
+#fontCard #fontReset { background: transparent; border: none; }
+#fontCard #fontAdd { background: var(--fg); color: var(--panel); }
+#fontCard small { margin-top: 5px; }
+#fontStatus:not(:empty) { margin-top: 10px; font-weight: 600; }
+#fontCard #fontAdd span { color: inherit; }
