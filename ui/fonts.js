@@ -5,6 +5,8 @@
   const root = document.documentElement;
   const byId = id => document.getElementById(id);
   const select = byId("uiFont");
+  const sites = byId("siteFont");
+  const siteKey = "axeron.ui.siteFont";
   let db, face, current = "system", revision = 0;
 
   function database() {
@@ -47,6 +49,13 @@
     if (family) root.style.setProperty("--ax-font", '"' + family + '", "Segoe UI", sans-serif');
     else root.style.removeProperty("--ax-font");
     current = id;
+    if (sites?.checked) await updateSites();
+  }
+
+  async function updateSites() {
+    const value = !sites.checked ? null : builtins.has(current) ? current :
+      await transaction(["files"], "readonly", files => files.get(current));
+    window.browserX.send("siteFont", value ?? null);
   }
 
   const saved = () => localStorage.getItem(key) || "system";
@@ -57,12 +66,17 @@
     return;
   }
 
+  sites.checked = localStorage.getItem(siteKey) === "1";
+  sites.onchange = () => perform(async () => {
+    await updateSites();
+    localStorage.setItem(siteKey, sites.checked ? "1" : "0");
+  });
   const add = byId("fontAdd"), remove = byId("fontRemove"), reset = byId("fontReset");
   const input = byId("fontFile"), status = byId("fontStatus");
   for (const [id, name] of builtins) select.add(new Option(name || tr("Системний (Segoe UI)"), id));
   let confirming = false;
   function buttons(busy) {
-    select.disabled = add.disabled = remove.disabled = busy;
+    sites.disabled = select.disabled = add.disabled = remove.disabled = busy;
     reset.disabled = busy || current === "system";
     select.value = current;
     remove.hidden = builtins.has(current);

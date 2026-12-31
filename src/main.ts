@@ -1,3 +1,4 @@
+import {configureFont,applySiteFont} from "./site-font";
 import {listen,localAddresses,validLink} from "./nearby";
 import {launchLink,settingsUri} from "./default-browser";
 import {physical} from "./shortcuts";
@@ -616,6 +617,7 @@ function openDock(site:string){
     w.on("did-navigate",sync);
     w.on("did-navigate-in-page",sync);
     w.on("dom-ready",()=>{
+      if(!incognito)void applySiteFont(w);
       const url=w.getURL();
       if(shield&&online(url)&&!exempt(url,incognito))
         void w.insertCSS(baseCSS+(config.level>=2?cosmetics(url):""),{cssOrigin:"user"}).catch(()=>{});
@@ -932,6 +934,7 @@ function visit(t: Tab, url: string) {
     }
     w.on("did-navigate-in-page",(_,__,main)=>{if(main){sync(true);record();showStoreButton()}});
     w.on("dom-ready",()=>{
+      if(!t.private)void applySiteFont(w);
       showStoreButton();
       if(shield&&online(w.getURL())&&!exempt(w.getURL(),t.private)){
         const css=baseCSS+(config.level>=2?cosmetics(w.getURL()):"");
@@ -1384,11 +1387,19 @@ app.whenReady().then(async () => {
   });
   ipcMain.on("action", (e, a, x) => {
     if (
-      closing || win.isDestroyed() || e.sender.isDestroyed() || !active ||
+      closing || win.isDestroyed() || e.sender.isDestroyed() ||
       e.sender !== win.webContents ||
       e.senderFrame !== win.webContents.mainFrame
     )
       return;
+    if(a==="siteFont"){
+      void configureFont(x,()=>{
+        for(const tab of tabs)if(!tab.private&&tab.view)void applySiteFont(tab.view.webContents);
+        if(dock&&!dock.incognito)void applySiteFont(dock.view.webContents);
+      });
+      return;
+    }
+    if(!active)return;
     const t = tabs.find((t) => t.id === x);
     const w = active.view?.webContents;
     switch (a) {

@@ -39,6 +39,10 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.7.5 · Website fonts on Windows
+
+Enable **Settings → Appearance → Apply font to websites** to use the selected interface font for page text in regular tabs and the sidebar. The option is off by default and never applies to private tabs. Turn it off to restore site styles. Pages with restrictive font policies may fall back to a system font. Code blocks, icon classes and embedded frames can keep their own fonts.
+
 ### 1.7.4 · Interface fonts for Windows
 
 Open **Settings → Appearance → Interface font** to preview Inter, Manrope, Lora or JetBrains Mono offline. Add a local TTF, OTF, WOFF or WOFF2 file up to 16 MB. Axeron remembers your choice across restarts and keeps website fonts unchanged. Reset returns to Segoe UI. To delete an imported font, select it and confirm removal.
