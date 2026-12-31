@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:transparent;user-select:none;overflow:hidden}
-body{--bg:#18181c;--text:#f5f5f6;--dim:#adb0b9;--rule:#ffffff1a;--hover:#ffffff12;--accent:#78e6cd;color:var(--text);font:13px "Segoe UI Variable Text","Segoe UI",sans-serif}
+body{--bg:#18181c;--text:#f5f5f6;--dim:#adb0b9;--rule:#ffffff1a;--hover:#ffffff12;--accent:#78e6cd;color:var(--text);font:0.8125rem "Segoe UI Variable Text","Segoe UI",sans-serif}
 body.light{--bg:#fff;--text:#1d2025;--dim:#656973;--rule:#16171a1a;--hover:#1217290d;--accent:#097961}
 body.slate{--bg:#202c3d;--hover:#ffffff14}
 #menu{
@@ -22,10 +22,10 @@ span{flex-shrink:0;max-width:calc(100% - 50px)}
 button:has(kbd) span{flex-shrink:1}
 button[data-action=tor] svg{color:var(--accent)}
 button[data-action=exit]:hover{background:#eb505014;color:#ef6069}
-small{font-size:12px;color:var(--dim);max-width:135px}
-kbd{font:12px "Segoe UI",sans-serif;margin-left:auto;color:var(--dim);padding-left:16px;white-space:nowrap}
+small{font-size:0.75rem;color:var(--dim);max-width:135px}
+kbd{font:0.75rem "Segoe UI",sans-serif;margin-left:auto;color:var(--dim);padding-left:16px;white-space:nowrap}
 hr{margin:5px 7px;border:0;border-top:1px solid var(--rule)}
 .faces{display:grid;grid-template-columns:repeat(6,1fr);padding:4px}
-.faces button{padding:0;justify-content:center;font-size:19px}
+.faces button{padding:0;justify-content:center;font-size:1.1875rem}
 button[data-action=closeTab]:hover,button[data-action=others]:enabled:hover {color:#fa7777;background:#eb505014}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

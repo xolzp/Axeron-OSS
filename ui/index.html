@@ -235,6 +235,12 @@
           <strong>Аа</strong>
           <div><b>Axeron Browser</b><span>Ґґ Єє Іі Її · Aa Zz · 0123456789</span></div>
         </div>
+        <div class="textSizeRow">
+          <label for="uiTextSize">Розмір шрифту інтерфейсу</label>
+          <b id="uiTextValue">100%</b>
+          <button id="uiTextReset" type="button">Скинути розмір</button>
+        </div>
+        <input id="uiTextSize" type="range" min="85" max="130" step="5" value="100">
         <select id="uiFont"></select>
         <div class="fontActions">
           <button type="button" id="fontAdd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Додати шрифт</span></button>
@@ -244,6 +250,8 @@
         <small>TTF · OTF · WOFF · WOFF2 · <span>До 16 МБ</span></small>
         <label><span>Застосовувати шрифт до сайтів</span><input id="siteFont" type="checkbox"></label>
         <small>Лише у звичайних вкладках і бічній панелі. Сайти можуть розпізнати вибраний шрифт.</small>
+        <label class="pageSizeRow"><span>Розмір тексту на сайтах</span><select id="pageTextSize"></select></label>
+        <small>Змінює основний текст у звичайних вкладках і бічній панелі незалежно від вибраного шрифту.</small>
         <div role="status" id="fontStatus"></div>
       </article>
     <article><h2><label for="scale">Масштаб інтерфейсу</label></h2>

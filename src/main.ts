@@ -1,4 +1,4 @@
-import {configureFont,applySiteFont} from "./site-font";
+import {configureFont,configureTextSize,applySiteFont} from "./site-font";
 import {listen,localAddresses,validLink} from "./nearby";
 import {launchLink,settingsUri} from "./default-browser";
 import {physical} from "./shortcuts";
@@ -1392,8 +1392,9 @@ app.whenReady().then(async () => {
       e.senderFrame !== win.webContents.mainFrame
     )
       return;
-    if(a==="siteFont"){
-      void configureFont(x,()=>{
+    if(a==="siteFont"||a==="pageTextSize"){
+      const configure=a==="siteFont"?configureFont:configureTextSize;
+      void configure(x,()=>{
         for(const tab of tabs)if(!tab.private&&tab.view)void applySiteFont(tab.view.webContents);
         if(dock&&!dock.incognito)void applySiteFont(dock.view.webContents);
       });

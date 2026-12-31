@@ -17,7 +17,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font:
-    14px "Segoe UI",
+    0.875rem "Segoe UI",
     sans-serif;
   accent-color: var(--a);
 }
@@ -84,7 +84,7 @@ button:disabled {
 }
 .row > button,
 main form button {
-  font-size: 20px;
+  font-size: 1.25rem;
   padding: 3px 8px;
 }
 #tabs {
@@ -136,7 +136,7 @@ main {
   padding-top: clamp(40px, 19vh, 220px);
 }
 .brand {
-  font-size: 44px;
+  font-size: 2.75rem;
   letter-spacing: -2px;
   font-weight: 600;
   justify-content: center;
@@ -157,7 +157,7 @@ main form {
   border-radius: 18px;
   background: var(--panel);
   border: 1px solid var(--field);
-  font-size: 16px;
+  font-size: 1rem;
 }
 #links {
   justify-content: center;
@@ -187,7 +187,7 @@ article {
 }
 h2 {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 label {
   justify-content: space-between;
@@ -216,7 +216,7 @@ header{z-index:3}
 .tile{position:relative}
 #links .mark,#links #plus{display:grid;place-items:center;width:62px;height:62px;padding:0;border-radius:18px;border:1px solid color-mix(in srgb,var(--fg) 9%,transparent);color:var(--muted)}
 #links img{width:31px;height:31px;object-fit:contain}
-#links #plus{font-size:25px;border-style:dashed;color:var(--a)}
+#links #plus{font-size:1.5625rem;border-style:dashed;color:var(--a)}
 #links .more{position:absolute;right:-7px;top:-7px;opacity:0;padding:0;width:24px;height:24px;border-radius:50%;background:var(--field);box-shadow:0 2px 6px #0003}
 .tile:hover .more,.tile:focus-within .more{opacity:1!important}
 #links .mark:hover,#links #plus:hover{border-color:var(--a);background:var(--field);transform:translateY(-4px)}
@@ -260,8 +260,8 @@ output{z-index:5}
 #pins button{flex:none;width:31px;height:31px;display:grid;place-items:center;padding:0}
 #pins img,#addons img{width:20px;height:20px;object-fit:contain;border-radius:3px}
 #addons strong{flex:1}
-#addons button{font-size:13px}
-.row #getExtension{background:var(--fg);color:var(--bg);font-size:13px;padding:6px 10px;font-weight:600}
+#addons button{font-size:0.8125rem}
+.row #getExtension{background:var(--fg);color:var(--bg);font-size:0.8125rem;padding:6px 10px;font-weight:600}
 .row button svg{vertical-align:middle}
 #extensions{scroll-margin-top:90px}
 :root{--rail:54px}
@@ -344,4 +344,4 @@ main{padding-top:clamp(25px,12vh,170px)}
 #browse,#shade{width:100%}
 #shade{padding:6px 0;cursor:pointer}
 #wallError{color:#e05348}
-@media(max-height:670px){#shortcuts{padding-top:22px}#home .brand{font-size:26px}#home .brand img{width:35px}#shortcuts form{margin-block:14px;padding:5px}#links .mark,#links #plus{width:48px;height:48px}}
+@media(max-height:670px){#shortcuts{padding-top:22px}#home .brand{font-size:1.625rem}#home .brand img{width:35px}#shortcuts form{margin-block:14px;padding:5px}#links .mark,#links #plus{width:48px;height:48px}}

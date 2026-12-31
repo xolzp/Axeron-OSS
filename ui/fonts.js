@@ -58,6 +58,43 @@
     window.browserX.send("siteFont", value ?? null);
   }
 
+  const sizeKey = "axeron.ui.fontSize";
+  const pageKey = "axeron.ui.pageTextSize";
+  const slider = byId("uiTextSize"), pageSize = byId("pageTextSize");
+  function renderSize(value) {
+    const percent = Number.isInteger(value) && value >= 85 && value <= 130 && value % 5 === 0 ? value : 100;
+    root.style.fontSize = percent + "%";
+    if (!slider) return;
+    slider.value = String(percent);
+    slider.setAttribute("aria-valuetext", percent + "%");
+    byId("uiTextValue").textContent = percent + "%";
+    byId("uiTextReset").disabled = percent === 100;
+  }
+  renderSize(Number(localStorage.getItem(sizeKey)));
+  if (slider) {
+    slider.oninput = () => renderSize(slider.valueAsNumber);
+    slider.onchange = () => localStorage.setItem(sizeKey, slider.value);
+    byId("uiTextReset").onclick = () => {
+      renderSize(100);
+      localStorage.removeItem(sizeKey);
+    };
+    pageSize.add(new Option(tr("Як на сайті"), "0"));
+    for (let px = 12; px <= 24; px++) pageSize.add(new Option(px + " px", String(px)));
+    const savedSize = Number(localStorage.getItem(pageKey));
+    if (Number.isInteger(savedSize) && savedSize >= 12 && savedSize <= 24) {
+      pageSize.value = String(savedSize);
+      window.browserX.send("pageTextSize", savedSize);
+    }
+    pageSize.onchange = () => {
+      localStorage.setItem(pageKey, pageSize.value);
+      window.browserX.send("pageTextSize", Number(pageSize.value));
+    };
+  } else {
+    window.addEventListener("storage", e => {
+      if (!e.key || e.key === sizeKey) renderSize(Number(e.newValue));
+    });
+  }
+
   const saved = () => localStorage.getItem(key) || "system";
   if (!select) {
     const sync = () => apply(saved()).catch(() => apply("system"));

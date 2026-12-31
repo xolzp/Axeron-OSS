@@ -39,6 +39,12 @@ Windows builds use the .NET Framework 4.x C# compiler included with Windows x64 
 
 ## Features
 
+### 1.7.6 · Text size on Windows
+
+Open **Settings → Appearance** to adjust interface text from 85% to 130% in 5% steps without changing window zoom. **Reset size** restores 100%.
+
+Choose **Website text size** to set body text to 12–24 px in regular tabs and the sidebar, even when the website font override is off. **Website default** restores the original sizes. Private pages retain their own styles. Both settings persist across restarts.
+
 ### 1.7.5 · Website fonts on Windows
 
 Enable **Settings → Appearance → Apply font to websites** to use the selected interface font for page text in regular tabs and the sidebar. The option is off by default and never applies to private tabs. Turn it off to restore site styles. Pages with restrictive font policies may fall back to a system font. Code blocks, icon classes and embedded frames can keep their own fonts.

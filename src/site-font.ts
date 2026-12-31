@@ -34,7 +34,16 @@ async function stylesheet(value:unknown) {
   return faces+rule+'{font-family:'+family+', "Segoe UI", sans-serif !important}';
 }
 
-let css="", revision=0;
+let css="", textSize="", revision=0;
+
+export function configureTextSize(value:unknown,refresh:()=>void){
+  if(typeof value!=="number"||!Number.isInteger(value)||(value!==0&&(value<12||value>24)))return;
+  // Avoid changing the root size: many sites also use rem for their layout.
+  const next=value ? ':is(body,p,li,blockquote,td,dd,dt):not(:is('+skip+'),:is('+skip+') *){font-size:'+value+'px !important}' : "";
+  if(next===textSize)return;
+  textSize=next;
+  refresh();
+}
 const applied=new WeakMap<WebContents,{key?:string}>();
 export async function configureFont(value:unknown,refresh:()=>void){
   const token=++revision;
@@ -47,15 +56,15 @@ export async function configureFont(value:unknown,refresh:()=>void){
 export async function applySiteFont(w:WebContents){
   if(w.isDestroyed())return;
   const previous=applied.get(w);
-  if(!previous&&!css)return;
+  if(!previous&&!css&&!textSize)return;
   const entry:{key?:string}={};
   applied.set(w,entry);
   try{
     if(previous?.key)await w.removeInsertedCSS(previous.key).catch(()=>{});
     if(applied.get(w)!==entry||w.isDestroyed())return;
-    if(!css){applied.delete(w);return;}
+    if(!css&&!textSize){applied.delete(w);return;}
     if(!/^https?:\/\//i.test(w.getURL()))return;
-    entry.key=await w.insertCSS(css,{cssOrigin:"user"});
+    entry.key=await w.insertCSS(css+textSize,{cssOrigin:"user"});
     if(applied.get(w)!==entry&&!w.isDestroyed())await w.removeInsertedCSS(entry.key);
   }catch{ /* Tab closed or navigated during style replacement. */ }
 }

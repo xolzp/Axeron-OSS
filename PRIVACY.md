@@ -18,7 +18,7 @@ When you opt in to website fonts, regular pages may detect the chosen font throu
 
 Custom interface fonts are copied into local browser storage. Axeron does not upload these files or install them in Windows. To remove a font, select it under Settings → Appearance and confirm removal.
 
-Version 1.7.5 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
+Version 1.7.6 · Maintained by Xolzp · [axeron.support@gmail.com](mailto:axeron.support@gmail.com)
 
 ## On this computer
 

@@ -37,7 +37,7 @@
   height:32px;
   color:#c7c7ca;
   border-radius:9px;
-  font:12px "Segoe UI",sans-serif;
+  font:0.75rem "Segoe UI",sans-serif;
 }
 #tabs .tab:not(.selected):hover {background:#2c2c30}
 #tabs .tab.selected {background:#39393c;color:#fff;box-shadow:none}
@@ -95,8 +95,8 @@ body.docked header {margin-left:calc(-1 * (var(--rail) + var(--dock)))}
 .asking #dockGrip {height:calc(100vh - 212px)}
 #dockGrip::before {content:"";width:3px;height:46px;border-radius:6px;background:currentColor;opacity:.32;transition:height .15s,opacity .15s}
 #dockGrip:is(:hover,:focus-visible,.dragging)::before {height:72px;background:var(--teal);opacity:1}
-#dock strong {font-size:13px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
-#dock button {font-size:19px;line-height:1;padding:6px 8px}
+#dock strong {font-size:0.8125rem;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#dock button {font-size:1.1875rem;line-height:1;padding:6px 8px}
 #railSites button>* {pointer-events:none;-webkit-user-drag:none}
 #railSites button.dragSite {opacity:.35}
 #railSites button.dropSite {outline:2px solid var(--teal);background:var(--field)}
@@ -158,7 +158,7 @@ body:has(#gameBadge:not([hidden]),#ecoBadge:not([hidden])) output{right:auto;tra
 }
 #mediaAsk>div {flex:1;min-width:0}
 #mediaAsk strong {display:block;overflow-wrap:anywhere;overflow:auto;max-height:40px;margin-bottom:5px;user-select:text}
-#mediaAsk span {font-size:13px}
+#mediaAsk span {font-size:0.8125rem}
 #mediaAsk button {background:var(--field);padding:10px 13px}
 #mediaAsk #allowMedia {background:var(--fg);color:var(--bg)}
 .asking #dock {top:212px}

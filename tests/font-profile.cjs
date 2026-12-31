@@ -42,12 +42,33 @@ async function probe(){
     if(expected.includes("Axeron"))assert.ok(result[1]>0,"font not loaded");
     assert.deepEqual(result.slice(2),["serif","serif"]);
   }
+  async function expectSize(site,px){
+    for(let n=0;n<40;n++){
+      const value=await site.executeJavaScript("getComputedStyle(document.querySelector('p')).fontSize");
+      if(value===px+"px")return;
+      await sleep(50);
+    }
+    assert.fail("Expected page text size "+px);
+  }
+  const chooseSize=px=>state("pageTextSize.value='"+px+"';pageTextSize.dispatchEvent(new Event('change'))");
+  const uiSize=()=>run("parseFloat(getComputedStyle(document.body).fontSize)");
   openPanel("look");
   await sleep(450);
   assert.ok(await run("fontCard.offsetWidth>0"));
   if(process.env.BX_STEP==="install"){
     const menu=new (require("electron").WebContentsView)();
     await menu.webContents.loadFile("ui/context.html");
+    assert.equal(await uiSize(),14);
+    for(const scale of [85,130,120]){
+      await state("uiTextSize.value='"+scale+"';uiTextSize.dispatchEvent(new Event('input'));uiTextSize.dispatchEvent(new Event('change'))");
+      assert.ok(Math.abs(await uiSize()-14*scale/100)<.01);
+      assert.equal(w.getZoomFactor(),1);
+    }
+    await sleep(200);
+    assert.equal(await menu.webContents.executeJavaScript("getComputedStyle(document.body).fontSize"),"15.6px");
+    await expectSize(page,24);
+    await chooseSize(19);
+    await expectSize(page,19);
     const menuFamily=()=>menu.webContents.executeJavaScript("getComputedStyle(document.body).fontFamily");
     assert.ok(await run("getComputedStyle(fontAdd).color===getComputedStyle(fontAdd.querySelector('span')).color"));
     for(const [id,name] of [["inter","Inter"],["mono","JetBrains Mono"],["manrope","Manrope"],["lora","Lora"]]){
@@ -78,9 +99,19 @@ async function probe(){
     menu.webContents.close();
     await check(page,"Axeron Page Custom");
     await check(side,"Axeron Page Custom");
+    await expectSize(side,19);
     closeDock();
-    await check(await open(true),"serif");
+    const privatePage=await open(true);
+    await check(privatePage,"serif");
+    await expectSize(privatePage,24);
   }else if(process.env.BX_STEP==="restart"){
+    await check(page,"Axeron Page Custom");
+    await expectSize(page,19);
+    assert.equal(await uiSize(),16.8);
+    await state("uiTextReset.click()");
+    assert.equal(await uiSize(),14);
+    await chooseSize(0);
+    await expectSize(page,24);
     await check(page,"Axeron Page Custom");
     await state("fontReset.click()");
     await check(page,"Segoe UI");
